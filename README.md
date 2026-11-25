@@ -64,5 +64,5 @@ A build writes into the city's folder unless `OUT_DIR` points elsewhere. `GTFS_Z
 
 These parts carry their own terms and are **not** covered by CC BY 4.0 or CC BY-SA 4.0:
 
-- **Route shapes drawn on OpenStreetMap** (`/brno`, `/duk`, `/jihlava`, and the `/idzk` lines its feed ships no shape for, by [pfaedle](https://github.com/ad-freiburg/pfaedle)) and **indoor maps and platforms** (`/indoor`, `/platforms`): © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- **Route shapes drawn on OpenStreetMap** (`/brno`, `/duk`, `/jihlava`, and the `/idzk` lines its feed ships no shape for, by [pfaedle](https://github.com/ad-freiburg/pfaedle)) and **indoor maps and platforms** (`/indoor`, `/platforms`, each folder with its `LICENSE.md`): © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - **DÚK train timetables** (the `/duk` trips `<numbers>-rail-<variant>`) from [Spojenka](https://www.spojenka.cz/jrdata): free for non-commercial use only, as its publisher states.
