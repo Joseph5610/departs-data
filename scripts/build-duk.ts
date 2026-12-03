@@ -149,7 +149,7 @@ function normalizeName(name: string): string {
 
 interface PortaboPost { Name?: string; Node: number | string; Post: number; Latitude: number; Longitude: number; Zone?: unknown }
 interface NodePlatform { post: string; lat: number; lon: number }
-interface Node { id: string; name: string; lat: number; lon: number; zone_id: string | null; platforms: NodePlatform[] }
+interface Node { id: string; name: string; lat: number; lon: number; zone_id: string | null; platforms: NodePlatform[]; hasVirtualPost: boolean }
 interface NodeIndex {
     nodes: Map<string, Node>;
     byName: Map<string, Node[]>;
@@ -202,6 +202,7 @@ async function fetchNodes(): Promise<NodeIndex> {
             lon: located.reduce((s, p) => s + p.Longitude, 0) / located.length,
             zone_id: located[0]!.Zone ? String(located[0]!.Zone) : null,
             platforms: located.map(p => ({ post: String(p.Post), lat: p.Latitude, lon: p.Longitude })),
+            hasVirtualPost: virtual !== undefined,
         };
         nodes.set(node.id, node);
         const indexName = (name: string, nameIndex: Map<string, Node[]>, suffixIndex: Map<string, Node[]>) => {
@@ -872,8 +873,8 @@ async function main(): Promise<void> {
     const features: StopFeature[] = [];
     const parentChildMap: ParentChildMap = {};
     /**
-     * Which post a trip uses is unknown (JDF names the node), so a node's posts serve its regional lines and, where
-     * it has city lines, one more platform at the posts' centre (`CITY_POST_CODE`) serves those.
+     * Which post a trip uses is unknown (JDF names the node), so a node's posts serve its lines; where Portabo lists
+     * the node's virtual post, its city lines are served there instead (`CITY_POST_CODE`, at the posts' centre).
      */
     const platformRoutes = new Map<string, Set<string>>();
     for (const node of servedNodes.values()) {
@@ -888,7 +889,7 @@ async function main(): Promise<void> {
         const nodeRoutes = [...stopRoutes.get(node.id) ?? []];
         const posts = platformsOf.get(node.id)!;
         const hasRealPosts = posts.some(p => Number(p.post) !== CONFIG.VIRTUAL_POST);
-        const cityRoutes = new Set(hasRealPosts ? nodeRoutes.filter(r => cityLines.has(r)) : []);
+        const cityRoutes = new Set(hasRealPosts && node.hasVirtualPost ? nodeRoutes.filter(r => cityLines.has(r)) : []);
         const addPlatform = (post: string, code: string | null, at: Point, served: Set<string>) => {
             const id = `${node.id}-${post}`;
             const lines = linesOf(served, routes);
