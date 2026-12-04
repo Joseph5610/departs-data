@@ -88,7 +88,8 @@ IDZK publishes a complete GTFS on its open data hub (`datahub.idzk.cz`, CC BY 4.
 2. Drops the empty parts of CIS JŘ names in stops and headsigns (`Zlín,,aut.nádr.` is `Zlín,aut.nádr.`).
 3. Takes a line drawn inverted (white `route_color`) in its text colour.
 4. Draws trains, which ship no shapes, with pfaedle on an OSM extract (`SHAPES_OSM`) as for DÚK; without it they stay straight.
-5. Writes `stop_times/` slices, since the vehicle positions carry no delay.
+
+Delays come live from the GTFS-RT TripUpdates, so no `stop_times/` slices are written.
 
 ## 🏢 Indoor Maps
 *Script:* `scripts/build-indoor.ts` | *Action:* `update-indoor.yml` (Runs weekly)

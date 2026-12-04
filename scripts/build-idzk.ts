@@ -1,13 +1,11 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import type AdmZip from 'adm-zip';
-import { STOP_TIMES_DIR, type ParentChildMap, type RouteInfo, type ShapeGeometry, type StopFeature, type TripStop } from './lib/contract.ts';
+import { type ParentChildMap, type RouteInfo, type ShapeGeometry, type StopFeature, type TripStop } from './lib/contract.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays } from './lib/time.ts';
 import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsWindow, readGtfsTimetable, tripWindows, writeDepartures, writeTrips } from './lib/timetable.ts';
-import { buildStopTimeSlices } from './lib/stop-times.ts';
 import { fanOutColocated } from './lib/geo.ts';
-import { linesOf, outputDir, safetyCheck, writeChunks, writeCityFiles } from './lib/emit.ts';
+import { linesOf, outputDir, safetyCheck, writeCityFiles } from './lib/emit.ts';
 import { readStops } from './lib/stops.ts';
 import { readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
 import { shapePatterns, shapesFromOsm } from './lib/pfaedle.ts';
@@ -167,11 +165,6 @@ async function main(): Promise<void> {
     const tripStops = new Map<string, TripStop[]>();
     for (const [tripId, calls] of tripsData) tripStops.set(tripId, calls.map(call => gtfsTripStop(call, platformById.get(call.stopId))));
     writeTrips(DATA_DIR, tripStops, windowsFile, tripRoutes);
-
-    // The vehicle positions carry no delay; the app estimates it from these and the positions.
-    const stopTimeSlices = buildStopTimeSlices(tripStops, windowsFile);
-    const largestSlice = writeChunks(path.join(DATA_DIR, STOP_TIMES_DIR), stopTimeSlices);
-    console.log(`Wrote ${stopTimeSlices.size} stop time slices, largest ${(largestSlice / 1024).toFixed(0)}KB`);
 
     // --- SHAPES: the feed's own, and pfaedle's on OSM for the trains it ships none for ---
     const tripShapes: Record<string, string> = {};
