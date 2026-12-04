@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import https from 'node:https';
 import type AdmZip from 'adm-zip';
-import type { DepartureExtras, FeederRow, RouteInfo, ShapeGeometry, TripConnection, TripStop } from './lib/contract.ts';
+import type { DepartureExtras, FeederRow, ModeColors, RouteInfo, ShapeGeometry, TripConnection, TripStop } from './lib/contract.ts';
+import { modeColor } from './lib/route-types.ts';
 import { nightFlag, STOP_TIMES_DIR, toTripRuns, TRIP_ALIAS_GENERATIONS_FILE, TRIP_ALIAS_RUNS_FILE } from './lib/contract.ts';
 import { aliasGenerations, mergedAliases, type CourseGeneration } from './lib/trip-aliases.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
@@ -45,6 +46,8 @@ const CONFIG = {
     MIN_SHAPE_FIT: 0.9,
     /** Drawn on the map at all times: the tram tracks as one network, about 70 km. */
     NETWORK_MODES: [{ routeTypes: ['0'], style: 'merged', minKm: 40 }] satisfies NetworkMode[],
+    /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
+    MODE_COLORS: { tram: '#D40000', trolleybus: '#008033', bus: '#2C82C8', ferry: '#00224B' } satisfies ModeColors,
     DEFAULT_ROUTE_COLOR: '#007DA8',
     /** Night lines are numbered N<digit> (N89, N99). */
     NIGHT_LINE: /^N\d/,
@@ -171,7 +174,7 @@ async function main(): Promise<void> {
         routes.set(r.route_id, {
             name: r.route_short_name,
             type: r.route_type,
-            route_color: r.route_color ? `#${r.route_color}` : CONFIG.DEFAULT_ROUTE_COLOR,
+            route_color: r.route_color ? `#${r.route_color}` : (modeColor(CONFIG.MODE_COLORS, r.route_type) ?? CONFIG.DEFAULT_ROUTE_COLOR),
             ...nightFlag(CONFIG.NIGHT_LINE.test(r.route_short_name)),
         });
     }
@@ -233,7 +236,7 @@ async function main(): Promise<void> {
 
     const stationIds = stableStationIds(parentChildMap, CONFIG.STATION_ID);
     const servedParentChildMap = withStationIds(parentChildMap, stationIds);
-    writeCityFiles(DATA_DIR, { features, stationIds, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
+    writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, stationIds, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
     console.log(`Wrote ${features.length} stops`);
 
     const aliasTables = generateAliases(DATA_DIR, courseOf, activeTrips, days[0]!.str);

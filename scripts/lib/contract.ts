@@ -1,3 +1,5 @@
+import type { AppRouteType } from './route-types.ts';
+
 /**
  * The chunk-addressing and output-format contract with departs-app.
  *
@@ -289,7 +291,8 @@ export interface StopsFile {
 
 /**
  * `<city>/coverage.json`: where the network has stops, as stop counts per grid cell keyed
- * `<floor(lng / cell)>|<floor(lat / cell)>`. departs-app picks the networks to show on a map view by it.
+ * `<floor(lng / cell)>|<floor(lat / cell)>`, and the network's mode colours. departs-app picks the networks to show
+ * on a map view by it.
  */
 export const COVERAGE_FILE = 'coverage.json';
 /** Cell size in degrees; departs-app reads it from the file. */
@@ -297,7 +300,11 @@ export const COVERAGE_CELL_DEG = 0.05;
 export interface CoverageFile {
     cell: number;
     cells: Record<string, number>;
+    mode_colors: ModeColors;
 }
+
+/** A network's colour per app vehicle type: its stop badges' tiles, and the colour of a line the feed gives none. */
+export type ModeColors = Partial<Record<AppRouteType, string>>;
 
 /** `<city>/stop_search.txt` and `.bin`: the stop index departs-app's MCP tools search (see `writeStopSearch`). */
 export const STOP_SEARCH_TEXT_FILE = 'stop_search.txt';

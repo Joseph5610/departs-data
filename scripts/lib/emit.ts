@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COVERAGE_CELL_DEG, COVERAGE_FILE, FEED_INDEX_DIR, RETIRED_OUTPUTS, ROUTES_FILE, SCHEDULE_DIR, STOPS_FILE, type CoverageFile, type StopsFile, type DepartureRow, type RouteInfo, type StopFeature, type TripWindowsFile } from './contract.ts';
+import { COVERAGE_CELL_DEG, COVERAGE_FILE, FEED_INDEX_DIR, RETIRED_OUTPUTS, ROUTES_FILE, SCHEDULE_DIR, STOPS_FILE, type CoverageFile, type ModeColors, type StopsFile, type DepartureRow, type RouteInfo, type StopFeature, type TripWindowsFile } from './contract.ts';
 import { writeStopSearch, type StopSearchOptions } from './stop-search.ts';
 import { publishedRoutes } from './route-types.ts';
 import { buildScheduleFiles } from './schedule.ts';
@@ -88,6 +88,8 @@ export function safetyCheck(stops: number, trips: number, minStops: number, minT
 
 export interface CityFiles {
     features: StopFeature[];
+    /** The network's mode colours, published in `coverage.json`. */
+    modeColors: ModeColors;
     /** Each station's published id where it is not its feed id (`stableStationIds`). */
     stationIds?: ReadonlyMap<string, string>;
     routes: RouteLookup;
@@ -106,14 +108,14 @@ function writeStopsFile(dir: string, file: StopsFile, routes: RouteLookup): void
     console.log(`Wrote ${STOPS_FILE}: ${file.stations.length} stations, ${file.platforms.length} platforms, ${file.entrances.length} entrances, ${(bytes / 1024).toFixed(0)}KB`);
 }
 
-/** Writes the grid of where the network has stops, counting each platform. */
-function writeCoverage(dir: string, file: StopsFile): void {
+/** Writes the grid of where the network has stops, counting each platform, with the network's mode colours. */
+function writeCoverage(dir: string, file: StopsFile, modeColors: ModeColors): void {
     const cells: Record<string, number> = {};
     for (const { pos: [lng, lat] } of file.platforms) {
         const key = `${Math.floor(lng / COVERAGE_CELL_DEG)}|${Math.floor(lat / COVERAGE_CELL_DEG)}`;
         cells[key] = (cells[key] ?? 0) + 1;
     }
-    const coverage: CoverageFile = { cell: COVERAGE_CELL_DEG, cells };
+    const coverage: CoverageFile = { cell: COVERAGE_CELL_DEG, cells, mode_colors: modeColors };
     const bytes = writeJson(dir, COVERAGE_FILE, coverage);
     console.log(`Wrote ${COVERAGE_FILE}: ${Object.keys(cells).length} cells, ${(bytes / 1024).toFixed(0)}KB`);
 }
@@ -127,9 +129,9 @@ export function removeRetired(dir: string): void {
  * What every city publishes about its stops and routes, in one place: `stops.json`, the coverage grid, the stop
  * search index and sitemap, and `routes.json` with app vehicle types instead of GTFS codes.
  */
-export function writeStopsAndRoutes(dir: string, stops: StopsFile, routes: RouteLookup, search: StopSearchOptions = {}): void {
+export function writeStopsAndRoutes(dir: string, stops: StopsFile, routes: RouteLookup, modeColors: ModeColors, search: StopSearchOptions = {}): void {
     writeStopsFile(dir, stops, routes);
-    writeCoverage(dir, stops);
+    writeCoverage(dir, stops, modeColors);
     const published = publishedRoutes(routes);
     writeStopSearch(dir, stops, published, search);
     writeJson(dir, ROUTES_FILE, published);
@@ -141,7 +143,7 @@ export function writeCityFiles(dir: string, files: CityFiles): void {
     removeRetired(dir);
     const directions = platformDirections(files.features, files.tripCalls);
     const stops = gtfsStopsFile(files.features, files.stopRoutes, directions, files.routes, files.stationIds);
-    writeStopsAndRoutes(dir, stops, files.routes);
+    writeStopsAndRoutes(dir, stops, files.routes, files.modeColors);
     const schedule = buildScheduleFiles(files.tripWindows, files.tripRoutes);
     const largestSchedule = writeChunks(path.join(dir, SCHEDULE_DIR), schedule);
     console.log(`Wrote ${schedule.size} schedule files, largest ${(largestSchedule / 1024).toFixed(0)}KB`);

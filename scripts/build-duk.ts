@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
-import type { ParentChildMap, RouteInfo, StopFeature, TripStop } from './lib/contract.ts';
+import type { ModeColors, ParentChildMap, RouteInfo, StopFeature, TripStop } from './lib/contract.ts';
 import { STATION_NAMES_FILE, TRACKS_DIR } from './lib/contract.ts';
 import { downloadLargeZip, fetchJson, parseCSV, readTable } from './lib/feed.ts';
 import { czechHolidays, formatTime, getServiceDays, timeToMinutes, type ServiceDay } from './lib/time.ts';
@@ -46,8 +46,8 @@ const CONFIG = {
     NON_DUK_ZONES: ['0', '999'],
     /** A rail post this close to a station is that station's platform. */
     RAIL_PLATFORM_RADIUS_M: 300,
-    /** The app's DÚK train colour (`routeTypeColors.train`), which Spojenka does not carry. */
-    RAIL_ROUTE_COLOR: '#004B90',
+    /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
+    MODE_COLORS: { train: '#004B90', tram: '#CF003D', trolleybus: '#00829B', bus: '#5E9E1F', funicular: '#C9A100' } satisfies ModeColors,
     DOWNLOAD_TIMEOUT_S: 600,
     DOWNLOAD_ATTEMPTS: 4,
     JDF_CACHE_MAX_AGE_MS: 12 * 3_600_000,
@@ -341,7 +341,7 @@ function readTrains(zip: AdmZip, days: ServiceDay[], railPostAt: (station: Point
     const routes: Record<string, RouteInfo> = {};
     for (const [tripId, run] of trainTrips(runs)) {
         const { line, headsign, wheelchair } = run as (typeof runs)[number];
-        routes[line] ??= { name: line, type: CONFIG.RAIL_ROUTE_TYPE, route_color: CONFIG.RAIL_ROUTE_COLOR };
+        routes[line] ??= { name: line, type: CONFIG.RAIL_ROUTE_TYPE, route_color: CONFIG.MODE_COLORS.train };
         const stopTimes = run.calls.map((call): ResolvedStopTime => {
             const post = railPostOf({ stop_id: call.stationId, stop_lat: String(call.station.lat), stop_lon: String(call.station.lon) });
             return {
@@ -912,7 +912,7 @@ async function main(): Promise<void> {
     // --- SAFETY CHECK ---
     safetyCheck(departuresByStop.size, activeTrips.size, CONFIG.MIN_DEPARTURE_STOPS, CONFIG.MIN_ACTIVE_TRIPS);
 
-    writeCityFiles(DATA_DIR, { features, routes, tripRoutes, tripWindows: windowsFile, stopRoutes: platformRoutes, tripCalls: [...tripStops.values()].map(stops => stops.map(stop => stop.stop_id)) });
+    writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, routes, tripRoutes, tripWindows: windowsFile, stopRoutes: platformRoutes, tripCalls: [...tripStops.values()].map(stops => stops.map(stop => stop.stop_id)) });
     writeFeedIndex(DATA_DIR, STATION_NAMES_FILE, index.names);
     console.log(`Wrote ${servedNodes.size} stations and ${Object.keys(routes).length} routes`);
 

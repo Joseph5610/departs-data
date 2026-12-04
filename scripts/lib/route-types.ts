@@ -1,4 +1,4 @@
-import type { RouteInfo } from './contract.ts';
+import type { ModeColors, RouteInfo } from './contract.ts';
 import { routeOf, type RouteLookup } from './stops-file.ts';
 
 /** The vehicle types the app and the Worker name a route by; the published files carry these, never GTFS codes. */
@@ -25,6 +25,11 @@ export function appRouteType(code: string | number): AppRouteType {
         case 11: return 'trolleybus';
         default: return 'unknown';
     }
+}
+
+/** The colour of a route of GTFS `type` that the feed gives none: its mode's. */
+export function modeColor(modeColors: ModeColors, type: string): string | undefined {
+    return modeColors[appRouteType(type)];
 }
 
 /** `routes.json` as published: every route's type an app type. */

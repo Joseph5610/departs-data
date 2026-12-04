@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import type AdmZip from 'adm-zip';
-import type { RouteInfo, ShapeGeometry, TripStop } from './lib/contract.ts';
+import type { ModeColors, RouteInfo, ShapeGeometry, TripStop } from './lib/contract.ts';
+import { modeColor } from './lib/route-types.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays } from './lib/time.ts';
 import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, writeDepartures, writeTrips } from './lib/timetable.ts';
@@ -41,8 +42,8 @@ const CONFIG = {
     NETWORK_MODES: [{ routeTypes: ['11'], style: 'merged', minKm: 25 }] satisfies NetworkMode[],
     /** The type pfaedle draws a trip of an unknown route as: only trains lack feed shapes. */
     RAIL_ROUTE_TYPE: '2',
-    /** Mode colours for routes without one (most trains). */
-    DEFAULT_ROUTE_COLORS: { '2': '#102D69', '3': '#102D69', '11': '#EB2432' } as Record<string, string>,
+    /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
+    MODE_COLORS: { train: '#6B4BA0', trolleybus: '#D9660B', bus: '#102D69' } satisfies ModeColors,
     DEFAULT_ROUTE_COLOR: '#102D69',
     /** White, the background of the lines the feed draws inverted; their text colour is the line's colour. */
     INVERTED_ROUTE_COLOR: 'FFFFFF',
@@ -62,7 +63,7 @@ const TABLES = {
 
 function routeColor(type: string, color: string | undefined, textColor: string | undefined): string {
     const own = color?.toUpperCase() === CONFIG.INVERTED_ROUTE_COLOR ? textColor : color;
-    return own ? `#${own}` : (CONFIG.DEFAULT_ROUTE_COLORS[type] ?? CONFIG.DEFAULT_ROUTE_COLOR);
+    return own ? `#${own}` : (modeColor(CONFIG.MODE_COLORS, type) ?? CONFIG.DEFAULT_ROUTE_COLOR);
 }
 
 async function main(): Promise<void> {
@@ -122,7 +123,7 @@ async function main(): Promise<void> {
     const tripRoutes = tripRoutesOf(activeTrips);
     const windowsFile = gtfsTripWindows(timetable, days);
 
-    writeCityFiles(DATA_DIR, { features, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
+    writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
     console.log(`Wrote ${features.length - platformFeatures.length} stations over ${platformFeatures.length} platforms`);
 
     writeDepartures(DATA_DIR, departuresByStop, parentChildMapOf(features));

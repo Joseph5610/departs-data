@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import type AdmZip from 'adm-zip';
 import { outputDir, removeRetired, writeStopsAndRoutes } from './lib/emit.ts';
-import { nightFlag, type RouteInfo } from './lib/contract.ts';
+import { nightFlag, type ModeColors, type RouteInfo } from './lib/contract.ts';
+import { modeColor } from './lib/route-types.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
 import { readStops, type GtfsStop } from './lib/stops.ts';
 import { readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
@@ -33,6 +34,8 @@ const CONFIG = {
     SHAPE_COORD_DECIMALS: 5,
     /** Kilometres to the metre, the resolution Golemio reports a vehicle's progress in. */
     SHAPE_DIST_DECIMALS: 3,
+    /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
+    MODE_COLORS: { train: '#251E62', tram: '#7A0603', trolleybus: '#80166F', bus: '#007DA8', ferry: '#00B3CB', funicular: '#B2B943' } satisfies ModeColors,
     /** PID's static feed populates `route_color` for every route (verified); this only guards a future gap. */
     DEFAULT_ROUTE_COLOR: '#888888',
     /** Drawn on the map at all times: each metro line in its colour; the three lines total about 65 km. */
@@ -91,7 +94,7 @@ async function main(): Promise<void> {
     const stopRows = readStops(zip);
     const gtfsStops = toGtfsStopFeatures(stopRows);
     const { features, stopRoutes } = buildPragueStops(gtfsStops, enrichmentMap, readStopInterchanges(zip), routeIdsOf);
-    writeStopsAndRoutes(dataDir, gtfsStopsFile(features, stopRoutes, new Map(), routes), routes, { stationsByPlatforms: true });
+    writeStopsAndRoutes(dataDir, gtfsStopsFile(features, stopRoutes, new Map(), routes), routes, CONFIG.MODE_COLORS, { stationsByPlatforms: true });
 
     writePragueShapes(zip, dataDir, routes);
     writePragueConnections(zip, dataDir);
@@ -164,7 +167,7 @@ function readPragueRoutes(zip: AdmZip): Record<string, RouteInfo> {
         const isSubstitute = r.is_substitute_transport === '1' || r.route_short_name.toUpperCase().startsWith('X');
         const routeColor = isSubstitute ? SUBSTITUTE_COLOR
             : isNightRoute(r.route_short_name) ? NIGHT_COLOR
-            : r.route_color ? `#${r.route_color}` : CONFIG.DEFAULT_ROUTE_COLOR;
+            : r.route_color ? `#${r.route_color}` : (modeColor(CONFIG.MODE_COLORS, r.route_type) ?? CONFIG.DEFAULT_ROUTE_COLOR);
         routes[r.route_id] = {
             name: r.route_short_name,
             type: r.route_type,

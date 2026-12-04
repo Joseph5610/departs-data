@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import type AdmZip from 'adm-zip';
-import { nightFlag, type ContinuationRow, type ParentChildMap, type RouteInfo, type StopFeature, type TripStop } from './lib/contract.ts';
+import { nightFlag, type ContinuationRow, type ModeColors, type ParentChildMap, type RouteInfo, type StopFeature, type TripStop } from './lib/contract.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays, timeToOffsetMs } from './lib/time.ts';
 import { clusterByDistance } from './lib/cluster.ts';
@@ -56,6 +56,8 @@ const CONFIG = {
         { pattern: /^[A-Z]$/, color: '#EF7F1A' },
         { pattern: /^N\d+$/, color: '#00378A' },
     ],
+    /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
+    MODE_COLORS: {} satisfies ModeColors,
     DEFAULT_ROUTE_COLOR: '#999999',
     /** Night lines are numbered N<digit>. */
     NIGHT_LINE: /^N\d/,
@@ -299,7 +301,7 @@ async function main(): Promise<void> {
     // --- SHAPES (from shapes.txt) ---
     const { tripShapes, needed: neededShapes } = feedTripShapes(activeTrips);
 
-    writeCityFiles(DATA_DIR, { features, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
+    writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
     console.log(`Wrote ${stations.length} stations over ${platforms.length} platforms`);
 
     writeDepartures(DATA_DIR, departuresByStop, parentChildMap);
