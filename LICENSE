@@ -20,5 +20,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-The data in the brno/, duk/, prague/ and presov/ directories is not covered by
-this licence; see "License" in README.md for its sources and terms.
+The data in the brno/, duk/, idzk/, prague/, presov/, indoor/, platforms/ and fleet/
+directories is not covered by this licence; see "License" in README.md for its sources and terms.

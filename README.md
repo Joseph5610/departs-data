@@ -14,6 +14,7 @@ Scripts and published data live on separate branches.
 
 - `/scripts` - TypeScript build scripts, run directly by Node (no build step).
 - `/scripts/lib` - Shared pipeline code: the published-file contract, feed readers, service-day calendar, the timetable pipeline (`timetable.ts`), GTFS stops as features (`stops.ts`), shapes from the feed or drawn by pfaedle (`shapes.ts`, `pfaedle.ts`), CIS JŘ stop names (`cis-names.ts`), stop, route and search writers, geometry. A city script holds only what its feed does differently.
+- `/fleet` - Each city's fleet register (vehicle types by fleet number), kept by hand; its workflow publishes it beside the city's data.
 - `/.github/workflows` - CI/CD pipelines that run the scripts on scheduled intervals.
 
 **`data`** — the published output, served at `https://data.departs.app` via GitHub Pages:
@@ -127,20 +128,23 @@ A build writes into the repository's city folder unless `OUT_DIR` points elsewhe
 
 ## 📄 License
 
-**Scripts** (`/scripts`, workflows): MIT License, see [LICENSE](LICENSE).
+**Scripts** (`/scripts`, workflows): MIT, see [LICENSE](LICENSE).
 
-**Data** (`/brno`, `/duk`, `/prague`, `/presov`, served at `https://data.departs.app`): adapted from the sources below and published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), except the Lissy route shapes and the DÚK train timetables (see below). When you reuse it, credit the original sources as listed and departs.app as the adapter, and state your own changes. The data are provided as is, without warranty; their providers do not endorse departs.app or this repository.
+**Data** (served at `https://data.departs.app`): each city's timetable data is adapted from its source below and published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). When you reuse it, credit the source and departs.app as the adapter, and state your own changes. The data are provided as is; their providers do not endorse departs.app.
 
 | Output | Source (credit) | Licence | Changes made here |
 | --- | --- | --- | --- |
-| `/prague` | [PID open data](https://pid.cz/o-systemu/opendata/): GTFS and stop list (ROPID) | CC BY 4.0 | Stops grouped into stations and merged platforms; routes, shapes, the metro network and held connections extracted from the GTFS. |
-| `/brno` | [Jízdní řád IDS JMK ve formátu GTFS](https://data.brno.cz/datasets/379d2e9a7907460c8ca7fda1f3e84328) (Statutární město Brno, KORDIS JMK) | CC BY 4.0 | Filtered to a rolling 48-hour window, restructured into per-stop and per-trip JSON chunks, parent stations and platforms grouped. |
-| `/brno` | Route shapes from the Lissy API (FIT VUT Brno); the [Lissy](https://github.com/Jorgen98/Lissy) tool itself is GPL-3.0 | Used and redistributed with the author's explicit permission; not covered by this repository's CC BY 4.0 | Attached to trips as simplified shapes, and merged into the tram network in `network.json`. |
-| `/presov` | [GTFS – MHD Prešov](https://www.arcgis.com/home/item.html?id=f1033ca6c2f4461d9aba285e1c7cb079) (Dopravný podnik mesta Prešov, a.s.) | CC BY 4.0 | Monthly id prefixes stripped, parent stations synthesised, request stops and line colours added, three-day window chunked to JSON. |
-| `/duk` | [Jízdní řády veřejné linkové dopravy (CIS JŘ, JDF)](https://data.gov.cz/datová-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatové-sady%2F66003008%2F1463646434) (Ministerstvo dopravy ČR) | [Open data without copyright or database rights](https://data.gov.cz/podmínky-užití/neobsahuje-autorská-díla/) (CC0 equivalent) | Filtered to the kraj's lines, calendars evaluated, stop names matched to Portabo nodes, trips placed on platforms, lines named and coloured; operator and other personal data are not carried over. |
-| `/duk` | [Ústecký kraj open data (Portabo)](https://lkod.portabo.cz/datasets): stops (`cis/GetStations`) | [Open data without copyright or database rights](https://data.gov.cz/podmínky-užití/neobsahuje-autorská-díla/) | One station per node and one platform per post; platforms on the same point fanned out on the map. |
-| `/duk` | [Spojenka – Data jízdních řádů](https://www.spojenka.cz/jrdata) (GTFS) | Free for non-commercial use only, without warranty, as its publisher states; not covered by this repository's CC BY 4.0 | Trains calling in the kraj on three days, keyed by train number, stations tied to the nearest Portabo platform (`rail_trips/`). |
+| `/prague` | [PID open data](https://pid.cz/o-systemu/opendata/): GTFS and stop list (ROPID) | CC BY 4.0 | Stops grouped into stations and merged platforms; routes, shapes, the metro network and held connections extracted. |
+| `/brno` | [Jízdní řád IDS JMK ve formátu GTFS](https://data.brno.cz/datasets/379d2e9a7907460c8ca7fda1f3e84328) (Statutární město Brno, KORDIS JMK) | CC BY 4.0 | Rolling 48-hour window, per-stop and per-trip JSON chunks, stations and platforms grouped. |
+| `/presov` | [GTFS – MHD Prešov](https://www.arcgis.com/home/item.html?id=f1033ca6c2f4461d9aba285e1c7cb079) (Dopravný podnik mesta Prešov, a.s.) | CC BY 4.0 | Monthly id prefixes stripped, stations synthesised, request stops and line colours added, three-day window. |
+| `/idzk` | [IDZK open data hub](https://datahub.idzk.cz/): GTFS (Koordinátor veřejné dopravy Zlínského kraje, s.r.o., KOVED) | CC BY 4.0 | Town-line stations merged into the regional ones beside them, empty name parts dropped, three-day window. |
+| `/duk` | [CIS JŘ timetables (JDF)](https://data.gov.cz/datová-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatové-sady%2F66003008%2F1463646434) (Ministerstvo dopravy ČR) and [Portabo stops](https://lkod.portabo.cz/datasets) (Ústecký kraj) | [Open data without copyright or database rights](https://data.gov.cz/podmínky-užití/neobsahuje-autorská-díla/) | Filtered to the kraj, calendars evaluated, trips placed on Portabo platforms, lines named and coloured; no operator or personal data carried over. |
 
-**Indoor maps and platforms** (`/indoor`, `/platforms`): © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, published under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/), not CC BY 4.0, since it is a database derived from OpenStreetMap; filtered to indoor features near stations, re-tagged into a compact schema and split into grid cells. Maps drawn from it must credit OpenStreetMap contributors.
+These parts carry their own terms and are **not** covered by CC BY 4.0:
 
-The CC BY 4.0 sources require attribution and an indication of changes; the Czech open-data sources require neither, but are credited all the same. departs.app shows the same credits in its Settings, next to the realtime feeds it reads directly.
+- **Route shapes drawn on OpenStreetMap** (`/duk`, `/idzk` trains, by [pfaedle](https://github.com/ad-freiburg/pfaedle)) and **indoor maps and platforms** (`/indoor`, `/platforms`): © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Maps drawn from them must credit OpenStreetMap contributors.
+- **Brno route shapes** from the Lissy API (FIT VUT Brno; the [Lissy](https://github.com/Jorgen98/Lissy) tool is GPL-3.0): redistributed with the author's permission.
+- **DÚK train timetables** (`/duk/rail_trips/`) from [Spojenka](https://www.spojenka.cz/jrdata): free for non-commercial use only, as its publisher states.
+- **Fleet registers** (`vehicles.json`, `dpmp-vehicles.json`, kept in [`fleet/`](fleet)): hand-maintained lists of vehicle types; no licence is granted for them.
+
+departs.app shows the same credits in its Settings, next to the realtime feeds it reads directly.

@@ -48,6 +48,10 @@ jobs:
           mkdir -p out
           cp -a data-branch/brno out/brno
 
+      # Fleet registers are kept by hand in fleet/, not built.
+      - name: Fleet register
+        run: cp -a fleet/brno/. out/brno/
+
       - name: Download and Process GTFS
         run: node scripts/build-brno.ts
         env:

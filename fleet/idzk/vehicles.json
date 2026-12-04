@@ -1,0 +1,161 @@
+{
+  "DSZO": [
+    {
+      "min": 213,
+      "max": 214,
+      "vehicle_type": "Škoda 24 Tr Citelis 1A",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 215,
+      "max": 220,
+      "vehicle_type": "Škoda 24 Tr Citelis 1B",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 221,
+      "max": 227,
+      "vehicle_type": "Škoda 30 Tr",
+      "is_air_conditioned": true,
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 228,
+      "max": 241,
+      "vehicle_type": "Škoda 32 Tr",
+      "is_air_conditioned": true,
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 251,
+      "max": 254,
+      "vehicle_type": "Škoda 26 Tr",
+      "is_air_conditioned": true,
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 271,
+      "max": 272,
+      "vehicle_type": "Škoda 26 Tr",
+      "is_air_conditioned": true,
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 400,
+      "max": 400,
+      "vehicle_type": "Škoda 25 Tr",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 405,
+      "max": 406,
+      "vehicle_type": "Škoda 25 Tr Citelis 1A",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 407,
+      "max": 413,
+      "vehicle_type": "Škoda 25 Tr Citelis 1B",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 414,
+      "max": 414,
+      "vehicle_type": "Škoda 35 Tr",
+      "is_air_conditioned": true,
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 415,
+      "max": 423,
+      "vehicle_type": "Škoda 33 Tr",
+      "is_air_conditioned": true,
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 451,
+      "max": 461,
+      "vehicle_type": "Škoda 27 Tr",
+      "is_air_conditioned": true,
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 462,
+      "max": 462,
+      "vehicle_type": "Škoda 27 Tr",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 611,
+      "max": 613,
+      "vehicle_type": "SOR NS 12",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 675,
+      "max": 676,
+      "vehicle_type": "Irisbus Citelis 12M",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 677,
+      "max": 695,
+      "vehicle_type": "Iveco Urbanway 12M",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 721,
+      "max": 722,
+      "vehicle_type": "Irisbus Citelis 10,5M",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 724,
+      "max": 727,
+      "vehicle_type": "Irisbus Citelis 10,5M",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 827,
+      "max": 827,
+      "vehicle_type": "Irisbus Citelis 18M",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 828,
+      "max": 829,
+      "vehicle_type": "Iveco Urbanway 18M",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 830,
+      "max": 830,
+      "vehicle_type": "Iveco Urbanway 18M Hybrid",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 907,
+      "max": 907,
+      "vehicle_type": "Iveco Crossway LE LINE 12M"
+    },
+    {
+      "min": 908,
+      "max": 908,
+      "vehicle_type": "ROŠERO-P First FCLLI XL",
+      "is_air_conditioned": true
+    },
+    {
+      "min": 911,
+      "max": 911,
+      "vehicle_type": "Škoda 34 BB E'CITY",
+      "is_air_conditioned": true,
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 912,
+      "max": 918,
+      "vehicle_type": "Iveco E-way 12M",
+      "is_wheelchair_accessible": true
+    }
+  ]
+}
