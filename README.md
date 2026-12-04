@@ -25,7 +25,7 @@ Scripts and published data live on separate branches.
 
 Each of these is a dataset published one build at a time: its files under `<dataset>/<build>/`, where `<build>` is a hash
 of their content, and `<dataset>/current.json` (`{"build":"<build>"}`) naming the build. A build's files never change
-under their path, so the app and Cloudflare cache them for good; only `current.json` moves, read with a per-minute
+under their path, so the app and Cloudflare may cache them as long as they like; only `current.json` moves, read with a per-minute
 `?t=` so no cache holds it longer. A publish replaces the previous build, which lives on only in caches.
 
 The `data` branch holds a single commit, which each workflow amends and force-pushes through
@@ -107,7 +107,7 @@ Floor plans of metro and rail stations (floors, platforms, stairs, escalators, l
 2. Classifies each object into a compact kind (`room`, `corridor`, `platform`, `steps`, `escalator`, `elevator`, `shop`…) with the whole floors it is on (`lv`; half levels like `-0.7` rounded).
 3. Gives each object to the nearest metro or rail station (its position or a platform's) within 300 m; PID stations of one node, such as Hlavní nádraží's metro and trains, are one station.
 4. Platforms on street level (no `level`, or 0) are left out of the plans and published per city instead, as `platforms/<city>.json` (those within 300 m of one of its stops, so a platform two networks share is in both) with `platforms/index.json` (each file's hash), drawn by the app without floors.
-5. Publishes each station's plan as `indoor/<station>.json` (a FeatureCollection) and `indoor/index.json`: each station's name, floors (every `level` in its plan), bounding box and a hash of its file, which the app puts into the file's URL.
+5. Publishes each station's plan as `indoor/<station>.json` (a FeatureCollection) and `indoor/index.json`: each station's name, floors (every `level` in its plan), bounding box and a hash of its file, by which the app tells a changed plan from the one it holds.
 
 ## 🚀 Local Development
 
@@ -127,7 +127,7 @@ npm run build:prague-pos
 # indoor maps from any OSM extract (needs osmium-tool) and the published stops.json files
 osmium tags-filter extract.osm.pbf --expressions=scripts/indoor-tags.txt -o indoor.osm.pbf
 osmium export indoor.osm.pbf -f geojsonseq --attributes type,id -o indoor.geojsonseq
-STOPS_DIR=<data branch checkout> npm run build:indoor -- indoor.geojsonseq
+STOPS_DIR=<dir> npm run build:indoor   # <dir> from scripts/data-branch.sh view <dir>, beside a data-branch/ checkout -- indoor.geojsonseq
 ```
 
 A build writes into the repository's city folder unless `OUT_DIR` points elsewhere. To compare two versions of the scripts on the same input, pin it: `GTFS_ZIP` (a downloaded feed zip, Brno and Prešov), `STATIONS_JSON` (Portabo stations, DÚK), `JDF_CACHE_DIR` (keeps the JDF and Spojenka downloads) and `BUILD_NOW` (epoch ms the service days are counted from).
@@ -150,7 +150,7 @@ These parts carry their own terms and are **not** covered by CC BY 4.0:
 
 - **Route shapes drawn on OpenStreetMap** (`/duk`, `/idzk` trains, by [pfaedle](https://github.com/ad-freiburg/pfaedle)) and **indoor maps and platforms** (`/indoor`, `/platforms`): © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Maps drawn from them must credit OpenStreetMap contributors.
 - **Brno route shapes** from the Lissy API (FIT VUT Brno; the [Lissy](https://github.com/Jorgen98/Lissy) tool is GPL-3.0): redistributed with the author's permission.
-- **DÚK train timetables** (`/duk/rail_trips/`) from [Spojenka](https://www.spojenka.cz/jrdata): free for non-commercial use only, as its publisher states.
+- **DÚK train timetables** (the `/duk` trips `<numbers>-rail-<variant>`) from [Spojenka](https://www.spojenka.cz/jrdata): free for non-commercial use only, as its publisher states.
 - **Fleet registers** (`vehicles.json`, `dpmp-vehicles.json`, kept in [`fleet/`](fleet)): hand-maintained lists of vehicle types; no licence is granted for them.
 
 departs.app shows the same credits in its Settings, next to the realtime feeds it reads directly.
