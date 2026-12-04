@@ -43,6 +43,8 @@ export interface StopFeatureOptions {
     nameOf?: (stop: GtfsStop) => string;
     /** The published parent station; the feed's by default. */
     parentOf?: (stop: GtfsStop) => string | null;
+    /** Further ids of the same platform (`foldTwinPlatforms`). */
+    aliasesOf?: (stop: GtfsStop) => string[] | undefined;
 }
 
 /**
@@ -53,7 +55,7 @@ export function gtfsStopFeatures(
     stops: readonly GtfsStop[],
     stopRoutes: ReadonlyMap<string, Iterable<string>>,
     routes: RouteLookup,
-    { skip, nameOf, parentOf }: StopFeatureOptions = {},
+    { skip, nameOf, parentOf, aliasesOf }: StopFeatureOptions = {},
 ): StopFeature[] {
     const features: StopFeature[] = [];
     for (const s of stops) {
@@ -74,20 +76,49 @@ export function gtfsStopFeatures(
                 zone_id: s.zone_id,
                 is_drop_off_only: (type === 0 && lines.length === 0) || undefined,
                 lines,
+                aliases: aliasesOf?.(s),
             },
         });
     }
     return features;
 }
 
-/** Each station's child stops, in feature order, where both are published. */
+/** Each station's child stops and their aliases, in feature order, where both are published. */
 export function parentChildMapOf(features: readonly StopFeature[]): ParentChildMap {
     const published = new Set(features.map(f => f.properties.stop_id));
     const map: ParentChildMap = {};
-    for (const { properties: { stop_id, parent_station } } of features) {
-        if (parent_station && published.has(parent_station)) (map[parent_station] ??= []).push(stop_id);
+    for (const { properties: { stop_id, parent_station, aliases } } of features) {
+        if (parent_station && published.has(parent_station)) (map[parent_station] ??= []).push(stop_id, ...(aliases ?? []));
     }
     return map;
+}
+
+/**
+ * Platforms the feed lists more than once: the same station, spot and code under several stop ids. Maps each
+ * later id to the first, which stands for them all.
+ */
+export function twinPlatforms(stops: readonly GtfsStop[]): Map<string, string> {
+    const firstAt = new Map<string, string>();
+    const primaryOf = new Map<string, string>();
+    for (const s of stops) {
+        if (s.location_type !== 0 || !s.parent_station || s.lat === null || s.lon === null) continue;
+        const key = `${s.parent_station}|${s.lat}|${s.lon}|${s.platform_code ?? ''}`;
+        const primary = firstAt.get(key);
+        if (primary === undefined) firstAt.set(key, s.stop_id);
+        else primaryOf.set(s.stop_id, primary);
+    }
+    return primaryOf;
+}
+
+/** Folds each twin (`twinPlatforms`) into its primary's routes; returns each primary's twins, to publish as its aliases. */
+export function foldTwinPlatforms(primaryOf: ReadonlyMap<string, string>, stopRoutes: Map<string, Set<string>>): Map<string, string[]> {
+    const aliasesOf = new Map<string, string[]>();
+    for (const [twin, primary] of primaryOf) {
+        aliasesOf.set(primary, [...(aliasesOf.get(primary) ?? []), twin]);
+        const twinRoutes = stopRoutes.get(twin);
+        if (twinRoutes) stopRoutes.set(primary, new Set([...(stopRoutes.get(primary) ?? []), ...twinRoutes]));
+    }
+    return aliasesOf;
 }
 
 /** Spreads platforms sharing exact coordinates on a small circle, so each can be tapped; returns how many moved. */

@@ -6,7 +6,7 @@ import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays } from './lib/time.ts';
 import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, writeDepartures, writeTrips } from './lib/timetable.ts';
 import { outputDir, safetyCheck, writeCityFiles } from './lib/emit.ts';
-import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, readStops } from './lib/stops.ts';
+import { fanOutPlatforms, foldTwinPlatforms, gtfsStopFeatures, parentChildMapOf, readStops, twinPlatforms } from './lib/stops.ts';
 import { feedTripShapes, readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
 import { drawTripShapes } from './lib/pfaedle.ts';
 import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
@@ -108,10 +108,16 @@ async function main(): Promise<void> {
     const survivorOf = (stationId: string) => hostOf.get(stationId) ?? stationId;
     console.log(`Merged ${hostOf.size} of ${cityStations.length} city-line stations into the regional station beside them`);
 
+    // City lines list some platforms twice (same spot and code): one platform, the other id its alias.
+    const primaryOf = twinPlatforms(stops);
+    const aliasesOf = foldTwinPlatforms(primaryOf, stopRoutes);
+    console.log(`Folded ${primaryOf.size} platforms listed twice into their twin`);
+
     const features = gtfsStopFeatures(stops, stopRoutes, routes, {
-        skip: s => hostOf.has(s.stop_id),
+        skip: s => hostOf.has(s.stop_id) || primaryOf.has(s.stop_id),
         nameOf: s => cisStopName(s.stop_name),
         parentOf: s => (s.parent_station ? survivorOf(s.parent_station) : null),
+        aliasesOf: s => aliasesOf.get(s.stop_id),
     });
     fanOutPlatforms(features, CONFIG.COLOCATED_OFFSET_DEG);
     const platformFeatures = features.filter(f => f.properties.location_type === 0);
@@ -136,7 +142,8 @@ async function main(): Promise<void> {
         zone_id: f.properties.zone_id,
     }]));
     const tripStops = new Map<string, TripStop[]>();
-    for (const [tripId, calls] of tripsData) tripStops.set(tripId, calls.map(call => gtfsTripStop(call, platformById.get(call.stopId))));
+    const placeOf = (stopId: string) => platformById.get(primaryOf.get(stopId) ?? stopId);
+    for (const [tripId, calls] of tripsData) tripStops.set(tripId, calls.map(call => gtfsTripStop(call, placeOf(call.stopId))));
     writeTrips(DATA_DIR, tripStops, windowsFile, tripRoutes);
 
     // --- SHAPES: the feed's own, and pfaedle's on OSM for the trains it ships none for ---
