@@ -279,3 +279,15 @@ export const gtfsTripStop = (call: Call, place: StopPlace | undefined, extra: Pa
     is_request_stop: call.isRequestStop,
     ...extra,
 });
+
+/** Each active trip's route id. */
+export function tripRoutesOf(trips: ReadonlyMap<string, { routeId: string }>): Record<string, string> {
+    const tripRoutes: Record<string, string> = {};
+    for (const [tripId, t] of trips) tripRoutes[tripId] = t.routeId;
+    return tripRoutes;
+}
+
+/** The windows file of a GTFS timetable's trips; `extraOf` appends a value per trip (Prešov: `direction_id`). */
+export function gtfsTripWindows(timetable: GtfsTimetable, days: readonly ServiceDay[], extraOf?: (tripId: string) => number): TripWindowsFile {
+    return tripWindows([...timetable.calls].map(([tripId, calls]) => [tripId, gtfsWindow(timetable.activeTrips.get(tripId)!, calls)]), days, extraOf);
+}

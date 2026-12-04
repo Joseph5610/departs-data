@@ -4,11 +4,11 @@ import { nightFlag, type ContinuationRow, type ParentChildMap, type RouteInfo, t
 import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays, timeToOffsetMs } from './lib/time.ts';
 import { clusterByDistance } from './lib/cluster.ts';
-import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsWindow, readGtfsTimetable, tripWindows, writeDepartures, writeTrips, type Call } from './lib/timetable.ts';
-import { fanOutColocated, round6 } from './lib/geo.ts';
+import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, writeDepartures, writeTrips, type Call } from './lib/timetable.ts';
+import { round6 } from './lib/geo.ts';
 import { linesOf, outputDir, safetyCheck, writeCityFiles } from './lib/emit.ts';
-import { readStops } from './lib/stops.ts';
-import { readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
+import { fanOutPlatforms, readStops } from './lib/stops.ts';
+import { feedTripShapes, readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
 import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
 
 /**
@@ -229,9 +229,7 @@ async function main(): Promise<void> {
         }
     }
 
-    const platformFeatures = features.filter(f => f.properties.location_type === 0);
-    const fanned = fanOutColocated(platformFeatures.map(f => ({ lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })), CONFIG.COLOCATED_OFFSET_DEG);
-    platformFeatures.forEach((f, i) => { f.geometry.coordinates = fanned[i]!; });
+    fanOutPlatforms(features, CONFIG.COLOCATED_OFFSET_DEG);
 
     // --- CONTINUATIONS: the feed has no block_id, so match the named line leaving the same stop ---
     // Services are day types, so a trip on the same service_id runs on exactly the same days.
@@ -293,20 +291,13 @@ async function main(): Promise<void> {
     safetyCheck(departuresByStop.size, tripsData.size, CONFIG.MIN_DEPARTURE_STOPS, CONFIG.MIN_ACTIVE_TRIPS,
         `feed valid ${feedInfo?.feed_start_date ?? '?'}–${feedInfo?.feed_end_date ?? '?'}`);
 
-    const tripRoutes: Record<string, string> = {};
-    for (const [tripId, t] of activeTrips) tripRoutes[tripId] = t.routeId;
+    const tripRoutes = tripRoutesOf(activeTrips);
 
     // Brno's window plus a trailing direction_id for CSV trip matching.
-    const windowsFile = tripWindows([...tripsData].map(([tripId, calls]) => [tripId, gtfsWindow(activeTrips.get(tripId)!, calls)]), days, tripId => activeTrips.get(tripId)!.directionId);
+    const windowsFile = gtfsTripWindows(timetable, days, tripId => activeTrips.get(tripId)!.directionId);
 
     // --- SHAPES (from shapes.txt) ---
-    const tripShapes: Record<string, string> = {};
-    const neededShapes = new Set<string>();
-    for (const [tripId, t] of activeTrips) {
-        if (!t.shapeId) continue;
-        tripShapes[tripId] = t.shapeId;
-        neededShapes.add(t.shapeId);
-    }
+    const { tripShapes, needed: neededShapes } = feedTripShapes(activeTrips);
 
     writeCityFiles(DATA_DIR, { features, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
     console.log(`Wrote ${stations.length} stations over ${platforms.length} platforms`);

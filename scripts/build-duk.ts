@@ -11,7 +11,8 @@ import { buildDepartures, tripWindows, writeDepartures, writeTrips, type Boardin
 import { linesOf, outputDir, safetyCheck, writeChunks, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
 import { buildTripTracks } from './lib/tracks.ts';
 import { railLineName, trainTrips, type TrainCall, type TrainRun } from './lib/rail.ts';
-import { shapePatterns, shapesFromOsm } from './lib/pfaedle.ts';
+import { drawTripShapes } from './lib/pfaedle.ts';
+import { cisNameKey } from './lib/cis-names.ts';
 import { writeShapeBuckets } from './lib/shapes.ts';
 import {
     CALENDAR, LAYOUTS, NOT_VIA, PASSES, SYMBOL, TRIP_CODE_FIELDS, WEEKDAY_SYMBOLS,
@@ -142,7 +143,7 @@ function routeColorFor(line: string, name: string, type: string): string {
 
 /** Match key tolerant of JDF and Portabo spacing, abbreviations and comma-versus-space separators. */
 function normalizeName(name: string): string {
-    let key = name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[\s.,]+/g, '');
+    let key = cisNameKey(name);
     for (const [full, short] of CONFIG.NAME_ABBREVIATIONS) key = key.replaceAll(full!, short!);
     return key;
 }
@@ -921,11 +922,9 @@ async function main(): Promise<void> {
     // --- SHAPES: JDF and Spojenka carry none, so pfaedle draws them on OSM where the workflow provides it ---
     const osmFile = process.env.SHAPES_OSM;
     if (osmFile) {
-        const { patterns, tripShapes } = shapePatterns(tripStops, tripId => routes[tripRoutes[tripId]!]?.type ?? CONFIG.DEFAULT_ROUTE_TYPE);
-        const shapes = shapesFromOsm(osmFile, patterns, CONFIG.SHAPE_COORD_DECIMALS);
-        const shaped = Object.fromEntries(Object.entries(tripShapes).filter(([, shapeId]) => shapes.has(shapeId)));
+        const { shapes, tripShapes: shaped, patterns } = drawTripShapes(osmFile, tripStops, tripId => routes[tripRoutes[tripId]!]?.type ?? CONFIG.DEFAULT_ROUTE_TYPE, CONFIG.SHAPE_COORD_DECIMALS);
         const largest = writeShapeBuckets(DATA_DIR, shaped, shapes);
-        console.log(`Wrote shapes for ${Object.keys(shaped).length} of ${tripStops.size} trips (${shapes.size} of ${patterns.size} stop runs), largest ${(largest / 1024).toFixed(0)}KB`);
+        console.log(`Wrote shapes for ${Object.keys(shaped).length} of ${tripStops.size} trips (${shapes.size} of ${patterns} stop runs), largest ${(largest / 1024).toFixed(0)}KB`);
     } else {
         console.log('SHAPES_OSM unset: route shapes left as published');
     }

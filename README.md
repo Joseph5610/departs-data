@@ -13,22 +13,23 @@ Scripts and published data live on separate branches.
 **`master`** — the pipeline:
 
 - `/scripts` - TypeScript build scripts, run directly by Node (no build step).
-- `/scripts/lib` - Shared pipeline code: the published-file contract, feed readers, service-day calendar, the timetable pipeline (`timetable.ts`), stop, route and search writers, geometry.
+- `/scripts/lib` - Shared pipeline code: the published-file contract, feed readers, service-day calendar, the timetable pipeline (`timetable.ts`), GTFS stops as features (`stops.ts`), shapes from the feed or drawn by pfaedle (`shapes.ts`, `pfaedle.ts`), CIS JŘ stop names (`cis-names.ts`), stop, route and search writers, geometry. A city script holds only what its feed does differently.
 - `/.github/workflows` - CI/CD pipelines that run the scripts on scheduled intervals.
 
 **`data`** — the published output, served at `https://data.departs.app` via GitHub Pages:
 
 - `/brno`, `/prague`, `/presov`, `/duk`, `/idzk` - Chunked JSON per network. Each has a `stops.json`: its stations, platforms and entrances in one format the app loads directly.
 - `/indoor` - OpenStreetMap indoor maps around the networks' stations, one file per grid cell.
+- `/platforms` - Street-level platforms from OpenStreetMap per city (see Indoor Maps).
 
 The `data` branch holds a single commit, which each workflow amends and force-pushes. Don't commit
 there by hand or branch from it.
 
 ## 🏙 City Data Pipelines
 
-Every city publishes its stops and routes through one writer (`writeStopsAndRoutes`): `stops.json`, `routes.json`, the coverage grid, the stop search index (`stop_search.*`, `stop_details/`) and `sitemap_stops.txt`. Route types are published as the app's vehicle types (`tram`, `metro`, `bus`...), never GTFS codes; `appRouteType` in `lib/route-types.ts` is the one translation. Shapes and `network.json` go through `writeShapeBuckets` and `buildNetwork` for every city that has them.
+Every city publishes its stops and routes through one writer (`writeStopsAndRoutes`): `stops.json`, `routes.json`, the coverage grid, the stop search index (`stop_search.*`, `stop_details/`) and `sitemap_stops.txt`. Route types are published as the app's vehicle types (`tram`, `metro`, `bus`...), never GTFS codes; `appRouteType` in `lib/route-types.ts` is the one translation. Shapes and `network.json` go through `writeShapeBuckets` and `buildNetwork` for every city that has them; a feed's own shapes are read with `feedTripShapes` and `readGtfsShapes`, and trips without any are drawn by pfaedle (`drawTripShapes`).
 
-Brno, Prešov, DÚK and IDZK also publish a timetable through the shared pipeline in `lib/timetable.ts`: GTFS feeds are read by `readGtfsTimetable`, and every city's trips go through the same rules for who boards, trip windows (a trip lasts until it leaves its last stop) and buckets:
+Brno, Prešov, DÚK and IDZK also publish a timetable through the shared pipeline in `lib/timetable.ts`: GTFS feeds are read by `readGtfsTimetable` (stops by `gtfsStopFeatures`, windows by `gtfsTripWindows`), and every city's trips go through the same rules for who boards, trip windows (a trip lasts until it leaves its last stop) and buckets:
 - `departure_buckets/`: each stop's departures, a station's platforms in their station's bucket, and `$stations`, the platforms of each station hashed into it (`writeDepartures`).
 - `trip_buckets/<n>.json`: each trip's stops plus `$days` and `$trips` (window, day flags, route), and the days each onward connection runs (`writeTrips`).
 - `schedule/<HH>.json`: the trips a vehicle may be matched to in that hour, with their routes (`writeCityFiles`).
@@ -81,13 +82,13 @@ The kraj currently publishes no GTFS, so timetables come from the national CIS J
 Trains come from Spojenka's GTFS (non-commercial use only), since the CIS JŘ export carries none: those calling at a DÚK tariff stop, or at a station with a Portabo rail post (90–199) of a node in a DÚK zone, become ordinary trips `<numbers>-rail-<variant>` (numbers joined by `_`) in the same departure, trip and schedule files, boarded at that rail post and named by their DÚK line (`S4/U4` is U4). A failed Spojenka download fails the build, so the published data stays whole. Stops Portabo lacks or places at a placeholder position (most Most/Litvínov city stops) stay in trip timelines with an empty `stop_id` and no coordinates.
 
 ### 🇨🇿 Zlínský kraj (IDZK)
-*Script:* `scripts/build-idzk.ts` | *Action:* `update-idzk.yml` (Runs daily)
+*Script:* `scripts/build-idzk.ts` | *Action:* `update-idzk.yml` (Runs daily, after IDZK publishes at about 10:20)
 
-IDZK publishes a complete GTFS on its open data hub (`datahub.idzk.cz`, CC BY 4.0) whose trip ids its GTFS-RT reports, so the output mirrors Brno's file set with the feed's own stations, colours and shapes:
-1. Merges each city-line station (`mhd_…`, listed apart from the regional ones) into the regional station of the same name within 150 m, a town-less city name (`Divadlo`) matching the full one (`Zlín,,Divadlo`), or into one on the same spot (10 m) whatever its name. Its platforms keep their ids under the regional station.
-2. Drops the empty parts of CIS JŘ names in stops and headsigns (`Zlín,,aut.nádr.` is `Zlín,aut.nádr.`).
+IDZK publishes a complete GTFS on its open data hub (`datahub.idzk.cz`, CC BY 4.0), whose trip ids its GTFS-RT reports unchanged, so the build is the shared GTFS pipeline with the feed's own stations, colours and shapes, plus:
+1. Merges each city-line station (`mhd_…`, listed apart from the regional ones) into the regional station of the same name within 150 m, a town-less city name (`Divadlo`) matching the full one (`Zlín,,Divadlo`), or into one on the same spot (10 m) whatever its name (`lib/station-merge.ts`). Its platforms keep their ids under the regional station.
+2. Drops the empty parts of CIS JŘ names in stops and headsigns (`Zlín,,aut.nádr.` is `Zlín,aut.nádr.`), as DÚK's names read.
 3. Takes a line drawn inverted (white `route_color`) in its text colour.
-4. Draws trains, which ship no shapes, with pfaedle on an OSM extract (`SHAPES_OSM`) as for DÚK; without it they stay straight.
+4. Draws trains, which ship no shapes, with pfaedle as for DÚK; without the OSM extract they stay straight.
 
 Delays come live from the GTFS-RT TripUpdates, so no `stop_times/` slices are written.
 

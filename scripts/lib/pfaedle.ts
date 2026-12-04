@@ -108,3 +108,19 @@ export function shapesFromOsm(osmFile: string, patterns: ReadonlyMap<string, Sha
         fs.rmSync(work, { recursive: true, force: true });
     }
 }
+
+/**
+ * pfaedle's shapes for `tripStops` drawn on `osmFile`, and the shape of each trip it could draw one for;
+ * `patterns` counts the distinct stop runs it was given.
+ */
+export function drawTripShapes(
+    osmFile: string,
+    tripStops: ReadonlyMap<string, readonly TripStop[]>,
+    routeTypeOf: (tripId: string) => string,
+    coordDecimals: number,
+): { shapes: Map<string, ShapeGeometry>; tripShapes: Record<string, string>; patterns: number } {
+    const { patterns, tripShapes } = shapePatterns(tripStops, routeTypeOf);
+    const shapes = shapesFromOsm(osmFile, patterns, coordDecimals);
+    const drawn = Object.fromEntries(Object.entries(tripShapes).filter(([, shapeId]) => shapes.has(shapeId)));
+    return { shapes, tripShapes: drawn, patterns: patterns.size };
+}

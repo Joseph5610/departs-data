@@ -1,14 +1,13 @@
 import fs from 'node:fs';
 import type AdmZip from 'adm-zip';
-import { type ParentChildMap, type RouteInfo, type ShapeGeometry, type StopFeature, type TripStop } from './lib/contract.ts';
+import type { RouteInfo, ShapeGeometry, TripStop } from './lib/contract.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays } from './lib/time.ts';
-import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsWindow, readGtfsTimetable, tripWindows, writeDepartures, writeTrips } from './lib/timetable.ts';
-import { fanOutColocated } from './lib/geo.ts';
-import { linesOf, outputDir, safetyCheck, writeCityFiles } from './lib/emit.ts';
-import { readStops } from './lib/stops.ts';
-import { readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
-import { shapePatterns, shapesFromOsm } from './lib/pfaedle.ts';
+import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, writeDepartures, writeTrips } from './lib/timetable.ts';
+import { outputDir, safetyCheck, writeCityFiles } from './lib/emit.ts';
+import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, readStops } from './lib/stops.ts';
+import { feedTripShapes, readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
+import { drawTripShapes } from './lib/pfaedle.ts';
 import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
 import { cisSameStop, cisStopName } from './lib/cis-names.ts';
 import { attachStations } from './lib/station-merge.ts';
@@ -40,6 +39,8 @@ const CONFIG = {
     SHAPE_COORD_DECIMALS: 5,
     /** Drawn on the map at all times: the Zlín-Otrokovice trolleybus wires as one network. */
     NETWORK_MODES: [{ routeTypes: ['11'], style: 'merged', minKm: 25 }] satisfies NetworkMode[],
+    /** The type pfaedle draws a trip of an unknown route as: only trains lack feed shapes. */
+    RAIL_ROUTE_TYPE: '2',
     /** Mode colours for routes without one (most trains). */
     DEFAULT_ROUTE_COLORS: { '2': '#102D69', '3': '#102D69', '11': '#EB2432' } as Record<string, string>,
     DEFAULT_ROUTE_COLOR: '#102D69',
@@ -106,54 +107,25 @@ async function main(): Promise<void> {
     const survivorOf = (stationId: string) => hostOf.get(stationId) ?? stationId;
     console.log(`Merged ${hostOf.size} of ${cityStations.length} city-line stations into the regional station beside them`);
 
-    const features: StopFeature[] = [];
-    const parentChildMap: ParentChildMap = {};
-    for (const s of stations) {
-        if (hostOf.has(s.stop_id)) continue;
-        features.push({
-            type: 'Feature',
-            geometry: { type: 'Point', coordinates: [s.lon!, s.lat!] },
-            properties: { stop_id: s.stop_id, stop_name: cisStopName(s.stop_name), platform_code: null, location_type: 1, parent_station: null, zone_id: s.zone_id, lines: [] },
-        });
-        parentChildMap[s.stop_id] = [];
-    }
-    for (const s of located) {
-        if (s.location_type !== 0) continue;
-        const parent = s.parent_station ? survivorOf(s.parent_station) : null;
-        const lines = linesOf(stopRoutes.get(s.stop_id), routes);
-        features.push({
-            type: 'Feature',
-            geometry: { type: 'Point', coordinates: [s.lon!, s.lat!] },
-            properties: {
-                stop_id: s.stop_id,
-                stop_name: cisStopName(s.stop_name),
-                platform_code: s.platform_code,
-                location_type: 0,
-                parent_station: parent,
-                zone_id: s.zone_id,
-                is_drop_off_only: lines.length === 0 || undefined,
-                lines,
-            },
-        });
-        if (parent) parentChildMap[parent]?.push(s.stop_id);
-    }
-
+    const features = gtfsStopFeatures(stops, stopRoutes, routes, {
+        skip: s => hostOf.has(s.stop_id),
+        nameOf: s => cisStopName(s.stop_name),
+        parentOf: s => (s.parent_station ? survivorOf(s.parent_station) : null),
+    });
+    fanOutPlatforms(features, CONFIG.COLOCATED_OFFSET_DEG);
     const platformFeatures = features.filter(f => f.properties.location_type === 0);
-    const fanned = fanOutColocated(platformFeatures.map(f => ({ lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })), CONFIG.COLOCATED_OFFSET_DEG);
-    platformFeatures.forEach((f, i) => { f.geometry.coordinates = fanned[i]!; });
 
     // --- DEPARTURES ---
     const departuresByStop = buildDepartures(gtfsBoardings(timetable), tripId => activeTrips.get(tripId)!);
     safetyCheck(departuresByStop.size, tripsData.size, CONFIG.MIN_DEPARTURE_STOPS, CONFIG.MIN_ACTIVE_TRIPS, feedValidity);
 
-    const tripRoutes: Record<string, string> = {};
-    for (const [tripId, t] of activeTrips) tripRoutes[tripId] = t.routeId;
-    const windowsFile = tripWindows([...tripsData].map(([tripId, calls]) => [tripId, gtfsWindow(activeTrips.get(tripId)!, calls)]), days);
+    const tripRoutes = tripRoutesOf(activeTrips);
+    const windowsFile = gtfsTripWindows(timetable, days);
 
     writeCityFiles(DATA_DIR, { features, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
     console.log(`Wrote ${features.length - platformFeatures.length} stations over ${platformFeatures.length} platforms`);
 
-    writeDepartures(DATA_DIR, departuresByStop, parentChildMap);
+    writeDepartures(DATA_DIR, departuresByStop, parentChildMapOf(features));
 
     // --- TRIPS ---
     const platformById = new Map(platformFeatures.map(f => [f.properties.stop_id, {
@@ -167,31 +139,15 @@ async function main(): Promise<void> {
     writeTrips(DATA_DIR, tripStops, windowsFile, tripRoutes);
 
     // --- SHAPES: the feed's own, and pfaedle's on OSM for the trains it ships none for ---
-    const tripShapes: Record<string, string> = {};
-    const neededShapes = new Set<string>();
-    const unshaped = new Map<string, TripStop[]>();
-    for (const [tripId, t] of activeTrips) {
-        if (t.shapeId) {
-            tripShapes[tripId] = t.shapeId;
-            neededShapes.add(t.shapeId);
-        } else if (tripStops.has(tripId)) {
-            unshaped.set(tripId, tripStops.get(tripId)!);
-        }
-    }
-    const shapes: Map<string, ShapeGeometry> = readGtfsShapes(zip, neededShapes, { coordDecimals: CONFIG.SHAPE_COORD_DECIMALS });
-
+    const { tripShapes, needed } = feedTripShapes(activeTrips);
+    const shapes: Map<string, ShapeGeometry> = readGtfsShapes(zip, needed, { coordDecimals: CONFIG.SHAPE_COORD_DECIMALS });
+    const unshaped = new Map([...tripStops].filter(([tripId]) => !tripShapes[tripId]));
     const osmFile = process.env.SHAPES_OSM;
     if (osmFile && unshaped.size > 0) {
-        const { patterns, tripShapes: drawn } = shapePatterns(unshaped, tripId => routes.get(tripRoutes[tripId]!)?.type ?? '2');
-        const osmShapes = shapesFromOsm(osmFile, patterns, CONFIG.SHAPE_COORD_DECIMALS);
-        for (const [shapeId, geometry] of osmShapes) shapes.set(shapeId, geometry);
-        let shaped = 0;
-        for (const [tripId, shapeId] of Object.entries(drawn)) {
-            if (!osmShapes.has(shapeId)) continue;
-            tripShapes[tripId] = shapeId;
-            shaped++;
-        }
-        console.log(`pfaedle drew ${osmShapes.size} of ${patterns.size} stop runs, shaping ${shaped} of ${unshaped.size} trips without a feed shape`);
+        const drawn = drawTripShapes(osmFile, unshaped, tripId => routes.get(tripRoutes[tripId]!)?.type ?? CONFIG.RAIL_ROUTE_TYPE, CONFIG.SHAPE_COORD_DECIMALS);
+        for (const [shapeId, geometry] of drawn.shapes) shapes.set(shapeId, geometry);
+        Object.assign(tripShapes, drawn.tripShapes);
+        console.log(`pfaedle drew ${drawn.shapes.size} of ${drawn.patterns} stop runs, shaping ${Object.keys(drawn.tripShapes).length} of ${unshaped.size} trips without a feed shape`);
     } else {
         console.log(`SHAPES_OSM unset: ${unshaped.size} trips without a feed shape stay straight`);
     }

@@ -6,9 +6,9 @@ export function cisStopName(raw: string): string {
     return raw.split(',').map(part => part.trim()).filter(Boolean).join(',');
 }
 
-/** Grouping key that ignores case, diacritics, spacing, dots, commas and dashes (`Milíčovo nám.` = `milicovonam`). */
+/** Match key that ignores case, diacritics, spacing, dots and commas (`Milíčovo nám.` = `milicovonam`). */
 export function cisNameKey(name: string): string {
-    return name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[\s.,-]+/g, '');
+    return name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[\s.,]+/g, '');
 }
 
 /** The keys of a name and of each tail of it after a comma or dash: `Zlín,Kudlov,Výhledy` also reads as `Kudlov,Výhledy` and `Výhledy`. */

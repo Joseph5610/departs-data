@@ -2,17 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import https from 'node:https';
 import type AdmZip from 'adm-zip';
-import type { DepartureExtras, FeederRow, ParentChildMap, RouteInfo, ShapeGeometry, StopFeature, TripConnection, TripStop } from './lib/contract.ts';
+import type { DepartureExtras, FeederRow, RouteInfo, ShapeGeometry, TripConnection, TripStop } from './lib/contract.ts';
 import { nightFlag, STOP_TIMES_DIR, toTripRuns, TRIP_ALIAS_GENERATIONS_FILE, TRIP_ALIAS_RUNS_FILE } from './lib/contract.ts';
 import { aliasGenerations, mergedAliases, type CourseGeneration } from './lib/trip-aliases.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays, timeToOffsetMs, type ServiceDay } from './lib/time.ts';
-import { distanceToLinesM, fanOutColocated } from './lib/geo.ts';
-import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsWindow, readGtfsTimetable, tripWindows, writeDepartures, writeTrips, type ActiveTrip, type Boarding } from './lib/timetable.ts';
+import { distanceToLinesM } from './lib/geo.ts';
+import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, writeDepartures, writeTrips, type ActiveTrip, type Boarding } from './lib/timetable.ts';
 import { readHeldConnections, tripStopKey } from './lib/connections.ts';
 import { buildStopTimeSlices } from './lib/stop-times.ts';
-import { linesOf, outputDir, safetyCheck, writeChunks, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
-import { readStops } from './lib/stops.ts';
+import { outputDir, safetyCheck, writeChunks, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
+import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, readStops } from './lib/stops.ts';
 import { writeShapeBuckets } from './lib/shapes.ts';
 import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
 import { stableStationIds, withStationIds } from './lib/station-ids.ts';
@@ -199,61 +199,13 @@ async function main(): Promise<void> {
     // --- STOPS ---
     const stops = readStops(zip);
 
-    // Physical stops where passengers can actually board; the rest are drop-off only.
-    const validPhysicalStopIds = new Set<string>();
-    for (const s of stops) {
-        if (s.location_type !== 0) continue;
-        if ((stopRoutes.get(s.stop_id)?.size ?? 0) > 0) validPhysicalStopIds.add(s.stop_id);
-    }
-
-    const features: StopFeature[] = [];
-    const validStopIds = new Set<string>();
-
-    for (const s of stops) {
-        if (s.lat === null || s.lon === null) continue;
-
-        // Physical stops (0), stations (1) and entrances (2).
-        const type = s.location_type;
-        if (type !== 0 && type !== 1 && type !== 2) continue;
-
-        const isDropOffOnly = type === 0 && !validPhysicalStopIds.has(s.stop_id);
-        features.push({
-            type: 'Feature',
-            geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
-            properties: {
-                stop_id: s.stop_id,
-                stop_name: s.stop_name,
-                platform_code: s.platform_code,
-                location_type: type as 0 | 1 | 2,
-                parent_station: s.parent_station,
-                zone_id: s.zone_id,
-                is_drop_off_only: isDropOffOnly || undefined,
-                lines: linesOf(stopRoutes.get(s.stop_id), routes),
-            },
-        });
-        validStopIds.add(s.stop_id);
-    }
-
-    const platformFeatures = features.filter(f => f.properties.location_type === 0);
-    const fanned = fanOutColocated(platformFeatures.map(f => ({ lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })), CONFIG.COLOCATED_OFFSET_DEG);
-    let offsetCount = 0;
-    platformFeatures.forEach((f, i) => {
-        if (f.geometry.coordinates[0] !== fanned[i]![0] || f.geometry.coordinates[1] !== fanned[i]![1]) offsetCount++;
-        f.geometry.coordinates = fanned[i]!;
-    });
+    const features = gtfsStopFeatures(stops, stopRoutes, routes);
+    const offsetCount = fanOutPlatforms(features, CONFIG.COLOCATED_OFFSET_DEG);
     console.log(`Applied radial micro-offsets to ${offsetCount} co-located platform stops.`);
 
-    const parentChildMap: ParentChildMap = {};
-    for (const s of stops) {
-        if (s.parent_station && validStopIds.has(s.stop_id) && validStopIds.has(s.parent_station)) {
-            (parentChildMap[s.parent_station] ??= []).push(s.stop_id);
-        }
-    }
-
-    const tripRoutes: Record<string, string> = {};
-    for (const [tripId, t] of activeTrips) tripRoutes[tripId] = t.routeId;
-
-    const windowsFile = tripWindows([...tripsData].map(([tripId, calls]) => [tripId, gtfsWindow(activeTrips.get(tripId)!, calls)]), days);
+    const parentChildMap = parentChildMapOf(features);
+    const tripRoutes = tripRoutesOf(activeTrips);
+    const windowsFile = gtfsTripWindows(timetable, days);
 
     // --- SAFETY CHECK ---
     // A connection lists every calendar variant of the feeder run; keep the one running that day.

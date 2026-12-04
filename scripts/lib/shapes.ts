@@ -55,3 +55,15 @@ export function writeShapeBuckets(
     const shapeLargest = writeChunks(path.join(dataDir, SHAPE_BUCKETS_DIR), chunkBy(shapes, shapeBucketId), prune);
     return Math.max(tripLargest, shapeLargest);
 }
+
+/** The shape each trip names in `trips.txt`, and the set of shapes they name. */
+export function feedTripShapes(trips: ReadonlyMap<string, { shapeId: string | null }>): { tripShapes: Record<string, string>; needed: Set<string> } {
+    const tripShapes: Record<string, string> = {};
+    const needed = new Set<string>();
+    for (const [tripId, t] of trips) {
+        if (!t.shapeId) continue;
+        tripShapes[tripId] = t.shapeId;
+        needed.add(t.shapeId);
+    }
+    return { tripShapes, needed };
+}
