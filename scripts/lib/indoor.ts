@@ -170,8 +170,11 @@ const GRID_DEG = 0.005;
 
 const gridKey = (lon: number, lat: number): string => `${Math.floor(lon / GRID_DEG)}_${Math.floor(lat / GRID_DEG)}`;
 
-/** Each station's features: those whose nearest station point within `radiusM` is one of its own. */
-export function stationPlans(features: Iterable<IndoorFeature>, stations: readonly IndoorStation[], radiusM: number): Map<string, IndoorFeature[]> {
+/**
+ * Each station's features: those whose nearest station point within `radiusM` is one of its own; with
+ * `shared`, every station with a point within `radiusM` gets the feature (networks sharing a platform).
+ */
+export function stationPlans(features: Iterable<IndoorFeature>, stations: readonly IndoorStation[], radiusM: number, shared = false): Map<string, IndoorFeature[]> {
     const grid = new Map<string, Array<{ pos: IndoorPosition; id: string }>>();
     for (const station of stations) {
         for (const pos of station.points) {
@@ -186,18 +189,23 @@ export function stationPlans(features: Iterable<IndoorFeature>, stations: readon
         const [lon, lat] = anchorOf(feature.geometry);
         let nearest: string | null = null;
         let nearestM = radiusM;
+        const within = new Set<string>();
         for (let dx = -1; dx <= 1; dx++) {
             for (let dy = -1; dy <= 1; dy++) {
                 for (const point of grid.get(`${Math.floor(lon / GRID_DEG) + dx}_${Math.floor(lat / GRID_DEG) + dy}`) ?? []) {
                     const metres = distanceM({ lon, lat }, { lon: point.pos[0], lat: point.pos[1] });
+                    if (metres > radiusM) continue;
+                    within.add(point.id);
                     if (metres <= nearestM) { nearest = point.id; nearestM = metres; }
                 }
             }
         }
         if (nearest === null) continue;
-        const plan = plans.get(nearest);
-        if (plan) plan.push(feature);
-        else plans.set(nearest, [feature]);
+        for (const id of shared ? within : [nearest]) {
+            const plan = plans.get(id);
+            if (plan) plan.push(feature);
+            else plans.set(id, [feature]);
+        }
     }
     return plans;
 }

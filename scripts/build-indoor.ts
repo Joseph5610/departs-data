@@ -11,12 +11,12 @@ import { groupStations, isStreetPlatform, planBbox, planLevels, stationPlans, to
  * (one per country extract, given as arguments) and each city's published `stops.json`.
  */
 const CONFIG = {
-    CITIES: ['prague', 'brno', 'presov', 'duk'],
+    CITIES: ['prague', 'brno', 'presov', 'duk', 'idzk'],
     /** Where the published city folders are; the data branch checkout in CI. */
     STOPS_DIR: process.env.STOPS_DIR || path.join(import.meta.dirname, '..'),
     /** Stations served by these vehicle types get floor plans; bus and tram stops do not. */
     STATION_ROUTE_TYPES: new Set(['metro', 'train']),
-    /** An object belongs to the nearest station (or, for a street-level platform, the city with a stop) within this distance; below `GRID_DEG` in lib/indoor.ts. */
+    /** An object belongs to the nearest station (a street-level platform: every city with a stop) within this distance; below `GRID_DEG` in lib/indoor.ts. */
     STATION_RADIUS_M: 300,
     /** Hex digits of the station file hash published as its version. */
     VERSION_LENGTH: 10,
@@ -109,7 +109,7 @@ async function main(): Promise<void> {
     const stations = groupStations(railStations());
     const features = await readFeatures(sources);
     const plans = stationPlans(features.filter(feature => !isStreetPlatform(feature)), stations, CONFIG.STATION_RADIUS_M);
-    const platforms = stationPlans(features.filter(isStreetPlatform), cityStops(), CONFIG.STATION_RADIUS_M);
+    const platforms = stationPlans(features.filter(isStreetPlatform), cityStops(), CONFIG.STATION_RADIUS_M, true);
     if (plans.size < CONFIG.MIN_STATIONS) throw new Error(`Suspiciously few station plans (${plans.size}). Aborting.`);
 
     const dir = outputDir(INDOOR_DIR);

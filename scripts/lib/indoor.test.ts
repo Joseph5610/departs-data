@@ -115,6 +115,12 @@ describe('stationPlans', () => {
     it('leaves out objects beyond the radius', () => {
         assert.equal(stationPlans([feature(14.4300, 50.0900, [0])], [mustek], 300).size, 0);
     });
+
+    // A platform two networks stop at is drawn in both.
+    it('gives a shared object to every station within the radius', () => {
+        const plans = stationPlans([feature(14.4264, 50.0835, [0])], [mustek, other], 300, true);
+        assert.deepEqual([...plans.keys()].sort(), ['mustek', 'other']);
+    });
 });
 
 describe('planLevels', () => {
