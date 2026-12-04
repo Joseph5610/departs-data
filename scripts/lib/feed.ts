@@ -7,8 +7,9 @@ import { parse } from 'csv-parse/sync';
 
 export type CsvRow = Record<string, string>;
 
+/** Both line endings within one file: IDZK appends LF-ended train rows to CRLF-ended tables. */
 export function parseCSV(buffer: Buffer): CsvRow[] {
-    return parse(buffer, { columns: true, skip_empty_lines: true, bom: true, trim: false }) as CsvRow[];
+    return parse(buffer, { columns: true, skip_empty_lines: true, bom: true, trim: false, record_delimiter: ['\r\n', '\n'] }) as CsvRow[];
 }
 
 /** A row whose declared-required columns are known present, and whose optional ones may be absent. */

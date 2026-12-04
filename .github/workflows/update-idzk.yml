@@ -1,0 +1,99 @@
+name: Update IDZK GTFS Data
+
+on:
+  schedule:
+    - cron: '53 9 * * *' # Every day at 09:53 UTC; IDZK publishes its GTFS at about 10:20 Prague time
+  workflow_dispatch: # Allow manual trigger
+
+concurrency:
+  # All builds force-push the same single-commit data branch, so they must not overlap.
+  group: data-branch
+  cancel-in-progress: false
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout scripts
+        uses: actions/checkout@v5
+
+      - name: Checkout published data
+        uses: actions/checkout@v5
+        with:
+          ref: data
+          path: data-branch
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      # The build reads some of its own previous output back (alias chains) and leaves files it
+      # did not regenerate in place, so stage a copy of what is published rather than an empty dir.
+      - name: Seed staging from published data
+        run: |
+          mkdir -p out/idzk
+          # Absent until the first publish.
+          if [ -d data-branch/idzk ]; then cp -a data-branch/idzk/. out/idzk/; fi
+
+      # Trains ship no shapes, so pfaedle (scripts/lib/pfaedle.ts) draws them on OSM; without the extract they stay straight.
+      - name: OSM extract for route shapes
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q osmium-tool
+          mkdir -p osm
+          if curl -fsSL --retry 3 --retry-all-errors --retry-delay 30 -o osm/cz.osm.pbf https://download.geofabrik.de/europe/czech-republic-latest.osm.pbf \
+            || curl -fsSL --retry 3 --retry-all-errors --retry-delay 30 -o osm/cz.osm.pbf https://download.openstreetmap.fr/extracts/europe/czech_republic-latest.osm.pbf; then
+            # The trains reach Praha, Brno and Ostrava; Slovak termini lie outside the Czech extract.
+            osmium extract -b 14.2,48.6,18.9,50.3 osm/cz.osm.pbf -o osm/idzk.osm.pbf
+            rm osm/cz.osm.pbf
+            echo "SHAPES_OSM=$PWD/osm/idzk.osm.pbf" >> "$GITHUB_ENV"
+          else
+            echo "::warning::OSM extract unavailable; trains stay straight"
+          fi
+
+      - name: Download and Process GTFS
+        run: node scripts/build-idzk.ts
+        env:
+          OUT_DIR: ${{ github.workspace }}/out/idzk
+
+      # The data branch holds exactly one commit, so publishing amends it. --force-with-lease
+      # refuses if the branch moved while we were building; on a lease failure we re-apply this
+      # city's output onto the new tip and retry, so a concurrent run is never overwritten.
+      - name: Publish data
+        working-directory: data-branch
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          for attempt in 1 2 3; do
+            git fetch --depth=1 origin data
+            git reset -q --hard origin/data
+            rm -rf idzk
+            cp -a "$GITHUB_WORKSPACE/out/idzk" idzk
+            git add -A idzk
+            if git diff --cached --quiet; then
+              echo "No data change; nothing to publish."
+              exit 0
+            fi
+            git commit -q --amend --no-edit --reset-author
+            if git push --force-with-lease=data:$(git rev-parse origin/data) origin data; then
+              echo "Published on attempt $attempt."
+              exit 0
+            fi
+            echo "Branch moved while building; retrying ($attempt)."
+          done
+          echo "Could not publish after 3 attempts." >&2
+          exit 1

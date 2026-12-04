@@ -1,6 +1,6 @@
 # Departs App - Static Data & GTFS Processing
 
-This repository serves as the static data backend and CDN for [departs.app](https://departs.app), a real-time public transport departure board application for Prague (PID), Brno (IDS JMK), Prešov (DPMP) and Ústecký kraj (DÚK).
+This repository serves as the static data backend and CDN for [departs.app](https://departs.app), a real-time public transport departure board application for Prague (PID), Brno (IDS JMK), Prešov (DPMP), Ústecký kraj (DÚK) and Zlínský kraj (IDZK).
 
 By leveraging **GitHub Actions** and **GitHub Pages**, this repository continuously fetches, processes, and hosts static transit data, offloading heavy processing and large files from the main application's frontend and Cloudflare Workers.
 
@@ -18,7 +18,7 @@ Scripts and published data live on separate branches.
 
 **`data`** — the published output, served at `https://data.departs.app` via GitHub Pages:
 
-- `/brno`, `/prague`, `/presov`, `/duk` - Chunked JSON per network. Each has a `stops.json`: its stations, platforms and entrances in one format the app loads directly.
+- `/brno`, `/prague`, `/presov`, `/duk`, `/idzk` - Chunked JSON per network. Each has a `stops.json`: its stations, platforms and entrances in one format the app loads directly.
 - `/indoor` - OpenStreetMap indoor maps around the networks' stations, one file per grid cell.
 
 The `data` branch holds a single commit, which each workflow amends and force-pushes. Don't commit
@@ -28,7 +28,7 @@ there by hand or branch from it.
 
 Every city publishes its stops and routes through one writer (`writeStopsAndRoutes`): `stops.json`, `routes.json`, the coverage grid, the stop search index (`stop_search.*`, `stop_details/`) and `sitemap_stops.txt`. Route types are published as the app's vehicle types (`tram`, `metro`, `bus`...), never GTFS codes; `appRouteType` in `lib/route-types.ts` is the one translation. Shapes and `network.json` go through `writeShapeBuckets` and `buildNetwork` for every city that has them.
 
-Brno, Prešov and DÚK also publish a timetable through the shared pipeline in `lib/timetable.ts`: GTFS feeds are read by `readGtfsTimetable`, and every city's trips go through the same rules for who boards, trip windows (a trip lasts until it leaves its last stop) and buckets:
+Brno, Prešov, DÚK and IDZK also publish a timetable through the shared pipeline in `lib/timetable.ts`: GTFS feeds are read by `readGtfsTimetable`, and every city's trips go through the same rules for who boards, trip windows (a trip lasts until it leaves its last stop) and buckets:
 - `departure_buckets/`: each stop's departures, a station's platforms in their station's bucket, and `$stations`, the platforms of each station hashed into it (`writeDepartures`).
 - `trip_buckets/<n>.json`: each trip's stops plus `$days` and `$trips` (window, day flags, route), and the days each onward connection runs (`writeTrips`).
 - `schedule/<HH>.json`: the trips a vehicle may be matched to in that hour, with their routes (`writeCityFiles`).
@@ -79,6 +79,16 @@ The kraj currently publishes no GTFS, so timetables come from the national CIS J
 8. Draws route shapes with [pfaedle](https://github.com/ad-freiburg/pfaedle) (its Docker image) on an OSM extract the workflow downloads (`SHAPES_OSM`), once per distinct run of located stops (`lib/pfaedle.ts`), into `trip_shape_buckets/` and `shape_buckets/`; without the extract the published shapes stay. Shapes are derived from OpenStreetMap (ODbL).
 
 Trains come from Spojenka's GTFS (non-commercial use only), since the CIS JŘ export carries none: those calling at a DÚK tariff stop, or at a station with a Portabo rail post (90–199) of a node in a DÚK zone, become ordinary trips `<numbers>-rail-<variant>` (numbers joined by `_`) in the same departure, trip and schedule files, boarded at that rail post and named by their DÚK line (`S4/U4` is U4). A failed Spojenka download fails the build, so the published data stays whole. Stops Portabo lacks or places at a placeholder position (most Most/Litvínov city stops) stay in trip timelines with an empty `stop_id` and no coordinates.
+
+### 🇨🇿 Zlínský kraj (IDZK)
+*Script:* `scripts/build-idzk.ts` | *Action:* `update-idzk.yml` (Runs daily)
+
+IDZK publishes a complete GTFS on its open data hub (`datahub.idzk.cz`, CC BY 4.0) whose trip ids its GTFS-RT reports, so the output mirrors Brno's file set with the feed's own stations, colours and shapes:
+1. Merges each city-line station (`mhd_…`, listed apart from the regional ones) into the regional station of the same name within 150 m, a town-less city name (`Divadlo`) matching the full one (`Zlín,,Divadlo`), or into one on the same spot (10 m) whatever its name. Its platforms keep their ids under the regional station.
+2. Drops the empty parts of CIS JŘ names in stops and headsigns (`Zlín,,aut.nádr.` is `Zlín,aut.nádr.`).
+3. Takes a line drawn inverted (white `route_color`) in its text colour.
+4. Draws trains, which ship no shapes, with pfaedle on an OSM extract (`SHAPES_OSM`) as for DÚK; without it they stay straight.
+5. Writes `stop_times/` slices, since the vehicle positions carry no delay.
 
 ## 🏢 Indoor Maps
 *Script:* `scripts/build-indoor.ts` | *Action:* `update-indoor.yml` (Runs weekly)
