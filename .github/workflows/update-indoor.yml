@@ -58,37 +58,15 @@ jobs:
             rm "osm/$region.osm.pbf"
           done
 
+      # The networks' stops, as each city's published build.
+      - name: Published stops
+        run: scripts/data-branch.sh view published
+
       - name: Build indoor maps
         run: node scripts/build-indoor.ts osm/czech-republic.geojsonseq osm/slovakia.geojsonseq
         env:
-          STOPS_DIR: ${{ github.workspace }}/data-branch
+          STOPS_DIR: ${{ github.workspace }}/published
           OUT_DIR: ${{ github.workspace }}/out/indoor
 
-      # The data branch holds exactly one commit, so publishing amends it. --force-with-lease
-      # refuses if the branch moved while we were building; on a lease failure we re-apply this
-      # build's output onto the new tip and retry, so a concurrent run is never overwritten.
       - name: Publish data
-        working-directory: data-branch
-        run: |
-          git config user.name github-actions
-          git config user.email github-actions@users.noreply.github.com
-          for attempt in 1 2 3; do
-            git fetch --depth=1 origin data
-            git reset -q --hard origin/data
-            rm -rf indoor platforms
-            cp -a "$GITHUB_WORKSPACE/out/indoor" indoor
-            cp -a "$GITHUB_WORKSPACE/out/platforms" platforms
-            git add -A indoor platforms
-            if git diff --cached --quiet; then
-              echo "No data change; nothing to publish."
-              exit 0
-            fi
-            git commit -q --amend --no-edit --reset-author
-            if git push --force-with-lease=data:$(git rev-parse origin/data) origin data; then
-              echo "Published on attempt $attempt."
-              exit 0
-            fi
-            echo "Branch moved while building; retrying ($attempt)."
-          done
-          echo "Could not publish after 3 attempts." >&2
-          exit 1
+        run: scripts/data-branch.sh publish indoor platforms

@@ -23,8 +23,14 @@ Scripts and published data live on separate branches.
 - `/indoor` - OpenStreetMap indoor maps around the networks' stations, one file per grid cell.
 - `/platforms` - Street-level platforms from OpenStreetMap per city (see Indoor Maps).
 
-The `data` branch holds a single commit, which each workflow amends and force-pushes. Don't commit
-there by hand or branch from it.
+Each of these is a dataset published one build at a time: its files under `<dataset>/<build>/`, where `<build>` is a hash
+of their content, and `<dataset>/current.json` (`{"build":"<build>"}`) naming the build. A build's files never change
+under their path, so the app and Cloudflare cache them for good; only `current.json` moves, read with a per-minute
+`?t=` so no cache holds it longer. A publish replaces the previous build, which lives on only in caches.
+
+The `data` branch holds a single commit, which each workflow amends and force-pushes through
+`scripts/data-branch.sh` (`seed` stages the published build, `publish` writes the new build and its `current.json`
+in one commit). Don't commit there by hand or branch from it.
 
 ## 🏙 City Data Pipelines
 

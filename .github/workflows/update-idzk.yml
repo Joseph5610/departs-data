@@ -45,9 +45,7 @@ jobs:
       # did not regenerate in place, so stage a copy of what is published rather than an empty dir.
       - name: Seed staging from published data
         run: |
-          mkdir -p out/idzk
-          # Absent until the first publish.
-          if [ -d data-branch/idzk ]; then cp -a data-branch/idzk/. out/idzk/; fi
+          scripts/data-branch.sh seed idzk out/idzk
 
       # Fleet registers are kept by hand in fleet/, not built.
       - name: Fleet register
@@ -74,30 +72,5 @@ jobs:
         env:
           OUT_DIR: ${{ github.workspace }}/out/idzk
 
-      # The data branch holds exactly one commit, so publishing amends it. --force-with-lease
-      # refuses if the branch moved while we were building; on a lease failure we re-apply this
-      # city's output onto the new tip and retry, so a concurrent run is never overwritten.
       - name: Publish data
-        working-directory: data-branch
-        run: |
-          git config user.name github-actions
-          git config user.email github-actions@users.noreply.github.com
-          for attempt in 1 2 3; do
-            git fetch --depth=1 origin data
-            git reset -q --hard origin/data
-            rm -rf idzk
-            cp -a "$GITHUB_WORKSPACE/out/idzk" idzk
-            git add -A idzk
-            if git diff --cached --quiet; then
-              echo "No data change; nothing to publish."
-              exit 0
-            fi
-            git commit -q --amend --no-edit --reset-author
-            if git push --force-with-lease=data:$(git rev-parse origin/data) origin data; then
-              echo "Published on attempt $attempt."
-              exit 0
-            fi
-            echo "Branch moved while building; retrying ($attempt)."
-          done
-          echo "Could not publish after 3 attempts." >&2
-          exit 1
+        run: scripts/data-branch.sh publish idzk
