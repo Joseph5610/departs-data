@@ -47,10 +47,6 @@ jobs:
         run: |
           scripts/data-branch.sh seed presov out/presov
 
-      # Fleet registers are kept by hand in fleet/, not built.
-      - name: Fleet register
-        run: cp -a fleet/presov/. out/presov/
-
       - name: Download and Process GTFS
         run: node scripts/build-presov.ts
         env:

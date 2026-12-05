@@ -47,10 +47,6 @@ jobs:
         run: |
           scripts/data-branch.sh seed idzk out/idzk
 
-      # Fleet registers are kept by hand in fleet/, not built.
-      - name: Fleet register
-        run: cp -a fleet/idzk/. out/idzk/
-
       # Trains ship no shapes, so pfaedle (scripts/lib/pfaedle.ts) draws them on OSM; without the extract they stay straight.
       - name: OSM extract for route shapes
         run: |
