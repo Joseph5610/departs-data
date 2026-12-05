@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[17.123764,48.856204]},"properties":{"k":"shop","lv":[0],"name":"Rudolfova kavárna"}},{"type":"Feature","geometry":{"type":"Point","coordinates":[17.122426,48.855803]},"properties":{"k":"shop","lv":[0],"name":"Coop"}}]}
