@@ -14,6 +14,7 @@ import { railLineName, trainTrips, type TrainCall, type TrainRun } from './lib/r
 import { drawTripShapes } from './lib/pfaedle.ts';
 import { cisNameKey } from './lib/cis-names.ts';
 import { writeShapeBuckets } from './lib/shapes.ts';
+import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
 import {
     CALENDAR, LAYOUTS, NOT_VIA, PASSES, SYMBOL, TRIP_CODE_FIELDS, WEEKDAY_SYMBOLS,
     decodeJdf, jdfDate, jdfTime, parseRows,
@@ -46,6 +47,12 @@ const CONFIG = {
     NON_DUK_ZONES: ['0', '999'],
     /** A rail post this close to a station is that station's platform. */
     RAIL_PLATFORM_RADIUS_M: 300,
+    /** Drawn on the map at all times: the trolleybus wires (Ústí, Teplice, Chomutov–Jirkov) and the Most–Litvínov tram as one network each. */
+    NETWORK_MODES: [
+        { routeTypes: ['11'], style: 'merged', minKm: 40 },
+        { routeTypes: ['0'], style: 'merged', minKm: 10 },
+    ] satisfies NetworkMode[],
+
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
     MODE_COLORS: { train: '#004B90', tram: '#CF003D', trolleybus: '#00829B', bus: '#5E9E1F', funicular: '#C9A100' } satisfies ModeColors,
     DOWNLOAD_TIMEOUT_S: 600,
@@ -925,8 +932,10 @@ async function main(): Promise<void> {
         const { shapes, tripShapes: shaped, patterns } = drawTripShapes(osmFile, tripStops, tripId => routes[tripRoutes[tripId]!]?.type ?? CONFIG.DEFAULT_ROUTE_TYPE, CONFIG.SHAPE_COORD_DECIMALS);
         const largest = writeShapeBuckets(DATA_DIR, shaped, shapes);
         console.log(`Wrote shapes for ${Object.keys(shaped).length} of ${tripStops.size} trips (${shapes.size} of ${patterns} stop runs), largest ${(largest / 1024).toFixed(0)}KB`);
+        const shapedTrips = Object.entries(shaped).map(([tripId, shapeId]) => ({ routeId: tripRoutes[tripId]!, shapeId }));
+        writeNetwork(DATA_DIR, buildNetwork(shapedTrips, routes, shapes, CONFIG.NETWORK_MODES));
     } else {
-        console.log('SHAPES_OSM unset: route shapes left as published');
+        console.log('SHAPES_OSM unset: route shapes and network left as published');
     }
 
     const tracks = buildTripTracks(tripStops, windowsFile.trips);
