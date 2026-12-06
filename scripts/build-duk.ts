@@ -52,8 +52,8 @@ const CONFIG = {
         { routeTypes: ['11'], style: 'merged', minKm: 40 },
         { routeTypes: ['0'], style: 'merged', minKm: 10 },
     ] satisfies NetworkMode[],
-    /** A shape hop longer than this is pfaedle's straight line where it found no track (a tram stop placed at its node, Most,nádraží), kept off the network. */
-    NETWORK_MAX_HOP_M: 400,
+    /** A shape hop longer than this is pfaedle's straight line where it found no track (a tram stop placed at its node, Most,nádraží, 870 m off), cut out of the network. */
+    NETWORK_MAX_HOP_M: 600,
 
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
     MODE_COLORS: { train: '#004B90', tram: '#CF003D', trolleybus: '#00829B', bus: '#5E9E1F', funicular: '#C9A100' } satisfies ModeColors,
@@ -935,8 +935,8 @@ async function main(): Promise<void> {
         const largest = writeShapeBuckets(DATA_DIR, shaped, shapes);
         console.log(`Wrote shapes for ${Object.keys(shaped).length} of ${tripStops.size} trips (${shapes.size} of ${patterns} stop runs), largest ${(largest / 1024).toFixed(0)}KB`);
         const shapedTrips = Object.entries(shaped).map(([tripId, shapeId]) => ({ routeId: tripRoutes[tripId]!, shapeId }));
-        const onTrack = new Map([...shapes].filter(([, shape]) => isMatched(shape, CONFIG.NETWORK_MAX_HOP_M)));
-        writeNetwork(DATA_DIR, buildNetwork(shapedTrips.filter(t => onTrack.has(t.shapeId)), routes, onTrack, CONFIG.NETWORK_MODES));
+        const onTrack = new Map([...shapes].map(([id, shape]) => [id, withoutLongHops(shape, CONFIG.NETWORK_MAX_HOP_M)]));
+        writeNetwork(DATA_DIR, buildNetwork(shapedTrips, routes, onTrack, CONFIG.NETWORK_MODES));
     } else {
         console.log('SHAPES_OSM unset: route shapes and network left as published');
     }
@@ -947,9 +947,17 @@ async function main(): Promise<void> {
     console.log('Done!');
 }
 
-/** Whether `shape` keeps to the map throughout, no hop between its points longer than `maxHopM`. */
-function isMatched(shape: ShapeGeometry, maxHopM: number): boolean {
-    return shape.every(line => line.every((p, i) => i === 0 || distanceM({ lat: line[i - 1]![1], lon: line[i - 1]![0] }, { lat: p[1], lon: p[0] }) <= maxHopM));
+/** `shape` split at every hop between its points longer than `maxHopM`, the hops left out. */
+function withoutLongHops(shape: ShapeGeometry, maxHopM: number): ShapeGeometry {
+    return shape.flatMap(line => {
+        const pieces: (typeof line)[] = [[]];
+        line.forEach((p, i) => {
+            const prev = line[i - 1];
+            if (prev && distanceM({ lat: prev[1], lon: prev[0] }, { lat: p[1], lon: p[0] }) > maxHopM) pieces.push([]);
+            pieces.at(-1)!.push(p);
+        });
+        return pieces.filter(piece => piece.length >= 2);
+    });
 }
 
 main().catch((err: unknown) => {
