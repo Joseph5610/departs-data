@@ -18,15 +18,3 @@ export function aliasGenerations(older: readonly CourseGeneration[], currentByCo
         return aliases;
     });
 }
-
-/**
- * The generations folded into one table, the newest generation that redirects an id winning: the single
- * table departs-app read before it took one table per generation.
- */
-export function mergedAliases(generations: ReadonlyArray<Record<string, string>>): Record<string, string> {
-    const merged: Record<string, string> = {};
-    for (const generation of generations) {
-        for (const [tripId, current] of Object.entries(generation)) merged[tripId] ??= current;
-    }
-    return merged;
-}

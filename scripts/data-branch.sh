@@ -20,9 +20,6 @@ published_dir() {
     if [ -f "$pointer" ]; then
         build=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).build)' "$pointer")
         echo "$DATA_DIR/$dataset/$build"
-    elif [ -d "$DATA_DIR/$dataset" ]; then
-        # Published before builds were versioned.
-        echo "$DATA_DIR/$dataset"
     fi
 }
 

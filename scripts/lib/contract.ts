@@ -37,14 +37,14 @@ export type DepartureBucketFile = Record<string, DepartureRow[]> & { [BUCKET_STA
  * Outputs no reader uses any more, deleted from a city's directory on every build: the workflows seed
  * staging from the published data, so a file a build merely stops writing would be published forever.
  */
-export const RETIRED_OUTPUTS = ['departures', 'trips', 'shape_chunks', 'trip_shapes.json', 'stops-enrichment.json', 'connections.json', 'trip_aliases.json', 'trip_windows.json', 'trip_routes.json', 'trip_alias_runs.json', 'station_names.json', 'rail_stops.json', 'feed_index/rail_stops.json', 'map-stops.json', '.last_modified', 'parent_child_map.json', 'stop_index', 'rail_trips'] as const;
+export const RETIRED_OUTPUTS = ['feed_index/trip_alias_runs.json'] as const;
 export const TRIP_BUCKETS_DIR = 'trip_buckets';
 export const CONNECTION_BUCKETS_DIR = 'connection_buckets';
-/** Mirrors departs-app `TRIP_SHAPES_CONFIG` in `src/config/constants.ts`. */
+/** Mirrors departs-app `TRIP_SHAPES_CONFIG` in `src/config/data.ts`. */
 export const TRIP_SHAPE_BUCKETS_DIR = 'trip_shape_buckets';
 export const SHAPE_BUCKETS_DIR = 'shape_buckets';
 
-/** Mirrors `TripRunsFile` in departs-app `functions/_feeds/gtfs/trip-runs.ts` (`trip_alias_runs.json`). */
+/** Mirrors `TripRunsFile` in departs-app `functions/_feeds/gtfs/TripRuns.ts` (`trip_alias_generations.json`). */
 export interface TripRunsFile {
     /** Flat `[firstTripId, firstValue, count, ...]`, sorted by `firstTripId`. */
     runs: number[];
@@ -348,13 +348,11 @@ export type LiveContinuationRow = [string, string, string, string, string];
 
 /**
  * `feed_index/`: lookups from one network's realtime feed identifiers to the timetable, read only by
- * that network's vehicle mapping: Brno's `trip_alias_runs.json`, DÚK's `station_names.json`.
+ * that network's vehicle mapping: Brno's `trip_alias_generations.json`, DÚK's `station_names.json`.
  */
 export const FEED_INDEX_DIR = 'feed_index';
 
-/** Trip ids of older timetable exports -> the current trip, as `TripRunsFile` (Brno), the newest export redirecting an id winning. */
-export const TRIP_ALIAS_RUNS_FILE = 'trip_alias_runs.json';
-/** The same per older export, newest first, as `TripRunsFile[]` (Brno): the realtime feed may lag several exports behind. */
+/** Trip ids of older timetable exports -> the current trip, per older export, newest first, as `TripRunsFile[]` (Brno): the realtime feed may lag several exports behind. */
 export const TRIP_ALIAS_GENERATIONS_FILE = 'trip_alias_generations.json';
 
 /** Realtime node id -> stop name, for naming a vehicle's destination without the network's whole stop list. */

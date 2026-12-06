@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { aliasGenerations, mergedAliases, type CourseGeneration } from './trip-aliases.ts';
+import { aliasGenerations, type CourseGeneration } from './trip-aliases.ts';
 
 const currentByCourse = new Map([['1/1', '10'], ['1/2', '11'], ['2/1', '12']]);
 
@@ -13,11 +13,5 @@ describe('aliasGenerations', () => {
 
     it('leaves out ids that resolve to themselves and runs the current export dropped', () => {
         assert.deepEqual(aliasGenerations([{ '10': '1/1', '8': '9/9' }], currentByCourse), [{}]);
-    });
-});
-
-describe('mergedAliases', () => {
-    it('keeps the newest redirect of an id', () => {
-        assert.deepEqual(mergedAliases([{ '5': '10' }, { '5': '12', '7': '10' }]), { '5': '10', '7': '10' });
     });
 });

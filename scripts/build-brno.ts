@@ -4,8 +4,8 @@ import https from 'node:https';
 import type AdmZip from 'adm-zip';
 import type { DepartureExtras, FeederRow, ModeColors, RouteInfo, ShapeGeometry, TripConnection, TripStop } from './lib/contract.ts';
 import { modeColor } from './lib/route-types.ts';
-import { nightFlag, STOP_TIMES_DIR, toTripRuns, TRIP_ALIAS_GENERATIONS_FILE, TRIP_ALIAS_RUNS_FILE } from './lib/contract.ts';
-import { aliasGenerations, mergedAliases, type CourseGeneration } from './lib/trip-aliases.ts';
+import { nightFlag, STOP_TIMES_DIR, toTripRuns, TRIP_ALIAS_GENERATIONS_FILE } from './lib/contract.ts';
+import { aliasGenerations, type CourseGeneration } from './lib/trip-aliases.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays, timeToOffsetMs, type ServiceDay } from './lib/time.ts';
 import { distanceToLinesM } from './lib/geo.ts';
@@ -152,7 +152,6 @@ function generateAliases(
 
     const generations = aliasGenerations(olderGenerations, currentByCourse);
     writeFeedIndex(dataDir, TRIP_ALIAS_GENERATIONS_FILE, generations.map(toTripRuns));
-    writeFeedIndex(dataDir, TRIP_ALIAS_RUNS_FILE, toTripRuns(mergedAliases(generations)));
     fs.writeFileSync(coursePath, JSON.stringify([current, ...olderGenerations]));
     const counts = generations.map(g => Object.keys(g).length).join(', ');
     console.log(`Mapped legacy trip ids onto current trips via ${currentByCourse.size} runs, per older export newest first: ${counts || 'none'}.`);
