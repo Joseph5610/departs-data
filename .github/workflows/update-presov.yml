@@ -46,7 +46,6 @@ jobs:
       - name: Seed staging from published data
         run: |
           scripts/data-branch.sh seed presov out/presov
-          rm -f out/presov/dpmp-vehicles.json
 
       - name: Download and Process GTFS
         run: node scripts/build-presov.ts
