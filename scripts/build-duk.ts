@@ -53,7 +53,7 @@ const CONFIG = {
         { routeTypes: ['0'], style: 'merged', minKm: 10 },
     ] satisfies NetworkMode[],
     /** A shape hop longer than this is pfaedle's straight line where it found no track (a tram stop placed at its node, Most,nádraží), kept off the network. */
-    NETWORK_MAX_HOP_M: 1_000,
+    NETWORK_MAX_HOP_M: 400,
 
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
     MODE_COLORS: { train: '#004B90', tram: '#CF003D', trolleybus: '#00829B', bus: '#5E9E1F', funicular: '#C9A100' } satisfies ModeColors,
