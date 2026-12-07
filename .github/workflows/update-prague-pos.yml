@@ -2,7 +2,7 @@ name: Update Prague Points of Sale Data
 
 on:
   schedule:
-    - cron: '0 2 * * 0' # Every Sunday at 02:00 UTC
+    - cron: '29 4 * * 0' # Every Sunday at 04:29 UTC
   workflow_dispatch: # Allow manual trigger
 
 concurrency:

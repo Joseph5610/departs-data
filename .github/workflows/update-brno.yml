@@ -2,7 +2,7 @@ name: Update Brno GTFS Data
 
 on:
   schedule:
-    - cron: '19 1 * * *' # Every day at 01:19 UTC (03:19 CEST)
+    - cron: '23 23 * * *' # Every day at 23:23 UTC, just past midnight in Brno, as Lissy serves only that day's shapes
   workflow_dispatch: # Allow manual trigger
 
 concurrency:

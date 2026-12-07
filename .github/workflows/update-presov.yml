@@ -2,7 +2,7 @@ name: Update Prešov GTFS Data
 
 on:
   schedule:
-    - cron: '41 1 * * *' # Every day at 01:41 UTC (03:41 CEST)
+    - cron: '37 23 * * *' # Every day at 23:37 UTC
   workflow_dispatch: # Allow manual trigger
 
 concurrency:
