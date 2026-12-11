@@ -89,6 +89,8 @@ const CONFIG = {
     STACKED_PLATFORM_OFFSET_DEG: 0.00012,
     /** [w, s, e, n] around the kraj and its cross-border termini; Portabo parks unknown platforms in Tallinn. */
     POST_BOUNDS: [12.0, 49.8, 15.5, 51.3],
+    /** Node positions from OSM for nodes Portabo lists with no position or the Tallinn one; all their posts stack on it. */
+    NODE_POSITIONS_FILE: path.join(import.meta.dirname, 'duk-node-positions.json'),
     /** A name match further than this from the rest of its line is a namesake elsewhere. */
     MAX_STOP_MATCH_DISTANCE_M: 30_000,
     /** A stop tagged with one of DISTRICT_CENTERS only matches nodes within this radius of it. */
@@ -178,14 +180,28 @@ async function fetchNodes(): Promise<NodeIndex> {
     const [west, south, east, north] = CONFIG.POST_BOUNDS;
     const postsByNode = new Map<string | number, PortaboPost[]>();
     const names: Record<string, string> = {};
-    for (const p of posts) {
-        if (typeof p.Node === 'number' && p.Name && !(p.Node in names)) names[p.Node] = p.Name;
-        if (!p.Name || !(p.Longitude >= west! && p.Longitude <= east! && p.Latitude >= south! && p.Latitude <= north!)) continue;
+    const fallbacks = JSON.parse(fs.readFileSync(CONFIG.NODE_POSITIONS_FILE, 'utf8')) as Record<string, { lat: number; lon: number }>;
+    const unlocated: PortaboPost[] = [];
+    const add = (p: PortaboPost) => {
         let list = postsByNode.get(p.Node);
         if (!list) { list = []; postsByNode.set(p.Node, list); }
         // GetStations lists some posts twice; a repeat would publish two platforms under one id.
-        if (list.some(known => known.Post === p.Post)) continue;
+        if (list.some(known => known.Post === p.Post)) return;
         list.push(p);
+    };
+    for (const listed of posts) {
+        const inBounds = listed.Longitude >= west! && listed.Longitude <= east! && listed.Latitude >= south! && listed.Latitude <= north!;
+        const fallback = inBounds ? undefined : fallbacks[String(listed.Node)];
+        const p = fallback ? { ...listed, Latitude: fallback.lat, Longitude: fallback.lon } : listed;
+        if (typeof p.Node === 'number' && p.Name && !(p.Node in names)) names[p.Node] = p.Name;
+        if (!p.Name) continue;
+        if (inBounds || fallback) add(p);
+        else unlocated.push(p);
+    }
+    // A post without a position keeps its departures on the board: it stands at a located sibling.
+    for (const p of unlocated) {
+        const sibling = postsByNode.get(p.Node)?.find(known => known.Post !== CONFIG.VIRTUAL_POST);
+        if (sibling && p.Post !== CONFIG.VIRTUAL_POST) add({ ...p, Latitude: sibling.Latitude, Longitude: sibling.Longitude });
     }
 
     const nodes = new Map<string, Node>();
