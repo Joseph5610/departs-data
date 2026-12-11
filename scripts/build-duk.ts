@@ -75,6 +75,11 @@ const CONFIG = {
         'UL|odkvet': 'Ústí n.L.,Neštěmice,Květ',
         'UL|strekovnadr': 'Ústí n.L.,Střekov,žel.st.',
         'CV|jirkovnoveervenice': 'Nové Ervěnice',
+        'CV|duljzizka': 'Chomutov,Důl J.Žižky',
+        'UL|svadovnadr': 'Svádov,žel.st.',
+        'UL|chlumecprejezd': 'Chlumec,žel.přejezd',
+        'CV|jirkovzelzast': 'Jirkov,žel.st.',
+        'DC|arnolticeupajonku': 'Labská Stráň,u Pajonků',
     } as Record<string, string>,
 
     /** Portabo's catch-all platform, which only repeats another platform's position. */
@@ -91,6 +96,10 @@ const CONFIG = {
     POST_BOUNDS: [12.0, 49.8, 15.5, 51.3],
     /** Node positions from OSM for nodes Portabo lists with no position or the Tallinn one; all their posts stack on it. */
     NODE_POSITIONS_FILE: path.join(import.meta.dirname, 'duk-node-positions.json'),
+    /** Same-named nodes this close are one stop listed twice (a bus stop and its station, an old node and its copy). */
+    NAMESAKE_RADIUS_M: 2_000,
+    /** Portabo's newer node ids; one without a zone duplicates an older node and has no departures of its own. */
+    NODE_COPY_ID_FROM: 100_000,
     /** A name match further than this from the rest of its line is a namesake elsewhere. */
     MAX_STOP_MATCH_DISTANCE_M: 30_000,
     /** A stop tagged with one of DISTRICT_CENTERS only matches nodes within this radius of it. */
@@ -106,7 +115,7 @@ const CONFIG = {
     STOP_RESOLVE_PASSES: 4,
     UNMATCHED_REPORT_COUNT: 15,
     /** Words JDF and Portabo abbreviate inconsistently, as they appear in a diacritics-free match key. */
-    NAME_ABBREVIATIONS: [['namesti', 'nam'], ['nadrazi', 'nadr'], ['hlavni', 'hl'], ['nemocnice', 'nem'], ['sanatorium', 'sanat']],
+    NAME_ABBREVIATIONS: [['namesti', 'nam'], ['nadrazi', 'nadr'], ['hlavni', 'hl'], ['nemocnice', 'nem'], ['sanatorium', 'sanat'], ['sidliste', 'sidl']],
     /** Centre per JDF district code, bounding matches and anchoring city lines whose stop names omit the town. */
     DISTRICT_CENTERS: {
         DC: { lat: 50.7736, lon: 14.1953 },
@@ -154,9 +163,42 @@ function routeColorFor(line: string, name: string, type: string): string {
 
 /** Match key tolerant of JDF and Portabo spacing, abbreviations and comma-versus-space separators. */
 function normalizeName(name: string): string {
-    let key = cisNameKey(name);
+    // JDF writes some streets as `ul.28.října` where Portabo has `28.října`.
+    let key = cisNameKey(name.replace(/(^|,)\s*ul\.\s*/g, '$1'));
     for (const [full, short] of CONFIG.NAME_ABBREVIATIONS) key = key.replaceAll(full!, short!);
     return key;
+}
+
+/** A node's name: the one most of its bus posts carry, else its virtual post's, else its first post's. */
+function displayName(posts: readonly PortaboPost[], virtual: PortaboPost | undefined): string {
+    const counts = new Map<string, number>();
+    for (const p of posts) {
+        if (p.Post === CONFIG.VIRTUAL_POST || p.Post >= CONFIG.FIRST_UNNUMBERED_POST) continue;
+        const name = p.Name!.trim();
+        counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    let best: string | null = null;
+    for (const [name, n] of counts) if (best === null || n > counts.get(best)!) best = name;
+    return best ?? (virtual ?? posts[0]!).Name!.trim();
+}
+
+/** Only rail and ferry posts: a station, never where a JDF bus stops while a bus node shares its name. */
+const isRailOnly = (node: Node) => node.platforms.every(p => Number(p.post) >= CONFIG.FIRST_UNNUMBERED_POST && Number(p.post) !== CONFIG.VIRTUAL_POST);
+/** Portabo's later zone-less copy of an older node, which carries none of its departures. */
+const isZonelessCopy = (node: Node) => !node.zone_id && Number(node.id) >= CONFIG.NODE_COPY_ID_FROM;
+/** Whether `key` is the node's own name or a tail of it, not just a name one of its posts carries. */
+const isOwnName = (node: Node, key: string) => {
+    const parts = node.name.split(',');
+    return parts.some((_, i) => normalizeName(parts.slice(i).join(',')) === key);
+};
+
+/**
+ * Drops a candidate when a better one stands within NAMESAKE_RADIUS_M, the same stop listed twice: a node
+ * named `key` beats one with only a post of that name, a bus node a station, an original node its copy.
+ */
+function preferred(candidates: Node[], key: string): Node[] {
+    const rank = (node: Node) => (isOwnName(node, key) ? 0 : 4) + (isRailOnly(node) ? 2 : 0) + (isZonelessCopy(node) ? 1 : 0);
+    return candidates.filter(c => !candidates.some(o => rank(o) < rank(c) && distanceM(o, c) <= CONFIG.NAMESAKE_RADIUS_M));
 }
 
 interface PortaboPost { Name?: string; Node: number | string; Post: number; Latitude: number; Longitude: number; Zone?: unknown }
@@ -166,8 +208,6 @@ interface NodeIndex {
     nodes: Map<string, Node>;
     byName: Map<string, Node[]>;
     bySuffix: Map<string, Node[]>;
-    byAltName: Map<string, Node[]>;
-    byAltSuffix: Map<string, Node[]>;
     /** Every node's name as its first post gives it, wherever it lies: a vehicle may be bound for a node no trip here serves. */
     names: Record<string, string>;
 }
@@ -207,9 +247,6 @@ async function fetchNodes(): Promise<NodeIndex> {
     const nodes = new Map<string, Node>();
     const byName = new Map<string, Node[]>();
     const bySuffix = new Map<string, Node[]>();
-    /** Other names a node's posts carry, used only where no node has the name as its own. */
-    const byAltName = new Map<string, Node[]>();
-    const byAltSuffix = new Map<string, Node[]>();
     const addTo = (index: Map<string, Node[]>, key: string, node: Node) => {
         let list = index.get(key);
         if (!list) { list = []; index.set(key, list); }
@@ -219,11 +256,10 @@ async function fetchNodes(): Promise<NodeIndex> {
     for (const [nodeId, nodePosts] of postsByNode) {
         const real = nodePosts.filter(p => p.Post !== CONFIG.VIRTUAL_POST);
         const located = real.length > 0 ? real : nodePosts;
-        // The virtual post carries the CIS JŘ name JDF uses; real posts may carry a local one ("Loučná").
         const virtual = nodePosts.find(p => p.Post === CONFIG.VIRTUAL_POST);
         const node: Node = {
             id: String(nodeId),
-            name: (virtual ?? located[0]!).Name!.trim(),
+            name: displayName(nodePosts, virtual),
             lat: located.reduce((s, p) => s + p.Latitude, 0) / located.length,
             lon: located.reduce((s, p) => s + p.Longitude, 0) / located.length,
             zone_id: located[0]!.Zone ? String(located[0]!.Zone) : null,
@@ -236,13 +272,12 @@ async function fetchNodes(): Promise<NodeIndex> {
             const parts = name.split(',');
             for (let i = 1; i < parts.length; i++) addTo(suffixIndex, normalizeName(parts.slice(i).join(',')), node);
         };
-        indexName(node.name, byName, bySuffix);
-        const altNames = new Map(nodePosts.map(p => [normalizeName(p.Name!), p.Name!.trim()]));
-        altNames.delete(normalizeName(node.name));
-        for (const name of altNames.values()) indexName(name, byAltName, byAltSuffix);
+        // A node's posts may carry different names (a bus stop and its pier); JDF may use any of them.
+        const postNames = new Map(nodePosts.map(p => [normalizeName(p.Name!), p.Name!.trim()]));
+        for (const name of postNames.values()) indexName(name, byName, bySuffix);
     }
 
-    return { nodes, byName, bySuffix, byAltName, byAltSuffix, names };
+    return { nodes, byName, bySuffix, names };
 }
 
 interface RailPost { node: Node; platform: NodePlatform }
@@ -538,11 +573,11 @@ function resolveStops(timetable: Timetable, index: NodeIndex): Map<string, Node>
         // "Town,Place" is specific anywhere. A bare name is a village on a regional line but a street
         // of the served town on a city line, where a same-named village elsewhere must not match.
         const isTownQualified = Boolean(alias) || stop.name.includes(',');
-        const exact = (index.byName.get(key) ?? index.byAltName.get(key) ?? []).filter(node => isTownQualified || inDistrict(node));
+        const exact = preferred((index.byName.get(key) ?? []).filter(node => isTownQualified || inDistrict(node)), key);
         if (exact.length > 0 && (isTownQualified || !isCityLine)) {
             options.push({ stopId, stop, candidates: exact, maxDistance: CONFIG.MAX_STOP_MATCH_DISTANCE_M });
         } else {
-            const townless = [...new Set([...exact, ...(index.bySuffix.get(key) ?? index.byAltSuffix.get(key) ?? []).filter(inDistrict)])];
+            const townless = preferred([...new Set([...exact, ...(index.bySuffix.get(key) ?? []).filter(inDistrict)])], key);
             if (townless.length > 0) options.push({ stopId, stop, candidates: townless, maxDistance: CONFIG.TOWNLESS_MATCH_RADIUS_M });
         }
     }
@@ -900,7 +935,7 @@ async function main(): Promise<void> {
     const parentChildMap: ParentChildMap = {};
     /**
      * Which post a trip uses is unknown (JDF names the node), so a node's posts serve its lines; where Portabo lists
-     * the node's virtual post, its city lines are served there instead (`CITY_POST_CODE`, at the posts' centre).
+     * the node's virtual post, its city lines also get a platform there (`CITY_POST_CODE`, at the posts' centre).
      */
     const platformRoutes = new Map<string, Set<string>>();
     for (const node of servedNodes.values()) {
@@ -927,9 +962,10 @@ async function main(): Promise<void> {
             parentChildMap[parentId]!.push(id);
             platformRoutes.set(id, served);
         };
-        const regional = new Set(nodeRoutes.filter(r => !cityRoutes.has(r)));
+        // Which post a line stops at is unknown, so every post carries all the node's lines; Portabo's board tells them apart.
+        const allLines = new Set(nodeRoutes);
         for (const platform of posts) {
-            addPlatform(platform.post, Number(platform.post) < CONFIG.FIRST_UNNUMBERED_POST ? platform.post : null, platform, regional);
+            addPlatform(platform.post, Number(platform.post) < CONFIG.FIRST_UNNUMBERED_POST ? platform.post : null, platform, allLines);
         }
         if (cityRoutes.size > 0) addPlatform(String(CONFIG.VIRTUAL_POST), CONFIG.CITY_POST_CODE, node, cityRoutes);
     }
