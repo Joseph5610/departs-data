@@ -4,7 +4,8 @@ import type { DepartureBucketFile, DepartureExtras, DepartureRow, ParentChildMap
 import { BUCKET_STATIONS_KEY, DEPARTURE_BUCKETS_DIR, departuresBucketId, parentIndex, TRIP_BUCKETS_DIR } from './contract.ts';
 import { readTable } from './feed.ts';
 import { readServiceDates } from './calendar.ts';
-import { timeToMinutes, timeToOffsetMs, type ServiceDay } from './time.ts';
+import { formatTime, timeToMinutes, timeToOffsetMs, type ServiceDay } from './time.ts';
+import { round6 } from './geo.ts';
 import { buildTripBuckets } from './trip-buckets.ts';
 import { chunkBy, sortDepartures, writeChunks } from './emit.ts';
 
@@ -290,4 +291,69 @@ export function tripRoutesOf(trips: ReadonlyMap<string, { routeId: string }>): R
 /** The windows file of a GTFS timetable's trips; `extraOf` appends a value per trip (Prešov: `direction_id`). */
 export function gtfsTripWindows(timetable: GtfsTimetable, days: readonly ServiceDay[], extraOf?: (tripId: string) => number): TripWindowsFile {
     return tripWindows([...timetable.calls].map(([tripId, calls]) => [tripId, gtfsWindow(timetable.activeTrips.get(tripId)!, calls)]), days, extraOf);
+}
+
+/** A call of a trip a build has placed itself (JDF names stops, not where they are), in service-day minutes. */
+export interface PlacedCall {
+    arrival: number;
+    departure: number;
+    /** The station whose board lists the call; null for a stop the build could not place. */
+    boardAt: string | null;
+    /** The trip-stop id; empty for an unlocated stop, which the app renders without a map point or link. */
+    stopId: string;
+    name: string;
+    at: { lat: number; lon: number } | null;
+    zoneId: string | null;
+    isRequestStop: boolean;
+    alightOnly?: boolean;
+}
+
+export interface PlacedTrip extends DepartingTrip {
+    calls: PlacedCall[];
+}
+
+/**
+ * Departures, trip stops, routes and windows of placed trips. A trip boards at every placed call but its
+ * last and the alight-only ones; its window runs from leaving its first stop until leaving its last.
+ */
+export function placedTripTables(trips: ReadonlyMap<string, PlacedTrip>, days: readonly ServiceDay[]): {
+    departuresByStop: Map<string, DepartureRow[]>;
+    stopRoutes: Map<string, Set<string>>;
+    tripStops: Map<string, TripStop[]>;
+    tripRoutes: Record<string, string>;
+    windows: TripWindowsFile;
+} {
+    const boardings: Boarding[] = [];
+    const stopRoutes = new Map<string, Set<string>>();
+    const tripStops = new Map<string, TripStop[]>();
+    const tripRoutes: Record<string, string> = {};
+
+    for (const [tripId, t] of trips) {
+        tripRoutes[tripId] = t.routeId;
+        t.calls.forEach((call, i) => {
+            if (i === t.calls.length - 1 || !call.boardAt || call.alightOnly) return;
+            let set = stopRoutes.get(call.boardAt);
+            if (!set) { set = new Set(); stopRoutes.set(call.boardAt, set); }
+            set.add(t.routeId);
+            boardings.push({ tripId, stopId: call.boardAt, offsetMs: call.departure * 60_000, isRequestStop: call.isRequestStop });
+        });
+        tripStops.set(tripId, t.calls.map((call): TripStop => ({
+            stop_id: call.stopId,
+            name: call.name,
+            arrival_time: formatTime(call.arrival),
+            departure_time: formatTime(call.departure),
+            ...(call.at ? { lat: round6(call.at.lat), lon: round6(call.at.lon) } : {}),
+            is_passed: false,
+            zone_id: call.zoneId,
+            is_request_stop: call.isRequestStop,
+        })));
+    }
+
+    const departuresByStop = buildDepartures(boardings, tripId => trips.get(tripId)!);
+    const windows = tripWindows([...trips].map(([tripId, t]) => [tripId, {
+        dates: t.dates,
+        startMin: t.calls[0]!.departure,
+        endMin: t.calls[t.calls.length - 1]!.departure,
+    }]), days);
+    return { departuresByStop, stopRoutes, tripStops, tripRoutes, windows };
 }

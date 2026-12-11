@@ -8,6 +8,7 @@
     "build:presov": "node scripts/build-presov.ts",
     "build:duk": "node scripts/build-duk.ts",
     "build:idzk": "node scripts/build-idzk.ts",
+    "build:jihlava": "node scripts/build-jihlava.ts",
     "build:prague": "node scripts/build-prague.ts",
     "build:prague-pos": "node scripts/build-prague-pos.ts",
     "build:indoor": "node scripts/build-indoor.ts",

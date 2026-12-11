@@ -11,7 +11,7 @@ import { groupStations, isStreetPlatform, planBbox, planLevels, stationPlans, to
  * (one per country extract, given as arguments) and each city's published `stops.json`.
  */
 const CONFIG = {
-    CITIES: ['prague', 'brno', 'presov', 'duk', 'idzk'],
+    CITIES: ['prague', 'brno', 'presov', 'duk', 'idzk', 'jihlava'],
     /** Where the published city folders are; the data branch checkout in CI. */
     STOPS_DIR: process.env.STOPS_DIR || path.join(import.meta.dirname, '..'),
     /** Stations served by these vehicle types get floor plans; bus and tram stops do not. */

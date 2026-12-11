@@ -1,11 +1,11 @@
 # departs-data
 
-Static transit data for [departs.app](https://departs.app): Prague (PID), Brno (IDS JMK), Prešov (DPMP), Ústecký kraj (DÚK) and Zlínský kraj (IDZK). GitHub Actions download each network's timetable, turn it into small JSON files the app and its Cloudflare Workers read directly, and GitHub Pages serves them at `https://data.departs.app`.
+Static transit data for [departs.app](https://departs.app): Prague (PID), Brno (IDS JMK), Prešov (DPMP), Ústecký kraj (DÚK), Zlínský kraj (IDZK) and Jihlava (DPMJ). GitHub Actions download each network's timetable, turn it into small JSON files the app and its Cloudflare Workers read directly, and GitHub Pages serves them at `https://data.departs.app`.
 
 ## Branches
 
 - **`master`**: the build scripts (`scripts/`, run by Node without a build step; shared code in `scripts/lib/`) and the workflows (`.github/workflows/`).
-- **`data`**: the published output, one folder per dataset (`brno`, `prague`, `presov`, `duk`, `idzk`, `indoor`, `platforms`). Never commit there by hand.
+- **`data`**: the published output, one folder per dataset (`brno`, `prague`, `presov`, `duk`, `idzk`, `jihlava`, `indoor`, `platforms`). Never commit there by hand.
 
 Each dataset is published one build at a time under `<dataset>/<build>/` (`<build>` is a hash of its content), and `<dataset>/current.json` names the current build. A build's files never change, so they can be cached for good; only `current.json` moves. The branch holds a single commit, which every workflow amends and force-pushes through `scripts/data-branch.sh`.
 
@@ -13,7 +13,7 @@ Each dataset is published one build at a time under `<dataset>/<build>/` (`<buil
 
 Every city writes `stops.json` (stations, platforms, entrances), `routes.json`, `coverage.json` (coverage grid and mode colours), the stop search index and, where it has them, route shapes and `network.json`. Route types are the app's (`tram`, `bus`…), never GTFS codes.
 
-Cities with a timetable (Brno, Prešov, DÚK, IDZK) also write, through `scripts/lib/timetable.ts`:
+Cities with a timetable (Brno, Prešov, DÚK, IDZK, Jihlava) also write, through `scripts/lib/timetable.ts`:
 
 - `departure_buckets/`: each stop's departures, grouped by station;
 - `trip_buckets/`: each trip's stops, days and route;
@@ -28,6 +28,7 @@ Cities with a timetable (Brno, Prešov, DÚK, IDZK) also write, through `scripts
 | Prešov | `build-presov.ts` | DPMP GTFS (monthly) | Stations built from same-named platforms, request stops and line colours added. |
 | DÚK | `build-duk.ts` | CIS JŘ (JDF), Portabo stops, Spojenka trains | No GTFS: JDF calendars evaluated, stops placed on Portabo nodes and posts, shapes drawn by pfaedle on OSM. |
 | IDZK | `build-idzk.ts` | IDZK GTFS | City-line stations merged into the regional ones, platforms listed twice folded into one, trains drawn by pfaedle. |
+| Jihlava | `build-jihlava.ts` | CIS JŘ (JDF), the city's ArcGIS stop layer | No GTFS: DPMJ's JDF lines (shared with DÚK, `lib/jdf-timetable.ts`) placed on the city's ELP stops, each call on the platform its direction and lines name, shapes drawn by pfaedle on OSM. |
 
 Each runs daily from `update-<city>.yml`.
 
@@ -41,7 +42,7 @@ Each runs daily from `update-<city>.yml`.
 npm install
 npm run typecheck
 npm test
-npm run build:idzk    # or build:brno, build:presov, build:duk, build:prague, build:prague-pos
+npm run build:idzk    # or build:brno, build:presov, build:duk, build:jihlava, build:prague, build:prague-pos
 ```
 
 A build writes into the city's folder unless `OUT_DIR` points elsewhere. `GTFS_ZIP` pins the feed download and `BUILD_NOW` (epoch ms) the service days, to compare two versions of the scripts on the same input.
@@ -50,7 +51,7 @@ A build writes into the city's folder unless `OUT_DIR` points elsewhere. `GTFS_Z
 
 **Scripts**: MIT, see [LICENSE](LICENSE).
 
-**Data**: each city's timetable data is adapted from its source below and published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). When you reuse it, credit the source and departs.app as the adapter, and state your own changes. The data are provided as is; their providers do not endorse departs.app.
+**Data**: each city's timetable data is adapted from its source below and published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), except `/jihlava`, which its stop source's ShareAlike terms keep under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). When you reuse it, credit the source and departs.app as the adapter, and state your own changes. The data are provided as is; their providers do not endorse departs.app.
 
 | Output | Source (credit) | Licence | Changes made here |
 | --- | --- | --- | --- |
@@ -59,10 +60,11 @@ A build writes into the city's folder unless `OUT_DIR` points elsewhere. `GTFS_Z
 | `/presov` | [GTFS – MHD Prešov](https://www.arcgis.com/home/item.html?id=f1033ca6c2f4461d9aba285e1c7cb079) (Dopravný podnik mesta Prešov, a.s.) | CC BY 4.0 | Monthly id prefixes stripped, stations synthesised, request stops and line colours added, three-day window. |
 | `/idzk` | [IDZK open data hub](https://datahub.idzk.cz/): GTFS (Koordinátor veřejné dopravy Zlínského kraje, s.r.o., KOVED) | CC BY 4.0 | Town-line stations merged into the regional ones beside them, empty name parts dropped, three-day window. |
 | `/duk` | [CIS JŘ timetables (JDF)](https://data.gov.cz/datová-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatové-sady%2F66003008%2F1463646434) (Ministerstvo dopravy ČR) and [Portabo stops](https://lkod.portabo.cz/datasets) (Ústecký kraj) | [Open data without copyright or database rights](https://data.gov.cz/podmínky-užití/neobsahuje-autorská-díla/) | Filtered to the kraj, calendars evaluated, trips placed on Portabo platforms, lines named and coloured; no operator or personal data carried over. |
+| `/jihlava` | [CIS JŘ timetables (JDF)](https://data.gov.cz/datová-sada?iri=https%3A%2F%2Fdata.gov.cz%2Fzdroj%2Fdatové-sady%2F66003008%2F1463646434) (Ministerstvo dopravy ČR) and the [MHD aktuálně stop layer](https://gis.jihlava-city.cz/server1/rest/services/verejnost/Ji_MHD_aktualni/MapServer) of the [Jihlava open data portal](https://opendata.jihlava.cz/) (Statutární město Jihlava) | Timetables: [open data without copyright or database rights](https://data.gov.cz/podmínky-užití/neobsahuje-autorská-díla/); stops: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), the portal's licence for datasets that state none; the output: CC BY-SA 4.0 | Filtered to DPMJ's lines, calendars evaluated, ELP stops grouped into stations, trips placed on their platforms, lines named and coloured; no operator or personal data carried over. |
 
-These parts carry their own terms and are **not** covered by CC BY 4.0:
+These parts carry their own terms and are **not** covered by CC BY 4.0 or CC BY-SA 4.0:
 
-- **Route shapes drawn on OpenStreetMap** (`/duk`, `/idzk` trains, by [pfaedle](https://github.com/ad-freiburg/pfaedle)) and **indoor maps and platforms** (`/indoor`, `/platforms`): © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- **Route shapes drawn on OpenStreetMap** (`/duk`, `/jihlava`, `/idzk` trains, by [pfaedle](https://github.com/ad-freiburg/pfaedle)) and **indoor maps and platforms** (`/indoor`, `/platforms`): © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - **Brno route shapes** from the Lissy API (FIT VUT Brno; the [Lissy](https://github.com/Jorgen98/Lissy) tool is GPL-3.0): redistributed with the author's permission.
 - **DÚK train timetables** (the `/duk` trips `<numbers>-rail-<variant>`) from [Spojenka](https://www.spojenka.cz/jrdata): free for non-commercial use only, as its publisher states.
 

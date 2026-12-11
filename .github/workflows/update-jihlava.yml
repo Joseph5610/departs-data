@@ -1,0 +1,72 @@
+name: Update Jihlava JDF Data
+
+on:
+  schedule:
+    - cron: '17 4 * * *' # Every day at 04:17 UTC; CIS JŘ republishes each evening
+  workflow_dispatch: # Allow manual trigger
+
+concurrency:
+  # All builds force-push the same single-commit data branch, so they must not overlap.
+  group: data-branch
+  cancel-in-progress: false
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout scripts
+        uses: actions/checkout@v5
+
+      - name: Checkout published data
+        uses: actions/checkout@v5
+        with:
+          ref: data
+          path: data-branch
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      # The build reads some of its own previous output back (alias chains) and leaves files it
+      # did not regenerate in place, so stage a copy of what is published rather than an empty dir.
+      - name: Seed staging from published data
+        run: |
+          scripts/data-branch.sh seed jihlava out/jihlava
+
+      # Route shapes are map-matched on OSM (scripts/lib/pfaedle.ts); without the extract the build keeps the published ones.
+      - name: OSM extract for route shapes
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q osmium-tool
+          mkdir -p osm
+          if curl -fsSL --retry 3 --retry-all-errors --retry-delay 30 -o osm/cz.osm.pbf https://download.geofabrik.de/europe/czech-republic-latest.osm.pbf \
+            || curl -fsSL --retry 3 --retry-all-errors --retry-delay 30 -o osm/cz.osm.pbf https://download.openstreetmap.fr/extracts/europe/czech_republic-latest.osm.pbf; then
+            # The city and its suburban termini (Antonínův Důl, Velký Beranov, Henčov).
+            osmium extract -b 15.45,49.30,15.75,49.50 osm/cz.osm.pbf -o osm/jihlava.osm.pbf
+            rm osm/cz.osm.pbf
+            echo "SHAPES_OSM=$PWD/osm/jihlava.osm.pbf" >> "$GITHUB_ENV"
+          else
+            echo "::warning::OSM extract unavailable; route shapes stay as published"
+          fi
+
+      - name: Download and Process JDF
+        run: node scripts/build-jihlava.ts
+        env:
+          OUT_DIR: ${{ github.workspace }}/out/jihlava
+
+      - name: Publish data
+        run: scripts/data-branch.sh publish jihlava

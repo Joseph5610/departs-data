@@ -348,7 +348,7 @@ export type LiveContinuationRow = [string, string, string, string, string];
 
 /**
  * `feed_index/`: lookups from one network's realtime feed identifiers to the timetable, read only by
- * that network's vehicle mapping: Brno's `trip_alias_generations.json`, DÚK's `station_names.json`.
+ * that network's vehicle mapping: Brno's `trip_alias_generations.json`, DÚK's `station_names.json`, Jihlava's `elp_stations.json`.
  */
 export const FEED_INDEX_DIR = 'feed_index';
 
@@ -357,6 +357,9 @@ export const TRIP_ALIAS_GENERATIONS_FILE = 'trip_alias_generations.json';
 
 /** Realtime node id -> stop name, for naming a vehicle's destination without the network's whole stop list. */
 export const STATION_NAMES_FILE = 'station_names.json';
+
+/** Jihlava's ELP stop id (the live layer's `finalstopid`) -> the station its platforms belong to, where a terminus's arrival stop was merged into its departure stop. */
+export const ELP_STATIONS_FILE = 'elp_stations.json';
 
 /**
  * DÚK trains are timetable trips `<numbers>-rail-<variant>`, numbers joined by `_`: the line part a
