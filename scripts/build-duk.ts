@@ -12,7 +12,7 @@ import { linesOf, outputDir, safetyCheck, writeChunks, writeCityFiles, writeFeed
 import { buildTripTracks } from './lib/tracks.ts';
 import { railLineName, trainTrips, type TrainCall, type TrainRun } from './lib/rail.ts';
 import { drawTripShapes } from './lib/pfaedle.ts';
-import { cisNameKey } from './lib/cis-names.ts';
+import { DUK_POST, displayName, dukNameKey, preferredNodes, type DukNode, type NodePlatform, type PortaboPost } from './lib/duk-stops.ts';
 import { writeShapeBuckets } from './lib/shapes.ts';
 import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
 import {
@@ -80,26 +80,21 @@ const CONFIG = {
         'UL|chlumecprejezd': 'Chlumec,žel.přejezd',
         'CV|jirkovzelzast': 'Jirkov,žel.st.',
         'DC|arnolticeupajonku': 'Labská Stráň,u Pajonků',
+        'CV|udlice': 'Údlice,nám.',
+        'CV|ulavky': 'Chomutov,Lesopark u lávky',
     } as Record<string, string>,
 
-    /** Portabo's catch-all platform, which only repeats another platform's position. */
-    VIRTUAL_POST: 999,
+    VIRTUAL_POST: DUK_POST.VIRTUAL,
     /** Code of the platform a node's city lines are published at, its post unknown; mirrors CITY_POST_CODE in departs-app. */
     CITY_POST_CODE: 'MHD',
-    /** Posts from here on are Portabo's rail and ferry stops, not numbered bus platforms. */
-    FIRST_UNNUMBERED_POST: 90,
-    /** Posts from here on are ferry landings. */
-    FERRY_POST_START: 200,
+    FIRST_UNNUMBERED_POST: DUK_POST.FIRST_UNNUMBERED,
+    FERRY_POST_START: DUK_POST.FERRY_START,
     /** Platforms Portabo puts on the exact same point are fanned out on a circle this wide, as for Brno. */
     STACKED_PLATFORM_OFFSET_DEG: 0.00012,
     /** [w, s, e, n] around the kraj and its cross-border termini; Portabo parks unknown platforms in Tallinn. */
     POST_BOUNDS: [12.0, 49.8, 15.5, 51.3],
     /** Node positions from OSM for nodes Portabo lists with no position or the Tallinn one; all their posts stack on it. */
     NODE_POSITIONS_FILE: path.join(import.meta.dirname, 'duk-node-positions.json'),
-    /** Same-named nodes this close are one stop listed twice (a bus stop and its station, an old node and its copy). */
-    NAMESAKE_RADIUS_M: 2_000,
-    /** Portabo's newer node ids; one without a zone duplicates an older node and has no departures of its own. */
-    NODE_COPY_ID_FROM: 100_000,
     /** A name match further than this from the rest of its line is a namesake elsewhere. */
     MAX_STOP_MATCH_DISTANCE_M: 30_000,
     /** A stop tagged with one of DISTRICT_CENTERS only matches nodes within this radius of it. */
@@ -114,8 +109,6 @@ const CONFIG = {
     /** Rounds of rejecting implausible matches and re-resolving without them. */
     STOP_RESOLVE_PASSES: 4,
     UNMATCHED_REPORT_COUNT: 15,
-    /** Words JDF and Portabo abbreviate inconsistently, as they appear in a diacritics-free match key. */
-    NAME_ABBREVIATIONS: [['namesti', 'nam'], ['nadrazi', 'nadr'], ['hlavni', 'hl'], ['nemocnice', 'nem'], ['sanatorium', 'sanat'], ['sidliste', 'sidl']],
     /** Centre per JDF district code, bounding matches and anchoring city lines whose stop names omit the town. */
     DISTRICT_CENTERS: {
         DC: { lat: 50.7736, lon: 14.1953 },
@@ -161,49 +154,8 @@ function routeColorFor(line: string, name: string, type: string): string {
     return CONFIG.ROUTE_COLORS[type] ?? CONFIG.DEFAULT_ROUTE_COLOR;
 }
 
-/** Match key tolerant of JDF and Portabo spacing, abbreviations and comma-versus-space separators. */
-function normalizeName(name: string): string {
-    // JDF writes some streets as `ul.28.října` where Portabo has `28.října`.
-    let key = cisNameKey(name.replace(/(^|,)\s*ul\.\s*/g, '$1'));
-    for (const [full, short] of CONFIG.NAME_ABBREVIATIONS) key = key.replaceAll(full!, short!);
-    return key;
-}
-
-/** A node's name: the one most of its bus posts carry, else its virtual post's, else its first post's. */
-function displayName(posts: readonly PortaboPost[], virtual: PortaboPost | undefined): string {
-    const counts = new Map<string, number>();
-    for (const p of posts) {
-        if (p.Post === CONFIG.VIRTUAL_POST || p.Post >= CONFIG.FIRST_UNNUMBERED_POST) continue;
-        const name = p.Name!.trim();
-        counts.set(name, (counts.get(name) ?? 0) + 1);
-    }
-    let best: string | null = null;
-    for (const [name, n] of counts) if (best === null || n > counts.get(best)!) best = name;
-    return best ?? (virtual ?? posts[0]!).Name!.trim();
-}
-
-/** Only rail and ferry posts: a station, never where a JDF bus stops while a bus node shares its name. */
-const isRailOnly = (node: Node) => node.platforms.every(p => Number(p.post) >= CONFIG.FIRST_UNNUMBERED_POST && Number(p.post) !== CONFIG.VIRTUAL_POST);
-/** Portabo's later zone-less copy of an older node, which carries none of its departures. */
-const isZonelessCopy = (node: Node) => !node.zone_id && Number(node.id) >= CONFIG.NODE_COPY_ID_FROM;
-/** Whether `key` is the node's own name or a tail of it, not just a name one of its posts carries. */
-const isOwnName = (node: Node, key: string) => {
-    const parts = node.name.split(',');
-    return parts.some((_, i) => normalizeName(parts.slice(i).join(',')) === key);
-};
-
-/**
- * Drops a candidate when a better one stands within NAMESAKE_RADIUS_M, the same stop listed twice: a node
- * named `key` beats one with only a post of that name, a bus node a station, an original node its copy.
- */
-function preferred(candidates: Node[], key: string): Node[] {
-    const rank = (node: Node) => (isOwnName(node, key) ? 0 : 4) + (isRailOnly(node) ? 2 : 0) + (isZonelessCopy(node) ? 1 : 0);
-    return candidates.filter(c => !candidates.some(o => rank(o) < rank(c) && distanceM(o, c) <= CONFIG.NAMESAKE_RADIUS_M));
-}
-
-interface PortaboPost { Name?: string; Node: number | string; Post: number; Latitude: number; Longitude: number; Zone?: unknown }
-interface NodePlatform { post: string; lat: number; lon: number }
-interface Node { id: string; name: string; lat: number; lon: number; zone_id: string | null; platforms: NodePlatform[]; hasVirtualPost: boolean }
+const normalizeName = dukNameKey;
+type Node = DukNode;
 interface NodeIndex {
     nodes: Map<string, Node>;
     byName: Map<string, Node[]>;
@@ -250,7 +202,8 @@ async function fetchNodes(): Promise<NodeIndex> {
     const addTo = (index: Map<string, Node[]>, key: string, node: Node) => {
         let list = index.get(key);
         if (!list) { list = []; index.set(key, list); }
-        list.push(node);
+        // Two names of one node may share a tail (`Trmice,Edisonova`, `Ústí n.L.,Edisonova`).
+        if (!list.includes(node)) list.push(node);
     };
 
     for (const [nodeId, nodePosts] of postsByNode) {
@@ -259,12 +212,13 @@ async function fetchNodes(): Promise<NodeIndex> {
         const virtual = nodePosts.find(p => p.Post === CONFIG.VIRTUAL_POST);
         const node: Node = {
             id: String(nodeId),
-            name: displayName(nodePosts, virtual),
+            name: displayName(nodePosts),
             lat: located.reduce((s, p) => s + p.Latitude, 0) / located.length,
             lon: located.reduce((s, p) => s + p.Longitude, 0) / located.length,
             zone_id: located[0]!.Zone ? String(located[0]!.Zone) : null,
             platforms: located.map(p => ({ post: String(p.Post), lat: p.Latitude, lon: p.Longitude })),
             hasVirtualPost: virtual !== undefined,
+            nameKeys: new Set(nodePosts.map(p => normalizeName(p.Name!))),
         };
         nodes.set(node.id, node);
         const indexName = (name: string, nameIndex: Map<string, Node[]>, suffixIndex: Map<string, Node[]>) => {
@@ -273,8 +227,7 @@ async function fetchNodes(): Promise<NodeIndex> {
             for (let i = 1; i < parts.length; i++) addTo(suffixIndex, normalizeName(parts.slice(i).join(',')), node);
         };
         // A node's posts may carry different names (a bus stop and its pier); JDF may use any of them.
-        const postNames = new Map(nodePosts.map(p => [normalizeName(p.Name!), p.Name!.trim()]));
-        for (const name of postNames.values()) indexName(name, byName, bySuffix);
+        for (const name of new Map(nodePosts.map(p => [normalizeName(p.Name!), p.Name!.trim()])).values()) indexName(name, byName, bySuffix);
     }
 
     return { nodes, byName, bySuffix, names };
@@ -573,11 +526,11 @@ function resolveStops(timetable: Timetable, index: NodeIndex): Map<string, Node>
         // "Town,Place" is specific anywhere. A bare name is a village on a regional line but a street
         // of the served town on a city line, where a same-named village elsewhere must not match.
         const isTownQualified = Boolean(alias) || stop.name.includes(',');
-        const exact = preferred((index.byName.get(key) ?? []).filter(node => isTownQualified || inDistrict(node)), key);
+        const exact = preferredNodes((index.byName.get(key) ?? []).filter(node => isTownQualified || inDistrict(node)), key);
         if (exact.length > 0 && (isTownQualified || !isCityLine)) {
             options.push({ stopId, stop, candidates: exact, maxDistance: CONFIG.MAX_STOP_MATCH_DISTANCE_M });
         } else {
-            const townless = preferred([...new Set([...exact, ...(index.bySuffix.get(key) ?? []).filter(inDistrict)])], key);
+            const townless = preferredNodes([...new Set([...exact, ...(index.bySuffix.get(key) ?? []).filter(inDistrict)])], key);
             if (townless.length > 0) options.push({ stopId, stop, candidates: townless, maxDistance: CONFIG.TOWNLESS_MATCH_RADIUS_M });
         }
     }
