@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { callPlatform, elpStationIds, elpStations, stationNamed, type ElpStopRow } from './jihlava-stops.ts';
+import { callPlatform, elpPlatformCodes, elpStationIds, elpStations, stationNamed, type ElpStopRow } from './jihlava-stops.ts';
 
 /** A platform row `metres` east of a fixed point. */
 const row = (elpId: number | null, elpPost: number | null, name: string, metres = 0, direction = 'Masarykovo náměstí', lines = 'A'): ElpStopRow =>
@@ -50,4 +50,12 @@ test('a call boards at the platform heading where the trip goes next, else one i
     assert.equal(callPlatform(tylova, 'A', new Set(['30']), null).id, '10-2');
     assert.equal(callPlatform(tylova, '4', new Set(['99']), null).id, '10-2');
     assert.equal(callPlatform(tylova, 'A', new Set(), null).id, '10-4');
+});
+
+test('a platform\'s code is its ELP post, unless another platform of its station shares it', () => {
+    const stations = elpStations([
+        row(17, 1, 'Březinova'), row(17, 2, 'Březinova', 50), row(2, 1, 'Dopravní podnik', 3000),
+        row(1, 1, 'Dopravní podnik', 3060, 'konečná'), row(139, null, 'NC Aventin', 6000),
+    ]);
+    assert.deepEqual([...elpPlatformCodes(stations)], [['17-1', '1'], ['17-2', '2']]);
 });

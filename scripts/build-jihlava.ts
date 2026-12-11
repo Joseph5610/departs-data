@@ -12,7 +12,7 @@ import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, type GtfsStop } fr
 import { modeColor } from './lib/route-types.ts';
 import { SYMBOL } from './lib/jdf.ts';
 import { CIS_JR, forEachRunningTrip, isReversed, jdfTripId, loadCisTimetables, regularTimetable, tripStopTimes, type Timetable } from './lib/jdf-timetable.ts';
-import { callPlatform, elpStationIds, elpStations, stationNamed, type ElpStation, type ElpStopRow } from './lib/jihlava-stops.ts';
+import { callPlatform, elpPlatformCodes, elpStationIds, elpStations, stationNamed, type ElpStation, type ElpStopRow } from './lib/jihlava-stops.ts';
 
 /**
  * Jihlava (DPMJ) static build: timetables from the national CIS JŘ export (JDF), stops from the city's
@@ -151,9 +151,10 @@ async function main(): Promise<void> {
     // --- STOPS: the stations a trip serves, each platform carrying the lines that call at it ---
     const servedIds = new Set([...tripStops.values()].flatMap(stops => stops.map(stop => stop.stop_id)));
     const served = stations.filter(s => s.platforms.some(p => servedIds.has(p.id)));
+    const codes = elpPlatformCodes(served);
     const stopRows: GtfsStop[] = served.flatMap(s => [
         { stop_id: s.id, stop_name: s.name, lat: s.lat, lon: s.lon, location_type: 1, parent_station: null, platform_code: null, zone_id: null },
-        ...s.platforms.map((p): GtfsStop => ({ stop_id: p.id, stop_name: s.name, lat: p.lat, lon: p.lon, location_type: 0, parent_station: s.id, platform_code: null, zone_id: null })),
+        ...s.platforms.map((p): GtfsStop => ({ stop_id: p.id, stop_name: s.name, lat: p.lat, lon: p.lon, location_type: 0, parent_station: s.id, platform_code: codes.get(p.id) ?? null, zone_id: null })),
     ]);
     const platformRoutes = new Map(served.flatMap(s => s.platforms.map(p => [p.id, stopRoutes.get(p.id) ?? new Set<string>()] as const)));
     const features = gtfsStopFeatures(stopRows, platformRoutes, routes);

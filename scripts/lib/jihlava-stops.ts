@@ -53,6 +53,9 @@ const UNNUMBERED_PREFIX = 'n-';
 /** A terminus's arrival-only stop joins its same-named boarding stop this close. */
 const ARRIVAL_MERGE_RADIUS_M = 300;
 
+/** The post of an ELP platform id `<elp_id>-<elp_post>`. */
+const ELP_POST = /^\d+-(\d+)$/;
+
 export const elpPlatformId = (elpId: number, elpPost: number | null): string => `${elpId}-${elpPost ?? 0}`;
 
 /**
@@ -202,6 +205,19 @@ export function stationNamed(name: string, stations: readonly ElpStation[]): Elp
 }
 
 /** ELP stop id -> its station's id, for every ELP id whose platforms the stations hold (merged arrival stops included). */
+/** Each platform's ELP post as its code (`1`, `2`); none for post 0, nor where two platforms of one station share a post. */
+export function elpPlatformCodes(stations: readonly ElpStation[]): Map<string, string> {
+    const codes = new Map<string, string>();
+    for (const station of stations) {
+        const posts = station.platforms.map(p => ELP_POST.exec(p.id)?.[1]);
+        station.platforms.forEach((p, i) => {
+            const post = posts[i];
+            if (post && post !== '0' && posts.indexOf(post) === posts.lastIndexOf(post)) codes.set(p.id, post);
+        });
+    }
+    return codes;
+}
+
 export function elpStationIds(stations: readonly ElpStation[]): Record<string, string> {
     const out: Record<string, string> = {};
     for (const station of stations) {
