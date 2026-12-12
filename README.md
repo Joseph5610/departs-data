@@ -5,7 +5,7 @@ Static transit data for [departs.app](https://departs.app). GitHub Actions downl
 ## Branches
 
 - **`master`**: the build scripts (`scripts/`, run by Node without a build step; shared code in `scripts/lib/`) and the workflows (`.github/workflows/`).
-- **`data`**: the published output, one folder per dataset (`brno`, `prague`, `presov`, `duk`, `idzk`, `jihlava`, `indoor`, `platforms`). Never commit there by hand.
+- **`data`**: the published output, one folder per dataset (each city, `indoor`, `platforms`). Never commit there by hand.
 
 Each dataset is published one build at a time under `<dataset>/<build>/` (`<build>` is a hash of its content), and `<dataset>/current.json` names the current build. A build's files never change, so they can be cached for good; only `current.json` moves. The branch holds a single commit, which every workflow amends and force-pushes through `scripts/data-branch.sh`.
 
@@ -42,7 +42,7 @@ Each runs daily from `update-<city>.yml`.
 npm install
 npm run typecheck
 npm test
-npm run build:idzk    # or build:brno, build:presov, build:duk, build:jihlava, build:prague, build:prague-pos
+npm run build:idzk    # or build:<dataset>, as package.json lists them
 ```
 
 A build writes into the city's folder unless `OUT_DIR` points elsewhere. `GTFS_ZIP` pins the feed download and `BUILD_NOW` (epoch ms) the service days, to compare two versions of the scripts on the same input.
