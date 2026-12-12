@@ -15,6 +15,7 @@ import { buildStopTimeSlices } from './lib/stop-times.ts';
 import { outputDir, safetyCheck, writeChunks, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
 import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, readStops } from './lib/stops.ts';
 import { writeShapeBuckets } from './lib/shapes.ts';
+import { writeDrawnShapes } from './lib/drawn-shapes.ts';
 import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
 import { stableStationIds, withStationIds } from './lib/station-ids.ts';
 
@@ -23,7 +24,8 @@ import { stableStationIds, withStationIds } from './lib/station-ids.ts';
  *
  * Emits the file set the departs-app GtfsAdapter reads, plus two Brno-only extras: trip aliases,
  * which carry trip ids forward across GTFS exports because the KORDIS realtime feed lags behind,
- * and shape geometry fetched from the Lissy API since the feed ships none.
+ * and route shapes, which the feed ships none of: drawn by pfaedle on OSM, or fetched from the Lissy API
+ * when the workflow provides no OSM extract.
  */
 const CONFIG = {
     CITY: 'brno',
@@ -38,6 +40,12 @@ const CONFIG = {
 
     /** Radial separation for platforms sharing exact coordinates (~12 m). */
     COLOCATED_OFFSET_DEG: 0.00012,
+    /** Route type of a trip whose route is unknown, for pfaedle. */
+    DEFAULT_ROUTE_TYPE: '3',
+    /** Decimals kept on pfaedle's shape coordinates. */
+    SHAPE_COORD_DECIMALS: 5,
+    /** A pfaedle shape hop longer than this is its straight line where it found no road, cut out of the network. */
+    NETWORK_MAX_HOP_M: 600,
     /** Trip-id range fetched per Lissy request. */
     SHAPE_BATCH_SIZE: 5000,
     /** A stop counts as on a shape within this distance. */
@@ -280,74 +288,83 @@ async function main(): Promise<void> {
     const largestSlice = writeChunks(path.join(DATA_DIR, STOP_TIMES_DIR), stopTimeSlices);
     console.log(`Wrote ${stopTimeSlices.size} stop time slices, largest ${(largestSlice / 1024).toFixed(0)}KB`);
 
-    // --- SHAPES: the feed ships none, so geometry comes from the Lissy API ---
-    const shapeToken = process.env.LISSY_API_TOKEN;
-    if (!shapeToken) {
-        console.warn('LISSY_API_TOKEN not set, skipping shape generation.');
+    // --- SHAPES: the feed ships none; pfaedle draws them on OSM where the workflow provides it, else the Lissy API's ---
+    if (process.env.SHAPES_OSM) {
+        writeDrawnShapes(DATA_DIR, tripStops, routes, tripRoutes, {
+            defaultRouteType: CONFIG.DEFAULT_ROUTE_TYPE,
+            coordDecimals: CONFIG.SHAPE_COORD_DECIMALS,
+            networkModes: CONFIG.NETWORK_MODES,
+            networkMaxHopM: CONFIG.NETWORK_MAX_HOP_M,
+        });
     } else {
-        try {
-            const tripShapes: Record<string, string> = {};
-            const tripShapeFit = new Map<string, number>();
-            const allShapes = new Map<string, ShapeGeometry>();
-            let rejected = 0;
+        const shapeToken = process.env.LISSY_API_TOKEN;
+        if (!shapeToken) {
+            console.warn('LISSY_API_TOKEN not set, skipping shape generation.');
+        } else {
+            try {
+                const tripShapes: Record<string, string> = {};
+                const tripShapeFit = new Map<string, number>();
+                const allShapes = new Map<string, ShapeGeometry>();
+                let rejected = 0;
 
-            const shapeFit = (lines: [number, number][][], tripId: string): number => {
-                const calls = tripsData.get(tripId);
-                if (!calls || calls.length === 0) return 0;
-                let on = 0;
-                for (const call of calls) {
-                    const node = stopNodes.get(call.stopId);
-                    if (node && distanceToLinesM(node, lines) <= CONFIG.SHAPE_STOP_RADIUS_M) on++;
+                const shapeFit = (lines: [number, number][][], tripId: string): number => {
+                    const calls = tripsData.get(tripId);
+                    if (!calls || calls.length === 0) return 0;
+                    let on = 0;
+                    for (const call of calls) {
+                        const node = stopNodes.get(call.stopId);
+                        if (node && distanceToLinesM(node, lines) <= CONFIG.SHAPE_STOP_RADIUS_M) on++;
+                    }
+                    return on / calls.length;
+                };
+
+                // Lissy may number trips by any retained export, so the range spans the legacy ids too.
+                let maxTripId = 0;
+                for (const tripId of [...activeTrips.keys(), ...aliasTables.flatMap(t => Object.keys(t))]) {
+                    const numId = parseInt(tripId, 10);
+                    if (!isNaN(numId) && numId > maxTripId) maxTripId = numId;
                 }
-                return on / calls.length;
-            };
 
-            // Lissy may number trips by any retained export, so the range spans the legacy ids too.
-            let maxTripId = 0;
-            for (const tripId of [...activeTrips.keys(), ...aliasTables.flatMap(t => Object.keys(t))]) {
-                const numId = parseInt(tripId, 10);
-                if (!isNaN(numId) && numId > maxTripId) maxTripId = numId;
-            }
+                for (let i = 0; i <= maxTripId; i += CONFIG.SHAPE_BATCH_SIZE) {
+                    console.log(`Fetching shapes from offset ${i} to ${i + CONFIG.SHAPE_BATCH_SIZE}...`);
+                    const res = await fetchShapes(shapeToken, i, i + CONFIG.SHAPE_BATCH_SIZE);
+                    if (!Array.isArray(res)) continue;
 
-            for (let i = 0; i <= maxTripId; i += CONFIG.SHAPE_BATCH_SIZE) {
-                console.log(`Fetching shapes from offset ${i} to ${i + CONFIG.SHAPE_BATCH_SIZE}...`);
-                const res = await fetchShapes(shapeToken, i, i + CONFIG.SHAPE_BATCH_SIZE);
-                if (!Array.isArray(res)) continue;
-
-                for (const item of res) {
-                    const shapeIdStr = String(item.shape_id);
-                    allShapes.set(shapeIdStr, item.shape as ShapeGeometry);
-                    const lines = item.shape as [number, number][][];
-                    // Lissy's trip ids come from its own GTFS copy, which may or may not lag this export,
-                    // and ids are recycled - so every reading that fits the geometry takes it; same-route
-                    // trips fit equally, so picking one reading would starve the other.
-                    for (const rawTripId of item.gtfs_trips) {
-                        const raw = String(rawTripId);
-                        let matched = false;
-                        for (const candidate of new Set([raw, ...aliasTables.map(t => t[raw]).filter(a => a !== undefined)])) {
-                            if (!activeTrips.has(candidate)) continue;
-                            const fit = shapeFit(lines, candidate);
-                            if (fit < CONFIG.MIN_SHAPE_FIT) continue;
-                            matched = true;
-                            if (fit > (tripShapeFit.get(candidate) ?? 0)) {
-                                tripShapeFit.set(candidate, fit);
-                                tripShapes[candidate] = shapeIdStr;
+                    for (const item of res) {
+                        const shapeIdStr = String(item.shape_id);
+                        allShapes.set(shapeIdStr, item.shape as ShapeGeometry);
+                        const lines = item.shape as [number, number][][];
+                        // Lissy's trip ids come from its own GTFS copy, which may or may not lag this export,
+                        // and ids are recycled - so every reading that fits the geometry takes it; same-route
+                        // trips fit equally, so picking one reading would starve the other.
+                        for (const rawTripId of item.gtfs_trips) {
+                            const raw = String(rawTripId);
+                            let matched = false;
+                            for (const candidate of new Set([raw, ...aliasTables.map(t => t[raw]).filter(a => a !== undefined)])) {
+                                if (!activeTrips.has(candidate)) continue;
+                                const fit = shapeFit(lines, candidate);
+                                if (fit < CONFIG.MIN_SHAPE_FIT) continue;
+                                matched = true;
+                                if (fit > (tripShapeFit.get(candidate) ?? 0)) {
+                                    tripShapeFit.set(candidate, fit);
+                                    tripShapes[candidate] = shapeIdStr;
+                                }
                             }
+                            if (!matched) rejected++;
                         }
-                        if (!matched) rejected++;
                     }
                 }
-            }
 
-            // Buckets are derivable from the shape_id on both sides, so no index file is needed and
-            // adding a shape only rewrites its own bucket. 'stale' pruning keeps the rest untouched.
-            const largestBucket = writeShapeBuckets(DATA_DIR, tripShapes, allShapes, 'stale');
-            console.log(`Largest shape bucket: ${(largestBucket / 1024).toFixed(0)}KB`);
-            console.log(`Wrote shapes for ${Object.keys(tripShapes).length} trips (${rejected} Lissy trip ids matched no trip's stops)`);
-            const shapedTrips = Object.entries(tripShapes).map(([tripId, shapeId]) => ({ routeId: activeTrips.get(tripId)!.routeId, shapeId }));
-            writeNetwork(DATA_DIR, buildNetwork(shapedTrips, routes, allShapes, CONFIG.NETWORK_MODES));
-        } catch (e) {
-            console.error('Failed to fetch or process shapes, skipping shape generation.', e);
+                // Buckets are derivable from the shape_id on both sides, so no index file is needed and
+                // adding a shape only rewrites its own bucket. 'stale' pruning keeps the rest untouched.
+                const largestBucket = writeShapeBuckets(DATA_DIR, tripShapes, allShapes, 'stale');
+                console.log(`Largest shape bucket: ${(largestBucket / 1024).toFixed(0)}KB`);
+                console.log(`Wrote shapes for ${Object.keys(tripShapes).length} trips (${rejected} Lissy trip ids matched no trip's stops)`);
+                const shapedTrips = Object.entries(tripShapes).map(([tripId, shapeId]) => ({ routeId: activeTrips.get(tripId)!.routeId, shapeId }));
+                writeNetwork(DATA_DIR, buildNetwork(shapedTrips, routes, allShapes, CONFIG.NETWORK_MODES));
+            } catch (e) {
+                console.error('Failed to fetch or process shapes, skipping shape generation.', e);
+            }
         }
     }
 

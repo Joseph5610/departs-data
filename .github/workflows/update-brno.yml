@@ -47,6 +47,19 @@ jobs:
         run: |
           scripts/data-branch.sh seed brno out/brno
 
+      # Route shapes are map-matched on OSM (scripts/lib/pfaedle.ts); without the extract the build takes Lissy's.
+      - name: OSM extract for route shapes
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q osmium-tool
+          mkdir -p osm
+          # IDS JMK and the lines it runs into Slovakia (Holíč, Brestovec) and Austria (Laa an der Thaya).
+          if scripts/osm-extract.sh osm/brno.osm.pbf 15.3,48.5,17.9,49.85 czech-republic slovakia lower-austria; then
+            echo "SHAPES_OSM=$PWD/osm/brno.osm.pbf" >> "$GITHUB_ENV"
+          else
+            echo "::warning::OSM extract unavailable; route shapes come from Lissy"
+          fi
+
       - name: Download and Process GTFS
         run: node scripts/build-brno.ts
         env:

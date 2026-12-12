@@ -24,7 +24,7 @@ Cities with a timetable (Brno, Prešov, DÚK, IDZK, Jihlava) also write, through
 | City | Script | Source | Notes |
 | --- | --- | --- | --- |
 | Prague | `build-prague.ts` | PID GTFS and stop list | Stops, routes, shapes, metro network and held connections only; departures and vehicles come live from Golemio. Points of sale: `build-prague-pos.ts`, weekly. |
-| Brno | `build-brno.ts` | KORDIS GTFS | Stable station ids, trip ids of older exports mapped onto current trips, shapes from the Lissy API (`LISSY_API_TOKEN`). |
+| Brno | `build-brno.ts` | KORDIS GTFS | Stable station ids, trip ids of older exports mapped onto current trips, shapes drawn by pfaedle on OSM (Czechia, Slovakia, Lower Austria), from the Lissy API (`LISSY_API_TOKEN`) when the extract is unavailable. |
 | Prešov | `build-presov.ts` | DPMP GTFS (monthly) | Stations built from same-named platforms, request stops and line colours added. |
 | DÚK | `build-duk.ts` | CIS JŘ (JDF), Portabo stops, Spojenka trains | No GTFS: JDF calendars evaluated, stops placed on Portabo nodes and posts, shapes drawn by pfaedle on OSM. |
 | IDZK | `build-idzk.ts` | IDZK GTFS | City-line stations merged into the regional ones, platforms listed twice folded into one, trains drawn by pfaedle. |
@@ -64,8 +64,8 @@ A build writes into the city's folder unless `OUT_DIR` points elsewhere. `GTFS_Z
 
 These parts carry their own terms and are **not** covered by CC BY 4.0 or CC BY-SA 4.0:
 
-- **Route shapes drawn on OpenStreetMap** (`/duk`, `/jihlava`, `/idzk` trains, by [pfaedle](https://github.com/ad-freiburg/pfaedle)) and **indoor maps and platforms** (`/indoor`, `/platforms`): © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
-- **Brno route shapes** from the Lissy API (FIT VUT Brno; the [Lissy](https://github.com/Jorgen98/Lissy) tool is GPL-3.0): redistributed with the author's permission.
+- **Route shapes drawn on OpenStreetMap** (`/brno`, `/duk`, `/jihlava`, `/idzk` trains, by [pfaedle](https://github.com/ad-freiburg/pfaedle)) and **indoor maps and platforms** (`/indoor`, `/platforms`): © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- **Brno route shapes** when OSM is unavailable, from the Lissy API (FIT VUT Brno; the [Lissy](https://github.com/Jorgen98/Lissy) tool is GPL-3.0): redistributed with the author's permission.
 - **DÚK train timetables** (the `/duk` trips `<numbers>-rail-<variant>`) from [Spojenka](https://www.spojenka.cz/jrdata): free for non-commercial use only, as its publisher states.
 
 departs.app shows the same credits in its Settings, next to the realtime feeds it reads directly.

@@ -1,8 +1,9 @@
-import type { RouteInfo, ShapeGeometry, TripStop } from './contract.ts';
+import type { ShapeGeometry, TripStop } from './contract.ts';
 import { distanceM } from './geo.ts';
 import { drawTripShapes } from './pfaedle.ts';
 import { writeShapeBuckets } from './shapes.ts';
 import { buildNetwork, writeNetwork, type NetworkMode } from './network.ts';
+import { routeOf, type RouteLookup } from './stops-file.ts';
 
 export interface DrawnShapesOptions {
     /** Route type of a trip whose route is unknown, as a GTFS code. */
@@ -15,13 +16,13 @@ export interface DrawnShapesOptions {
 }
 
 /**
- * Route shapes and the network for a timetable that ships none (JDF), drawn by pfaedle on the OSM
+ * Route shapes and the network for a timetable that ships none (JDF, KORDIS), drawn by pfaedle on the OSM
  * extract the workflow passes as `SHAPES_OSM`; without it the published shapes and network stay.
  */
 export function writeDrawnShapes(
     dataDir: string,
     tripStops: ReadonlyMap<string, readonly TripStop[]>,
-    routes: Record<string, RouteInfo>,
+    routes: RouteLookup,
     tripRoutes: Record<string, string>,
     options: DrawnShapesOptions
 ): void {
@@ -30,7 +31,11 @@ export function writeDrawnShapes(
         console.log('SHAPES_OSM unset: route shapes and network left as published');
         return;
     }
-    const { shapes, tripShapes: shaped, patterns } = drawTripShapes(osmFile, tripStops, tripId => routes[tripRoutes[tripId]!]?.type ?? options.defaultRouteType, options.coordDecimals);
+    const shapeRoute = (tripId: string) => {
+        const route = routeOf(routes, tripRoutes[tripId]!);
+        return { type: route?.type ?? options.defaultRouteType, line: route?.name ?? '' };
+    };
+    const { shapes, tripShapes: shaped, patterns } = drawTripShapes(osmFile, tripStops, shapeRoute, options.coordDecimals);
     const largest = writeShapeBuckets(dataDir, shaped, shapes);
     console.log(`Wrote shapes for ${Object.keys(shaped).length} of ${tripStops.size} trips (${shapes.size} of ${patterns} stop runs), largest ${(largest / 1024).toFixed(0)}KB`);
     const shapedTrips = Object.entries(shaped).map(([tripId, shapeId]) => ({ routeId: tripRoutes[tripId]!, shapeId }));
