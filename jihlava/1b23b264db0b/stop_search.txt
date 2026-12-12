@@ -1,0 +1,336 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pistov,horni domky	56-2
+pistov,horni domky	56-1
+swoboda stamping	134-1
+vysoka,rozc.	58-2
+vysoka,rozc.	58-1
+pistov,naves	55-2
+pistov,naves	55-1
+telecska ul.	54-2
+telecska ul.	54-1
+nad pistovem	57-2
+nad pistovem	57-1
+hruskove dvory	51-2
+hruskove dvory	51-1
+zadni bedrichov	142-1
+na clunku	83-2
+na clunku	83-1
+m.beranov,nove staveni	86-2
+m.beranov,nove staveni	86-1
+helenin,zast.	85-2
+helenin,zast.	85-1
+nc aventin	139-0
+maly beranov,zast.	88-2
+maly beranov,zast.	88-1
+v.beranov,nove domky	89-2
+v.beranov,nove domky	89-1
+v.beranov,obec	92-1
+velky beranov	90-1
+v.beranov,zast.	91-1
+maly beranov	87-1
+kosovska,ksus	103-1
+kosovska,ksus	103-2
+u autobusoveho nadrazi	33-2
+u autobusoveho nadrazi	33-1
+kosovska,e.on	104-2
+kosovska,e.on	104-1
+ke skalce	24-2
+ke skalce	24-1
+hybralec	100-2
+okrajova	117-1
+okrajova	117-2
+romana havelky	39-2
+romana havelky	39-1
+hybralecka	40-2
+hybralecka	40-1
+bosch pavov	106-2
+bosch pavov	106-1
+stare hory	50-2
+stare hory	50-1
+seifertova	23-1
+seifertova	23-2
+fibichova	99-1
+fibichova	99-2
+zizkova	25-1
+zizkova	25-2
+u hrbitova	26-1
+u hrbitova	26-2
+p+r zizkova	138-1
+p+r zizkova	138-2
+v raji	123-1
+horni kosov,za pracharnou	44-1
+horni kosov,za pracharnou	44-2
+znojemska ul.	112-1
+znojemska ul.	112-2
+nad jihlavkou	113-1
+nad jihlavkou	113-2
+kosovska,colas	102-2
+kosovska,colas	102-1
+pod jan.kopeckem	10-1
+pod jan.kopeckem	10-2
+lesnov	68-1
+lesnov	68-2
+smrcenska	67-1
+smrcenska	67-2
+slavickova	66-1
+slavickova	66-2
+zborna,rozc.	70-1
+zborna,rozc.	70-2
+krematorium	69-2
+krematorium	69-1
+zborna	71-2
+rantirovska	45-2
+rantirovska	45-1
+strojirenska	141-1
+lipova	46-2
+lipova	46-1
+skola jarni	121-1
+zitavska	148-1
+jiriho z podebrad	11-2
+jiriho z podebrad	11-1
+na vyhlidce	12-2
+na vyhlidce	12-1
+heroltice,svabka	122-1
+heroltice,svabka	122-2
+hencov, letiste	137-1
+purmerendska	149-1
+obalovna	115-1
+zimni	127-2
+zimni	127-1
+ammeraal beltech	48-2
+ammeraal beltech	48-1
+swoboda cz	114-2
+swoboda cz	114-1
+enviropol	135-2
+enviropol	135-1
+s.k.neumanna	109-2
+s.k.neumanna	109-1
+kralovsky vrsek	64-1
+kralovsky vrsek	64-2
+na ruzku	65-2
+na ruzku	65-1
+skola jungmannova	146-1
+ul.5. kvetna	82-1
+ul.5. kvetna	82-2
+kronospan	81-2
+kronospan	81-1
+polenska ul.	41-2
+polenska ul.	41-1
+u rybnika	80-2
+u rybnika	80-1
+skola bedrichov	79-1
+skola bedrichov	79-2
+prekladiste pavov	77-2
+prekladiste pavov	77-1
+stary pavov	76-2
+stary pavov	76-1
+okruzni	14-1
+na heleninske	15-2
+na heleninske	15-1
+u brizek	16-2
+novy pavov	75-2
+novy pavov	75-1
+cerveny kriz,zast.	95-1
+cerveny kriz,zast.	95-2
+u cerveneho krize	124-1
+u cerveneho krize	124-3
+cerveny kriz	74-2
+cerveny kriz	74-1
+antoninuv dul	73-2
+jipocar	22-2
+demlova	18-2
+demlova	18-1
+brnensky kopec	19-2
+brnensky kopec	19-1
+zoologicka zahrada	32-1
+zoologicka zahrada	32-2
+citypark	20-1
+citypark	20-2
+vspj	30-1
+vspj	30-2
+dum zdravi	132-1
+dum zdravi	132-2
+nemocnice jihlava	140-1
+nemocnice jihlava	140-2
+zatopkova	126-2
+zatopkova	126-1
+fritzova	38-1
+fritzova	38-2
+u mestskych domu	34-1
+u mestskych domu	34-2
+skola rosickeho	101-1
+jiraskova ul.	35-2
+jiraskova ul.	35-1
+poliklinika	27-1
+poliklinika	27-2
+hencov	53-2
+na hlinisti	28-2
+na hlinisti	28-1
+moravske kovarny	52-1
+moravske kovarny	52-2
+kosov	105-2
+heroltice	110-2
+helenin	84-2
+helenin	84-1
+vysoka	59-2
+dum kultury	31-2
+dum kultury	31-1
+mestske nadrazi	36-5
+mestske nadrazi	36-4
+gorkeho	9-1
+gorkeho	9-2
+dvorakova	144-1
+popice	60-2
+chlumova	8-1
+chlumova	8-2
+namesti svobody	21-0
+kaufland	63-1
+kaufland	63-2
+masarykovo nam.horni	6-1
+masarykovo nam.horni	6-2
+masarykovo namesti	7-1
+masarykovo nam.dolni	5-3
+masarykovo nam.dolni	5-1
+masarykovo nam.dolni	5-2
+brtnicka ul.	4-2
+brtnicka ul.	4-1
+tylova	3-1
+tylova	3-2
+dopravni podnik	2-1
+dopravni podnik	1-1
+hlavni nadrazi	13-3
+hlavni nadrazi	13-1
+brezinova,konecna	61-1
+brezinova	17-2
+brezinova	17-1
+horni kosov	47-1
+horni kosov	47-4
+na dolech	128-2
+na dolech	128-1
+motorpal hala	42-1
+motorpal hala	42-2
+na strani	n-nastrani-1
+na strani	n-nastrani-2
+v zahradkach	n-vzahradkach-1
+v zahradkach	n-vzahradkach-2

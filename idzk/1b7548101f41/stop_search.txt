@@ -1,0 +1,6407 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+babice	1132285
+babice	1132286
+babice,hrbitov	1132287
+babice,hrbitov	1132288
+babice,posta	1132289
+babice,posta	1132290
+babice,zd	1132291
+babice,zd	1132292
+babice,cerony	1132293
+babice,cerony	1132294
+banov,drevodel	1132295
+banov,drevodel	1132296
+banov,namesti	1132297
+banov,namesti	1132298
+banov,obecni urad	1132299
+banov,obecni urad	1132300
+banov,u kaplicky	1132301
+banov,u kaplicky	1132302
+barice-vel.tesany,barice	1132303
+barice-vel.tesany,barice	1132304
+barice-vel.tesany,barice,skola	1132305
+barice-vel.tesany,barice,skola	1132306
+barice-vel.tesany,vel.tesany,rozc.	1132307
+barice-vel.tesany,vel.tesany,rozc.	1132308
+barice-vel.tesany,vel.tesany,tocna	1132309
+bedihost	1132310
+bedihost	1132311
+belov,tocna	1132312
+benov,prusy,rozc.	1132313
+benov,prusy,rozc.	1132314
+bezmerov	1132315
+bezmerov	1132316
+bezmerov,naves	1132317
+bila,aut.st.	1132318
+bila,hajenka	1132320
+bila,hajenka	1132321
+bila,chata trestik	1132322
+bila,chata trestik	1132323
+bila,mezivodi	1132324
+bila,mezivodi	1132325
+bila,slana	1132326
+bila,slana	1132327
+bila,stred	1132328
+bila,stred	1132329
+bila,zamecek	1132330
+bila,zamecek	1132331
+bila,bumbalka,st.hr.	1132332
+bila,bumbalka,st.hr.	1132333
+bila,hlavata,kaple	1132334
+bila,hlavata,kaple	1132335
+bilovice	1132336
+bilovice	1132337
+bilovice	1132338
+bilovice	1132339
+bilovice,prumyslovy areal	1132340
+bilovice,prumyslovy areal	1132341
+bilovice,tocna	1132342
+bilovice,chmelnice	1132343
+bilovice,chmelnice	1132344
+bilovice,vcelary	1132345
+bilovice,vcelary	1132346
+biskupice	1132347
+biskupice	1132348
+biskupice,obecni urad	1132349
+biskupice,obecni urad	1132350
+biskupice,rozc.0.2	1132353
+biskupice,rozc.0.2	1132354
+blazice,hrbitov	1132355
+blazice,rozc.	1132361
+bohuslavice n.vlari,rozc.1.0	1132363
+bohuslavice n.vlari,rozc.1.0	1132364
+bohuslavice n.vlari,tocna	1132365
+bohuslavice u zlina,kriz.	1132366
+bohuslavice u zlina,kriz.	1132367
+bohuslavice u zlina,sokolovna	1132368
+bohuslavice u zlina,sokolovna	1132369
+bohuslavice u zlina,skola	1132370
+bohuslavice u zlina,skola	1132371
+bohuslavice u zlina,vozovna	1132372
+bohuslavice u zlina,vozovna	1132373
+bohuslavice u zlina,brdo	1132374
+bohuslavice u zlina,brdo	1132375
+bochor,lazne	1132376
+bochor,lazne	1132377
+bochor,na zabrani	1132378
+bochor,na zabrani	1132379
+bochor,rozc.k lesu	1132380
+bochor,rozc.k lesu	1132381
+bojkovice,bezrucova ctvrt	1132382
+bojkovice,fucikova ctvrt	1132383
+bojkovice,fucikova ctvrt	1132384
+bojkovice,mestsky urad	1132385
+bojkovice,obchodni dum	1132386
+bojkovice,obchodni dum	1132387
+bojkovice,pod svetlovem	1132388
+bojkovice,pod svetlovem	1132389
+bojkovice,sece	1132390
+bojkovice,sece	1132391
+bojkovice,sokolovna	1132392
+bojkovice,sokolovna	1132393
+bojkovice,svetlov	1132394
+bojkovice,skola	1132396
+bojkovice,u lekarny	1132397
+bojkovice,u lekarny	1132398
+bojkovice,zeveta	1132399
+bojkovice,zeveta	1132400
+bojkovice,zeveta	1132401
+bojkovice,zeveta	1132402
+bojkovice,zel.st.	1132403
+bojkovice,bzova,dol.konec	1132404
+bojkovice,bzova,dol.konec	1132405
+bojkovice,bzova,kamenolom	1132406
+bojkovice,bzova,kamenolom	1132407
+bojkovice,bzova,stred	1132408
+bojkovice,bzova,stred	1132409
+bojkovice,krhov	1132410
+bojkovice,krhov	1132411
+bojkovice,preckovice	1132412
+bojkovice,preckovice	1132413
+borsice u blatnice	1132414
+borsice u blatnice	1132415
+borsice u blatnice,posta	1132416
+borsice,nova ctvrt	1132419
+borsice,nova ctvrt	1132420
+borsice,rozc.2.0	1132423
+borsice,rozc.2.0	1132424
+borsice,travniky	1132425
+borenovice	1132426
+borenovice	1132427
+borenovice,roudne	1132428
+borenovice,roudne	1132429
+borenovice,tocna	1132430
+brankovice,kriz.	1132431
+brankovice,kriz.	1132432
+branky,naves	1132433
+branky,naves	1132434
+branky,statek	1132435
+branky,statek	1132436
+bratrejov	1132437
+bratrejov	1132438
+bratrejov	1132439
+bratrejov,na chramecnem	1132440
+bratrejov,na chramecnem	1132441
+bratrejov,obecni urad	1132442
+bratrejov,tocna	1132443
+brno,trzni	1132445
+brno,uan zvonarka	1132446
+brno,uan zvonarka	1132447
+brno,uan zvonarka	1132448
+brno,uan zvonarka	1132449
+brumov-bylnice,materska skola	1132450
+brumov-bylnice,mez triodyn	1132451
+brumov-bylnice,mez triodyn	1132452
+brumov-bylnice,rozc.	1132453
+brumov-bylnice,rozc.	1132454
+brumov-bylnice,rozkvet	1132455
+brumov-bylnice,rozkvet	1132456
+brumov-bylnice,sidliste	1132457
+brumov-bylnice,sidliste	1132458
+brumov-bylnice,u lipy	1132459
+brumov-bylnice,u lipy	1132460
+brumov-bylnice,vlarska	1132461
+brumov-bylnice,vlarska	1132462
+brumov-bylnice,zakladni skola	1132463
+brumov-bylnice,zd	1132464
+brumov-bylnice,zd	1132465
+brumov-bylnice,zel.st.	1132466
+brumov-bylnice,zel.st.	1132467
+brumov-bylnice,sidonie,kopanice	1132468
+brumov-bylnice,sidonie,kopanice	1132469
+brumov-bylnice,sidonie,mlyn	1132470
+brumov-bylnice,sidonie,mlyn	1132471
+brumov-bylnice,sidonie,rekr.str.pohoda	1132472
+brumov-bylnice,sidonie,rekr.str.pohoda	1132473
+brumov-bylnice,sidonie,stred	1132474
+brumov-bylnice,sidonie,stred	1132475
+brumov-bylnice,sidonie,u krize	1132476
+brumov-bylnice,sidonie,u krize	1132477
+brumov-bylnice,sidonie,vlara zel.st.	1132478
+brumov-bylnice,sidonie,vlara zel.st.	1132479
+brumov-bylnice,svaty stepan	1132480
+brumov-bylnice,svaty stepan	1132481
+brumov-bylnice,svaty stepan,ms	1132482
+brumov-bylnice,svaty stepan,tocna	1132483
+brusne,dol.zast.	1132484
+brusne,dol.zast.	1132485
+brusne,hor.zast.	1132486
+brusne,hor.zast.	1132487
+brusne,rest.	1132488
+brusne,rest.	1132489
+brest,kovarna	1132490
+brest,kovarna	1132491
+brest,obu	1132492
+brest,obu	1132493
+brestek,dedina	1132495
+brestek,hor.konec	1132496
+brestek,hor.konec	1132497
+brestek,obecni urad	1132498
+brestek,chabane	1132500
+brestek,chabane,rozc.0.3	1132501
+breznice,has.zbroj.	1132502
+breznice,has.zbroj.	1132503
+breznice,kriz.	1132504
+breznice,kriz.	1132505
+breznice,paseky	1132506
+breznice,paseky	1132507
+breznice,rozc.	1132508
+breznice,rozc.	1132509
+breznice,stred	1132510
+breznice,stred	1132511
+breznice,tocna	1132512
+breznice,zast.	1132513
+breznice,zast.	1132514
+brezolupy,hajenka	1132515
+brezolupy,hajenka	1132516
+brezolupy,skola	1132517
+brezolupy,zamek	1132518
+brezolupy,zamek	1132519
+brezolupy,zapoli	1132520
+brezolupy,zapoli	1132521
+brezova,dum pec.sluzby	1132522
+hrobice,nove dvory	1132523
+hrobice,nove dvory	1132524
+brezova,rozc.3.0	1132527
+brezova,rozc.3.0	1132528
+brezova,skola	1132529
+brezova,skola	1132530
+brezova	1132531
+brezova,za hrbitovem	1132532
+brezova,dubrava	1132533
+brezova,dubrava	1132534
+brezova,olsovec	1132535
+brezuvky,garaze	1132536
+brezuvky,garaze	1132537
+brezuvky,losky	1132538
+brezuvky,losky	1132539
+brezuvky,na hutich	1132540
+brezuvky,na hutich	1132541
+brezuvky,rest.	1132542
+brezuvky,rest.	1132543
+bucovice,zdrav.str.	1132546
+bucovice,zdrav.str.	1132547
+buchlovice,hrad buchlov rozc.1.5	1132548
+buchlovice,hrad buchlov rozc.1.5	1132549
+buchlovice,lucky	1132550
+buchlovice,lucky	1132551
+buchlovice,namesti	1132552
+buchlovice,podvinohradi	1132553
+buchlovice,podvinohradi	1132554
+buchlovice,rozc.	1132555
+buchlovice,rozc.	1132556
+buchlovice,smradavka	1132557
+buchlovice,ujezda	1132558
+buchlovice,ujezda	1132559
+buchlovice,zahrady	1132560
+bystrice p.host.,aut.st.	1132561
+bystrice p.host.,aut.st.	1132562
+bystrice p.host.,aut.st.	1132563
+bystrice p.host.,aut.st.	1132564
+bystrice p.host.,aut.st.	1132565
+bystrice p.host.,aut.st.	1132566
+bystrice p.host.,aut.st.	1132567
+bystrice p.host.,aut.st.	1132568
+bystrice p.host.,aut.st.	1132569
+bystrice p.host.,aut.st.	1132570
+bystrice p.host.,cerny potok	1132571
+bystrice p.host.,cerny potok	1132572
+bystrice p.host.,lazne	1132573
+bystrice p.host.,lazne	1132574
+bystrice p.host.,lidrukov	1132575
+bystrice p.host.,lidrukov	1132576
+bystrice p.host.,lipnicka	1132577
+bystrice p.host.,lom u svajgrovky	1132579
+bystrice p.host.,lom u svajgrovky	1132580
+bystrice p.host.,mlekarna	1132581
+bystrice p.host.,mlekarna	1132582
+bystrice p.host.,na cisarske	1132583
+bystrice p.host.,na cisarske	1132584
+bystrice p.host.,nam.	1132585
+bystrice p.host.,parkoviste	1132587
+bystrice p.host.,parkoviste	1132588
+bystrice p.host.,ton	1132589
+bystrice p.host.,ton	1132590
+bystrice p.host.,u kaple	1132591
+bystrice p.host.,u mostu	1132592
+bystrice p.host.,zs bratrstvi	1132594
+bystrice p.host.,zel.st.	1132595
+bystrice p.host.,zel.st.	1132596
+bystrice p.host.,bilavsko	1132597
+bystrice p.host.,hlinsko p.host.	1132599
+bystrice p.host.,hlinsko p.host.	1132600
+bystrice p.host.,hlinsko p.host.	1132601
+bystrice p.host.,hostyn	1132602
+bystrice p.host.,rychlov,amerika	1132603
+bystrice p.host.,rychlov,amerika	1132604
+bystrice p.host.,rychlov,rest.	1132605
+bystrice p.host.,rychlov,rest.	1132606
+bystrice p.host.,rychlov,tocna	1132607
+bystrice p.host.,sovadina,naves	1132608
+bystrice p.lop.,dol.zast.	1132610
+bystrice p.lop.,dol.zast.	1132611
+bystrice p.lop.,hor.zast.	1132612
+bystrice p.lop.,hor.zast.	1132613
+bystrice p.lop.,chata trojak	1132614
+bystrice p.lop.,chata trojak	1132615
+bystrice p.lop.,skola	1132616
+bystrice p.lop.,skola	1132617
+bystrice p.lop.,zvonice	1132618
+bystrice p.lop.,zvonice	1132619
+bystrice p.lop.,kopanky	1132620
+bystrice p.lop.,kopanky	1132621
+bystricka,dolinky	1132622
+bystricka,dolinky	1132623
+bystricka,farma zd	1132624
+bystricka,farma zd	1132625
+bystricka,obu	1132626
+bystricka,obu	1132627
+bystricka,posta	1132628
+bystricka,posta	1132629
+bystricka,prehrada	1132630
+bystricka,prehrada	1132631
+bystricka,skola	1132632
+bystricka,skola	1132633
+bystricka,u novaku	1132634
+bystricka,u novaku	1132635
+bystricka,zel.st.	1132636
+bystricka,zel.st.	1132637
+bystricka,zel.st.	1132638
+bystricka,zel.st.	1132639
+byskovice,desta	1132640
+byskovice,desta	1132641
+byskovice,obecni dum	1132644
+byskovice,obecni dum	1132645
+byskovice,rozc.rakov	1132646
+cetechovice	1132648
+cetechovice	1132649
+cetechovice,horni zast.	1132650
+cetechovice,horni zast.	1132651
+castkov,rozc.3.0	1132652
+castkov,rozc.3.0	1132653
+castkov,rozc.3.0	1132654
+castkov,rozc.3.0	1132655
+castkov,stred	1132656
+castkov,stred	1132657
+cehovice	1132658
+cehovice	1132659
+cechy,naves	1132660
+cechy,naves	1132661
+celcice	1132662
+celcice	1132663
+desna	1132664
+desna,rozc.0.5	1132665
+desna,rozc.0.5	1132666
+detkovice	1132668
+detkovice	1132669
+dobrcice,rest.	1132670
+dobrcice,rozc.	1132671
+dobrcice,rozc.	1132672
+dobrkovice,horni konec	1132673
+dobrkovice,naves	1132674
+dobrkovice,rozc.1.0	1132675
+dobrkovice,rozc.1.0	1132676
+dohnany,centrum	1132677
+dohnany,centrum	1132678
+dolni becva,obu	1132679
+dolni becva,obu	1132680
+dolni becva,pila	1132681
+dolni becva,pila	1132682
+dolni becva,skola	1132683
+dolni becva,skola	1132684
+dolni becva,u tabuli	1132685
+dolni becva,u tabuli	1132686
+dolni becva,u vodojemu	1132687
+dolni becva,u vodojemu	1132688
+dolni becva,zotavovna	1132689
+dolni becva,zotavovna	1132690
+dolni becva,dolni rozpite,tocna	1132691
+dolni becva,na ctvrtich	1132692
+dolni becva,na ctvrtich	1132693
+dolni lhota	1132694
+dolni lhota	1132695
+dolni lhota,zast.	1132696
+dolni lhota,zast.	1132697
+dolni nemci,dol.konec	1132698
+dolni nemci,namesti	1132699
+dolni nemci,namesti	1132700
+dolni nemci,rozc.1.0	1132701
+dolni nemci,rozc.1.0	1132702
+dolni nemci,skola	1132703
+dolni nemci,zdravotni stredisko	1132704
+dolni nemci,zdravotni stredisko	1132705
+domazelice,skola	1132706
+domazelice,skola	1132707
+doubravy	1132708
+doubravy	1132709
+drnovice	1132712
+drnovice	1132713
+drnovice,prumyslovy areal	1132714
+drnovice,prumyslovy areal	1132715
+drnovice,skola	1132716
+drslavice	1132717
+drslavice	1132718
+drzkova	1132719
+drzkova	1132720
+drzkova,pod jaronovou	1132721
+drzkova,pod jaronovou	1132722
+drzkova,tocna	1132723
+drevohostice,nam.	1132724
+drevohostice,nam.	1132726
+drinov	1132728
+drinov,dvur srnov tocna	1132729
+srbce,rozc.	1132730
+srbce,rozc.	1132731
+srbce,rozc.	1132732
+drinov,rozc.vlci doly	1132733
+drinov,rozc.vlci doly	1132734
+francova lhota,skola	1132735
+francova lhota,skola	1132736
+francova lhota,u lavky	1132737
+francova lhota,u lavky	1132738
+francova lhota,u pavliku	1132739
+francova lhota,u pavliku	1132740
+francova lhota,u raisu	1132741
+francova lhota,u raisu	1132742
+francova lhota,pulcin	1132743
+frenstat p.radh.,u skol	1132745
+frydek-mistek,mistek,anenska	1132750
+frydek-mistek,mistek,anenska	1132751
+frystak,holesovska	1132752
+frystak,holesovska	1132753
+frystak,lukovecek rozc.1.0	1132754
+frystak,na spici	1132755
+frystak,na spici	1132756
+frystak,nam.	1132757
+frystak,nam.	1132758
+frystak,zabarna	1132759
+frystak,zabarna	1132760
+frystak,dolni ves	1132761
+frystak,dolni ves	1132762
+frystak,dolni ves,stred	1132763
+frystak,dolni ves,stred	1132764
+frystak,dolni ves,tocna	1132765
+frystak,horni ves	1132766
+frystak,vitova,rozc.1.0	1132767
+frystak,vitova,rozc.1.0	1132768
+frystak,vitova,tocna	1132769
+frystak,vitova,u krize	1132770
+frystak,vitova,u krize	1132771
+halenkov,farma	1132772
+halenkov,farma	1132773
+halenkov,rozc.dinotice	1132774
+halenkov,rozc.dinotice	1132775
+halenkov,u fabriky	1132778
+halenkov,u fabriky	1132779
+halenkov,u mostu	1132780
+halenkov,u mostu	1132781
+halenkov,brezita,konecna	1132782
+halenkov,cerne,konecna	1132783
+halenkov,dinotice,u decku	1132784
+halenkov,dinotice,u decku	1132785
+halenkov,dinotice,u krselskych	1132786
+halenkov,dinotice,u krselskych	1132787
+halenkov,dinotice,u merku	1132788
+halenkov,dinotice,u merku	1132789
+halenkov,dinotice,u svrcinu	1132790
+halenkov,dinotice,zamecek	1132791
+halenkov,dinotice,zamecek	1132792
+halenkov,lusova,revir	1132793
+halenkov,lusova,u halamicku	1132794
+halenkov,lusova,u halamicku	1132795
+halenkov,lusova,u kopeckych	1132796
+halenkov,lusova,u kopeckych	1132797
+halenkov,lusova,u kuceru	1132798
+halenkov,lusova,u kuceru	1132799
+halenkovice,dolina	1132800
+halenkovice,dolina	1132801
+halenkovice,na kopci	1132802
+halenkovice,planavy	1132803
+halenkovice,planavy	1132804
+halenkovice,pod kopcem	1132805
+halenkovice,pod kopcem	1132806
+halenkovice,u mlyna	1132807
+halenkovice,u mlyna	1132808
+halenkovice,u svatych	1132809
+halenkovice,u svatych	1132810
+haluzice	1132811
+haluzice,rozc.1.0	1132812
+haluzice,rozc.1.0	1132813
+havirov,mesto,magistrat	1132816
+havirov,mesto,magistrat	1132817
+havirov,mesto,zel.st.	1132818
+havirov,mesto,zel.st.	1132819
+havirov,podlesi,aut.nadr.	1132820
+havirov,podlesi,aut.nadr.	1132821
+hluk,autopal	1132822
+hluk,hostinec	1132823
+hluk,hostinec	1132824
+hluk,szt	1132825
+hluk,szt	1132826
+hluk,skola	1132827
+hluk,skola	1132828
+hluk,zav.sport	1132829
+hluk,zav.sport	1132830
+hodslavice,dolni konec	1132831
+hodslavice,dolni konec	1132832
+hodslavice,nakup.str.	1132833
+hodslavice,nakup.str.	1132834
+hodslavice,u viaduktu	1132835
+hodslavice,u viaduktu	1132836
+holesov,csao	1132837
+holesov,dukelska iii zs	1132838
+holesov,loana	1132839
+holesov,loana	1132840
+holesov,masarykova	1132841
+holesov,masarykova	1132842
+holesov,nam.	1132843
+holesov,nam.	1132844
+holesov,osvobozeni	1132845
+holesov,osvobozeni	1132846
+holesov,pz centrum	1132847
+holesov,pz centrum	1132848
+holesov,pz letiste	1132850
+holesov,st.statek	1132853
+holesov,st.statek	1132854
+holesov,ujezd	1132855
+holesov,ujezd	1132856
+holesov,vetrak	1132857
+holesov,vetrak	1132858
+holesov,zamek	1132859
+holesov,zamek	1132860
+holesov,zel.st.	1132861
+holesov,zel.st.	1132862
+holesov,zel.st.	1132863
+holesov,zel.st.	1132864
+holesov,zel.st.	1132865
+holesov,zel.st.	1132866
+holesov,zel.st.	1132867
+holesov,zel.st.	1132868
+holesov,dobrotice	1132869
+holesov,dobrotice	1132870
+holesov,dobrotice,cihelna	1132871
+holesov,dobrotice,cihelna	1132872
+holesov,kolicin	1132873
+holesov,kolicin	1132874
+holesov,kolicin,rozc.	1132875
+holesov,kolicin,rozc.	1132876
+holesov,tucapy	1132879
+holesov,tucapy	1132880
+holesov,zopy,nam.	1132883
+holesov,zopy,nam.	1132884
+holesov,zopy,tocna	1132885
+honetice	1132886
+honetice	1132887
+horni becva,fojtstvi	1132888
+horni becva,fojtstvi	1132889
+horni becva,hotel valaska	1132890
+horni becva,hotel valaska	1132891
+horni becva,obu	1132892
+horni becva,obu	1132893
+horni becva,paseky	1132894
+horni becva,paseky	1132895
+horni becva,prehrada	1132896
+horni becva,prehrada	1132897
+horni becva,rest.na becvici	1132898
+horni becva,rest.na becvici	1132899
+horni becva,stara posta	1132900
+horni becva,stara posta	1132901
+horni becva,u vanicku	1132902
+horni becva,hlavata,rozc.	1132903
+horni becva,hlavata,rozc.	1132904
+horni lapac	1132905
+horni lapac	1132906
+horni lhota	1132907
+horni lhota	1132908
+horni lhota,hajenka	1132909
+horni lhota,hajenka	1132910
+horni lhota,motorest	1132911
+horni lhota,motorest	1132912
+horni lidec,rozc.	1132913
+horni lidec,rozc.	1132914
+horni lidec,rozc.	1132915
+horni lidec,rybnik	1132916
+horni lidec,rybnik	1132917
+horni lidec,skola	1132918
+horni lidec,skola	1132919
+horni lidec,u zel.st.	1132920
+horni lidec,u zel.st.	1132921
+horni lidec,zel.st.	1132922
+horni mostenice,jednota	1132923
+horni mostenice,jednota	1132924
+horni mostenice,stadion	1132925
+horni mostenice,stadion	1132926
+horni nemci	1132927
+horni nemci	1132928
+horni nemci,dubnicek	1132929
+horni nemci,dubnicek	1132930
+horni nemci,rozc.javorina 11.0	1132931
+horni nemci,rozc.javorina 11.0	1132932
+horni nemci,tocna	1132933
+horni nemci,vaha	1132934
+horni nemci,vaha	1132935
+horni ujezd,skola	1132936
+horni ujezd,skola	1132937
+horni ujezd,tocna	1132938
+horni ujezd,tocna	1132939
+horni ujezd,drholec	1132940
+horni ujezd,drholec	1132941
+hostasovice,domoraz	1132942
+hostasovice,domoraz	1132943
+hostasovice,hajovna	1132944
+hostejov	1132945
+hostetin	1132946
+hostetin	1132947
+hostetin,obecni urad	1132948
+hostisova	1132949
+hostisova,rozc.2.0	1132950
+hostisova,rozc.2.0	1132951
+hostalkova,dol.zast.	1132952
+hostalkova,dol.zast.	1132953
+hostalkova,kovex	1132956
+hostalkova,pod horou	1132957
+hostalkova,pod horou	1132958
+hostalkova,pod kadlubkem	1132959
+hostalkova,pod kadlubkem	1132960
+hostalkova,rozc.trojak	1132961
+hostalkova,rozc.trojak	1132962
+hostalkova,rozc.trojak	1132963
+hostalkova,salajka	1132964
+hostalkova,salajka	1132965
+hostalkova,telocvicna	1132966
+hostice	1132967
+hostice	1132968
+hostice-heroltice,heroltice,rozc.	1132969
+hostice-heroltice,heroltice,rozc.	1132970
+hovezi,obec	1132971
+hovezi,obec	1132972
+hovezi,obu	1132973
+hovezi,obu	1132974
+hovezi,horansko,kozinec	1132975
+hovezi,horansko,kozinec	1132976
+hovezi,horansko,rozc.	1132977
+hovezi,horansko,rozc.	1132978
+hovezi,horansko,stred	1132979
+hovezi,horansko,stred	1132980
+hovezi,horansko,tocna	1132981
+hovezi,horansko,u juriku	1132982
+hovezi,horansko,u juriku	1132983
+hovezi,hovizky,jednota	1132984
+hovezi,hovizky,jednota	1132985
+hovezi,hovizky,konecna	1132986
+hovezi,hovizky,pod zakopu	1132987
+hovezi,hovizky,pod zakopu	1132988
+hradcovice,obecni urad	1132989
+hradcovice,obecni urad	1132990
+hradcovice,zel.st.	1132991
+hradcovice,zel.st.	1132992
+hradcovice,lhotka,rozc.1.0	1132993
+hradcovice,lhotka,rozc.1.0	1132994
+hranice,aut.st.	1132995
+hranice,aut.st.	1132996
+hranice,pod farou	1132997
+hranice,pod farou	1132998
+hranice,sromotovo nam.	1133001
+hranice,sromotovo nam.	1133002
+hrobice,rest.	1133003
+hrobice,rest.	1133004
+hrivinuv ujezd	1133005
+hrivinuv ujezd	1133006
+hukvaldy,rychaltice,pod mostem	1133007
+hukvaldy,rychaltice,pod mostem	1133009
+hulin,cukrovar	1133010
+hulin,cukrovar	1133011
+hulin,nam.	1133012
+hulin,nam.	1133013
+hulin,spinacka	1133014
+hulin,spinacka	1133015
+hulin,tos	1133016
+hulin,u mostu	1133017
+hulin,u mostu	1133018
+hulin,u podjezdu	1133019
+hulin,u podjezdu	1133020
+hulin,u sterkoviste	1133021
+hulin,u sterkoviste	1133022
+hulin,zel.st.	1133023
+hulin,chrastany	1133024
+hulin,zahlinice,rest.	1133025
+hulin,zahlinice,rest.	1133026
+huslenky,obu	1133027
+huslenky,obu	1133028
+huslenky,pod cernym	1133029
+huslenky,pod cernym	1133030
+huslenky,rozc.uherska	1133031
+huslenky,rozc.uherska	1133032
+huslenky,u hrbitova	1133035
+huslenky,u hrbitova	1133036
+huslenky,u suranu	1133037
+huslenky,u suranu	1133038
+huslenky,zel.st.	1133039
+huslenky,bariny,ms	1133040
+huslenky,bariny,skola	1133041
+huslenky,bariny,skola	1133042
+huslenky,cerne,u kuceru	1133043
+huslenky,cerne,u kuceru	1133044
+huslenky,cerne,u surovcaku	1133045
+huslenky,cerne,u surovcaku	1133046
+huslenky,cerne,u zel.prejezdu	1133047
+huslenky,cerne,u zel.prejezdu	1133048
+huslenky,kychova,hlubocek	1133049
+huslenky,kychova,hlubocek	1133050
+huslenky,kychova,kovarna	1133051
+huslenky,kychova,kovarna	1133052
+huslenky,kychova,ozdravovna	1133053
+huslenky,kychova,rozc.	1133054
+huslenky,kychova,rozc.	1133055
+huslenky,kychova,u c.180	1133056
+huslenky,kychova,u c.180	1133057
+huslenky,kychova,zamecek	1133058
+huslenky,kychova,zamecek	1133059
+huslenky,uherska,hajenka	1133060
+huslenky,uherska,hajenka	1133061
+huslenky,uherska,konecna	1133062
+huslenky,uherska,u blinku	1133063
+huslenky,uherska,u blinku	1133064
+huslenky,uherska,u machalu	1133065
+huslenky,uherska,u machalu	1133066
+hustenovice	1133069
+hustenovice	1133070
+hustenovice,rozc.k zel.st.0.3	1133071
+hustenovice,rozc.k zel.st.0.3	1133072
+hutisko-solanec,aut.st.	1133073
+hutisko-solanec,aut.st.	1133074
+hutisko-solanec,kamenny most	1133075
+hutisko-solanec,kamenny most	1133076
+hutisko-solanec,na polane	1133077
+hutisko-solanec,na polane	1133078
+hutisko-solanec,pekarna	1133079
+hutisko-solanec,pekarna	1133080
+hutisko-solanec,pila	1133081
+hutisko-solanec,pila	1133082
+hutisko-solanec,pila	1133083
+hutisko-solanec,pila	1133084
+hutisko-solanec,pod solanem rest.	1133085
+hutisko-solanec,pod solanem rest.	1133086
+hutisko-solanec,samankuv most	1133087
+hutisko-solanec,samankuv most	1133088
+hutisko-solanec,za kopcem	1133089
+hutisko-solanec,cartak,sedlo	1133090
+hutisko-solanec,cartak,sedlo	1133091
+hvozdna,dolni zast.	1133092
+hvozdna,dolni zast.	1133093
+hvozdna,poz.zbroj.	1133094
+hvozdna,poz.zbroj.	1133095
+hvozdna,u rybnika	1133096
+hvozdna,osmek	1133097
+hvozdna,osmek	1133098
+hvozdna,osmek	1133099
+chomyz	1133100
+chomyz	1133101
+choryne,agrochemicky podnik	1133102
+choryne,agrochemicky podnik	1133103
+choryne,jednota	1133104
+choryne,jednota	1133105
+choryne,rozc.lhota	1133106
+choryne,rozc.lhota	1133107
+choryne,rozc.lhota	1133108
+choryne,rozc.lhota	1133109
+chropyne,hajovna	1133110
+chropyne,hajovna	1133111
+chropyne,kovarna	1133112
+chropyne,nam.	1133115
+chropyne,nam.	1133116
+chropyne,nam. u ulice miru	1133117
+chropyne,rozc.k zel.st.	1133118
+chropyne,rozc.k zel.st.	1133119
+chropyne,zavod	1133120
+chropyne,zavod	1133121
+chropyne,zs fucikova	1133122
+chropyne,hrad	1133123
+chropyne,hrad	1133124
+chropyne,plesovec,naves	1133127
+chropyne,plesovec,naves	1133128
+chvalcov,hotel rika	1133129
+chvalcov,hotel rika	1133130
+chvalcov,posta	1133131
+chvalcov,posta	1133132
+chvalcov,revir	1133133
+chvalcov,revir	1133134
+chvalcov,u pomniku	1133135
+chvalcov,u pomniku	1133136
+chvalcov,valasky	1133137
+chvalcov,valasky	1133138
+chvalcov,vcelin	1133139
+chvalcov,vcelin	1133140
+chvalcov,lhotka	1133141
+chvalcov,lhotka	1133142
+chvalnov-lisky,chvalnov,na prihone	1133143
+chvalnov-lisky,chvalnov,na prihone	1133144
+chvalnov-lisky,chvalnov,rozc.	1133145
+chvalnov-lisky,chvalnov,rozc.	1133146
+chvalnov-lisky,chvalnov,skola	1133147
+chvalnov-lisky,lisky	1133148
+chvalnov-lisky,lisky,rozc.	1133149
+chvalnov-lisky,lisky,rozc.	1133150
+ivanovice na hane,aut.st.	1133151
+ivanovice na hane,aut.st.	1133152
+ivanovice na hane,fischer	1133153
+jablunka,hor.zast.	1133154
+jablunka,hor.zast.	1133155
+jablunka,kolonie	1133156
+jablunka,kolonie	1133157
+jablunka,rest.na papirne	1133158
+jablunka,rest.na papirne	1133159
+jablunka,rozc.ratibor	1133160
+jablunka,rozc.ratibor	1133161
+jablunka,rozc.ratibor	1133162
+jablunka,rozc.ratibor	1133163
+jablunka,u matustiku	1133164
+jablunka,u matustiku	1133165
+jablunka,zav.	1133166
+jalubi	1133167
+jalubi,dol.konec	1133168
+jalubi,dol.konec	1133169
+jankovice	1133172
+jankovice	1133173
+jankovice,dol.konec	1133174
+jankovice,dol.konec	1133175
+jankovice,hor.konec	1133176
+jankovice,hor.konec	1133177
+jankovice,rozc.4.0	1133178
+jankovice,rozc.4.0	1133179
+jankovice,stred	1133180
+jankovice,stred	1133181
+janova,rozc.	1133182
+janova,rozc.	1133183
+janova,reciska	1133184
+janova,u mostu	1133186
+janova,u mostu	1133187
+jarcova,obu	1133188
+jarcova,rozc.	1133189
+jarcova,rozc.	1133190
+jarohnevice	1133191
+jarohnevice	1133192
+jarohnevice,zd	1133193
+jarohnevice,zd	1133194
+jasenna,dolni zast.	1133195
+jasenna,dolni zast.	1133196
+jasenna,horni zast.	1133197
+jasenna,syrakov	1133198
+jasenna,syrakov	1133199
+jestrabi	1133200
+jestrabi	1133201
+kanovice	1133202
+kanovice	1133203
+kanovice,sece	1133204
+kanovice,sece	1133205
+karlovice	1133206
+karlovice	1133207
+karlovice,tocna	1133208
+karolin,ms	1133209
+karolin,ms	1133210
+karolin,rozc.1.0	1133211
+karolin,rozc.1.0	1133212
+karolin,tocna	1133213
+karolinka,horebecvi	1133214
+karolinka,horebecvi	1133215
+karolinka,pozarni dum	1133216
+karolinka,pozarni dum	1133217
+karolinka,rozc.badurka	1133218
+karolinka,rozc.badurka	1133219
+karolinka,rozc.kobylska	1133220
+karolinka,rozc.kobylska	1133221
+karolinka,bzove,rozc.	1133223
+karolinka,bzove,rozc.	1133224
+karolinka,mala stanovnice,rozc.	1133225
+karolinka,mala stanovnice,rozc.	1133226
+karolinka,stanovnice,rozc.skalici	1133227
+karolinka,stanovnice,rozc.skalici	1133228
+karolinka,stanovnice,spalena	1133229
+karolinka,stanovnice,stred	1133230
+karolinka,stanovnice,stred	1133231
+kasava,dolni zast.	1133232
+kasava,dolni zast.	1133233
+kasava,horni zast.	1133234
+kasava,horni zast.	1133235
+kasava,pila	1133237
+kasava,teplice	1133238
+kasava,teplice	1133239
+katerinice,dol.zast.	1133240
+katerinice,dol.zast.	1133241
+katerinice,lom	1133242
+katerinice,lom	1133243
+katerinice,na hranici	1133244
+katerinice,na hranici	1133245
+katerinice,pod vrtanym	1133246
+katerinice,skola	1133247
+katerinice,skola	1133248
+katerinice,u mostu	1133249
+katerinice,u mostu	1133250
+katerinice,u polachu	1133251
+katerinice,u polachu	1133252
+kelc,aut.st.	1133253
+kelc,na doline	1133255
+kelc,na doline	1133256
+kelc,palenice	1133257
+kelc,palenice	1133258
+kelc,rozc.	1133259
+kelc,rozc.	1133260
+kelc,rozc.	1133261
+kelc,rozc.	1133262
+kelc,zd	1133263
+kelc,zd	1133264
+kelc,babice,naves	1133265
+kelc,babice,naves	1133266
+kelc,komarovice,mlyn	1133267
+kelc,komarovice,mlyn	1133268
+kelc,komarovice,rozc.	1133269
+kelc,komarovice,rozc.	1133270
+kelc,lhota,naves	1133271
+kelc,lhota,naves	1133272
+kelc,nemetice,cekarna	1133273
+kelc,nemetice,cekarna	1133274
+kelniky	1133275
+kelniky,rozc.1.0	1133276
+kelniky,rozc.1.0	1133277
+kelniky,rozc.1.0	1133279
+kladeruby,obu	1133280
+kladeruby,obu	1133281
+kladeruby,horansko	1133282
+kladeruby,horansko	1133283
+klenovice na hane	1133284
+klenovice na hane	1133285
+knezpole	1133286
+knezpole	1133287
+knezpole,vodarna	1133288
+knezpole,vodarna	1133289
+kojetin,nam.	1133290
+kojetin,nam.	1133291
+kojetin,padlych hrdinu	1133292
+kojetin,popuvky,firma hanak	1133294
+kojetin,popuvky,firma hanak	1133295
+komarno	1133296
+komarno	1133297
+komarov	1133298
+komarov,garaze	1133299
+komarov,garaze	1133300
+komarov,rozc.4.0	1133301
+komarov,rozc.4.0	1133302
+komarov,rozc.4.0	1133303
+komna	1133304
+komna	1133305
+komna,tocna	1133306
+komna,bucnik	1133308
+komna,bucnik	1133309
+komna,novy dvur	1133310
+komna,novy dvur	1133311
+korycany,garaze	1133313
+korycany,garaze	1133314
+korycany,nam.	1133315
+korycany,nam.	1133316
+korycany,prehrada	1133317
+korycany,prehrada	1133318
+korycany,rozc.mouchnice	1133319
+korycany,rozc.mouchnice	1133320
+korycany,u hriste	1133321
+korycany,u hriste	1133322
+korycany,u vodarny	1133323
+korycany,u vodarny	1133324
+korycany,zavod	1133325
+korycany,zavod	1133326
+korycany,blisice	1133327
+korycany,blisice,kopec	1133328
+korycany,blisice,kopec	1133329
+korycany,jestrabice	1133330
+korycany,jestrabice	1133331
+korycany,jestrabice,rozc.haluzice	1133332
+korycany,jestrabice,rozc.haluzice	1133333
+korycany,jestrabice,samota	1133334
+korycany,jestrabice,samota	1133335
+korycany,liskovec	1133336
+korycany,liskovec	1133337
+korycany,liskovec,zd	1133338
+korycany,liskovec,zd	1133339
+korytna,dol.konec	1133340
+korytna,dol.konec	1133341
+korytna,hor.konec	1133342
+korytna,hor.konec	1133343
+korytna,stred	1133344
+korytna,stred	1133345
+kostelany n.mor.	1133346
+kostelany n.mor.,rozc.0.5	1133347
+kostelany n.mor.,rozc.0.5	1133348
+kostelany	1133349
+kostelany,cence	1133350
+kostelany,cence	1133351
+kostelany,lhotka	1133352
+kostelany,lhotka	1133353
+kostelany,ujezdsko,rozc.	1133354
+kostelany,ujezdsko,rozc.	1133355
+kostelany,ujezdsko,tocna	1133356
+kostelec u holesova,kriz.	1133357
+kostelec u holesova,kriz.	1133358
+kostelec u holesova,nam.	1133359
+kostelec u holesova,nam.	1133360
+kostelec u holesova,karlovice,rest.	1133361
+kosiky	1133362
+kovalovice-osicany,osicany	1133363
+kovalovice-osicany,osicany	1133364
+kozusice	1133365
+kozusice	1133366
+krhova,lipta	1133367
+krhova,lipta	1133368
+krhova,rest.	1133369
+krhova,rest.	1133370
+krhova,tocna	1133371
+krhova,u prejezdu	1133372
+krhova,u prejezdu	1133373
+kromeriz,aut.nadr.	1133374
+kromeriz,aut.nadr.	1133376
+kromeriz,aut.nadr.	1133377
+kromeriz,aut.nadr.	1133379
+kromeriz,aut.nadr.	1133380
+kromeriz,aut.nadr.	1133381
+kromeriz,aut.nadr.	1133382
+kromeriz,aut.nadr.	1133383
+kromeriz,aut.nadr.	1133385
+kromeriz,aut.nadr.	1133386
+kromeriz,aut.nadr.	1133387
+kromeriz,aut.nadr.	1133388
+kromeriz,aut.nadr.	1133389
+kromeriz,aut.nadr.	1133390
+kromeriz,aut.nadr.	1133393
+kromeriz,aut.nadr.	1133394
+kromeriz,bezrucuv park	1133395
+kromeriz,bezrucuv park	1133396
+kromeriz,bezrucuv park	1133397
+kromeriz,bezrucuv park	1133398
+kromeriz,bezrucuv park	1133399
+kromeriz,dum kultury	1133400
+kromeriz,havlickova tocna	1133401
+kromeriz,hulinska magneton	1133402
+kromeriz,hulinska magneton	1133403
+kromeriz,husovo namesti	1133404
+kromeriz,husovo namesti	1133405
+kromeriz,jiraskova	1133406
+kromeriz,jiraskova	1133407
+kromeriz,kaplanova plastika	1133408
+kromeriz,kaplanova plastika	1133409
+kromeriz,kaplanova rozc.	1133410
+kromeriz,kaplanova rozc.	1133411
+kromeriz,kojetinska	1133414
+kromeriz,kojetinska	1133415
+kromeriz,kotojedska k zs	1133416
+kromeriz,lindovka	1133417
+kromeriz,lindovka	1133418
+kromeriz,milicovo nam.	1133419
+kromeriz,milicovo nam.	1133420
+kromeriz,moravska skola	1133421
+kromeriz,moravska skola	1133422
+kromeriz,nemocnice	1133423
+kromeriz,nemocnice	1133424
+kromeriz,plackov	1133425
+kromeriz,plackov	1133426
+kromeriz,slovan vrobelova	1133427
+kromeriz,smetanova zs	1133429
+kromeriz,tovacovskeho	1133432
+kromeriz,velehradska u hrbitova	1133433
+kromeriz,velehradska u hrbitova	1133434
+kromeriz,vyzkumny ustav	1133435
+kromeriz,vyzkumny ustav	1133436
+kromeriz,zachar skola	1133437
+kromeriz,bilany,rozc.	1133439
+kromeriz,bilany,rozc.	1133440
+kromeriz,bilany,tocna	1133441
+kromeriz,drahlov	1133442
+kromeriz,drahlov	1133443
+kromeriz,hradisko	1133444
+kromeriz,hradisko	1133445
+kromeriz,kotojedy,sp	1133446
+kromeriz,kotojedy,sp	1133447
+kromeriz,kotojedy,ss	1133448
+kromeriz,kotojedy,ss	1133449
+kromeriz,postoupky	1133450
+kromeriz,postoupky	1133451
+kromeriz,postoupky,minuvky	1133452
+kromeriz,postoupky,minuvky	1133453
+kromeriz,tesnovice,dol.	1133454
+kromeriz,tesnovice,dol.	1133455
+kromeriz,tesnovice,hor.	1133456
+kromeriz,tesnovice,hor.	1133457
+kromeriz,tesnovice,most	1133458
+kromeriz,tesnovice,most	1133459
+kromeriz,travnicke zahradky,dvur	1133460
+kromeriz,travnicke zahradky,dvur	1133461
+kromeriz,travnicke zahradky,tocna	1133462
+kromeriz,travnik	1133463
+kromeriz,travnik	1133464
+kromeriz,vazany,hotel hvezda	1133466
+kromeriz,vazany,tocna	1133467
+kromeriz,zlamanka	1133468
+kromeriz,zlamanka	1133469
+krekov	1133470
+krekov	1133471
+krenovice,na zabrani	1133472
+krenovice,rest.	1133473
+krizanovice u vyskova,rozc.0.2	1133474
+krizanovice u vyskova,rozc.0.2	1133475
+krtomil,naves	1133476
+krtomil,naves	1133477
+kudlovice	1133478
+kudlovice	1133479
+kudlovice,dolina	1133480
+kudlovice,dolina	1133481
+kudlovice,dolina,hajenka	1133482
+kunkovice	1133483
+kunovice,hriste	1133484
+kunovice,hriste	1133485
+kunovice,koupaliste	1133486
+kunovice,koupaliste	1133487
+kunovice,let	1133488
+kunovice,let	1133489
+kunovice,let	1133490
+kunovice,lidicka	1133492
+kunovice,lidicka	1133493
+kunovice,na belince	1133494
+kunovice,na belince	1133495
+kunovice,na pane	1133496
+kunovice,na pane	1133497
+kunovice,na pane	1133498
+kunovice,na pane	1133499
+kunovice,na rynku	1133500
+kunovice,na rynku	1133501
+kunovice,novoveska	1133502
+kunovice,novoveska	1133503
+kunovice,obu	1133504
+kunovice,obu	1133505
+kunovice,osvobozeni	1133506
+kunovice,osvobozeni	1133507
+kunovice,panska	1133508
+kunovice,panska	1133509
+kunovice,petrikovec	1133510
+kunovice,rozc.k zel.st.0.5	1133511
+kunovice,rozc.k zel.st.0.5	1133512
+kunovice,skola	1133513
+kunovice,skola	1133514
+kunovice,skola	1133515
+kunovice,zel.st.	1133517
+kunovice,novy dvur	1133518
+kunovice,novy dvur	1133519
+kurovice	1133520
+kvasice,cihelna	1133521
+kvasice,cihelna	1133522
+kvasice,nam.	1133523
+kvasice,nam.	1133524
+kvasice,novy dvur	1133525
+kvasice,novy dvur	1133526
+kvasice,u kaplicky	1133527
+kvasice,u kaplicky	1133528
+kyjov,aut.st.	1133529
+kyjov,aut.st.	1133530
+kyjov,csad	1133532
+kyjov,gymnazium	1133533
+kyjov,pod nemocnici	1133535
+kyjov,pod nemocnici	1133536
+kyjov,ujezd skola	1133537
+kyjov,bohuslavice	1133539
+kyjov,bohuslavice	1133540
+kyjov,bohuslavice,rozc.	1133541
+kyjov,bohuslavice,rozc.	1133542
+kyjov,bohuslavice,samota	1133543
+kyjov,bohuslavice,samota	1133544
+kyjov,bohuslavice,zel.st.	1133545
+kyjov,bohuslavice,zel.st.	1133546
+kyjov,borsov	1133547
+kyjov,borsov	1133548
+kyjov,borsov,hor.zast.	1133549
+kyjov,borsov,hor.zast.	1133550
+kyselovice,chropynska	1133551
+kyselovice,naves	1133553
+kyselovice,naves	1133554
+kyselovice,rest.	1133555
+kyselovice,rest.	1133556
+lacnov,hornansko	1133557
+lacnov,hornansko	1133558
+lacnov,kozinec	1133559
+lacnov,kozinec	1133560
+lacnov,rozc.	1133561
+lacnov,rozc.	1133562
+lacnov,stred	1133563
+lacnov,stred	1133564
+lacnov,skola	1133565
+lacnov,skola	1133566
+lechotice	1133567
+lechotice	1133568
+lechotice,zast.	1133569
+lechotice,zast.	1133570
+leskovec,na ctvrti	1133571
+leskovec,na ctvrti	1133572
+leskovec,obu	1133573
+leskovec,obu	1133574
+lesna,obu	1133575
+lesna,obu	1133576
+lesna,poz.zbroj.	1133577
+lesna,poz.zbroj.	1133578
+lesna,rozc.vysoka	1133579
+lesna,rozc.vysoka	1133580
+lesna,skola	1133581
+lesna,skola	1133582
+lesna,skola	1133583
+lesna,skola	1133584
+lesna,jasenice,dol.konec	1133585
+lesna,jasenice,dol.konec	1133586
+lesna,jasenice,tocna	1133589
+lesna,lhotka n.becvou,prefa	1133590
+lesna,lhotka n.becvou,prefa	1133591
+lesna,lhotka n.becvou,prum.zona	1133592
+lesna,lhotka n.becvou,rozc.	1133593
+lesna,lhotka n.becvou,rozc.	1133594
+lesna,lhotka n.becvou,zd	1133595
+lesna,lhotka n.becvou,zd	1133596
+lesna,mstenovice,cs cabot	1133597
+lesna,mstenovice,cs cabot	1133598
+lesna,mstenovice,podbori	1133599
+lesna,mstenovice,podbori	1133600
+lesna,mstenovice,skola	1133601
+lesna,mstenovice,skola	1133602
+lesna,perna,farma zd	1133603
+lesna,perna,farma zd	1133604
+lesna,priluky,kaple	1133607
+lesna,priluky,kaple	1133608
+lesna,vysoka,tocna	1133609
+lhota u vsetina	1133610
+lhota u vsetina	1133611
+lhota u vsetina,kapka resort	1133612
+lhota u vsetina,kapka resort	1133613
+lhota u vsetina,na hranici	1133614
+lhota u vsetina,na hranici	1133615
+lhota u vsetina,u jaksiku	1133616
+lhota u vsetina,u jaksiku	1133617
+lhota u vsetina,zs	1133618
+lhota u vsetina,zs	1133619
+lhota u vsetina,dolansko	1133620
+lhota u vsetina,dolansko	1133621
+lhota	1133622
+lhota	1133623
+lhota,tocna	1133624
+lhotsko	1133625
+lhotsko	1133626
+lidecko,certovy skaly	1133627
+lidecko,certovy skaly	1133628
+lidecko,pila	1133629
+lidecko,pila	1133630
+lidecko,pulcin lom	1133631
+lidecko,pulcin lom	1133632
+lidecko,pulcin spina	1133633
+lidecko,pulcin spina	1133634
+lidecko,rest.	1133635
+lidecko,rest.	1133636
+lidecko,rozc.muzikov	1133637
+lidecko,rozc.muzikov	1133638
+lidecko,rozc.pulcin	1133639
+lidecko,rozc.pulcin	1133640
+lidecko,zast.	1133641
+lidecko,zast.	1133642
+lipa	1133643
+lipa	1133644
+lipova	1133645
+lipova	1133646
+lipova,kaple	1133647
+lipova,kaple	1133648
+lipova,losky	1133649
+lipova,losky	1133650
+lipova,samoobsluha	1133651
+lipova,samoobsluha	1133652
+liptal,na spici	1133653
+liptal,rozc.hluboke	1133654
+liptal,rozc.hluboke	1133655
+liptal,rozc.sadova	1133656
+liptal,rozc.sadova	1133657
+liptal,stred	1133658
+liptal,stred	1133659
+liptal,zs	1133660
+liptal,zs	1133661
+liptal,dolansko	1133662
+liptal,dolansko	1133663
+liptal,dolansko,obec	1133664
+liptal,dolansko,obec	1133665
+liptal,luzko	1133666
+liptal,luzko	1133667
+litencice,aut.st.	1133668
+litencice,ovocna skolka	1133669
+litencice,ovocna skolka	1133670
+litencice,u kovarny	1133672
+litencice,zd	1133673
+litencice,zd	1133674
+litencice,strabenice	1133675
+lopenik,mlyn	1133676
+lopenik,mlyn	1133677
+lopenik,obecni urad	1133678
+lopenik,obecni urad	1133679
+lopenik,tocna	1133680
+lopenik,tocna	1133681
+lopenik,u chovancu	1133682
+lopenik,u chovancu	1133683
+lopenik,u vrabliku	1133684
+lopenik,u vrabliku	1133685
+loucka,cekarna	1133686
+loucka,cekarna	1133687
+loucka,naves	1133690
+loucka,naves	1133691
+loucka,rozc.	1133692
+loucka,rozc.	1133693
+loucka,skola	1133696
+loucka,skola	1133697
+loucka,lazy,obu	1133698
+loukov,benzina	1133699
+loukov,dolni	1133700
+loukov,dolni	1133701
+loukov,kostel	1133702
+loukov,kriz.	1133704
+loukov,naves	1133706
+loukov,naves	1133707
+loukov,libosvary	1133708
+lubna	1133709
+lubna,most	1133710
+lubna,most	1133711
+lubna,usp	1133712
+ludkovice	1133713
+ludkovice,hajenka	1133714
+ludkovice,hajenka	1133715
+ludkovice,paseky	1133716
+ludkovice,paseky	1133717
+ludkovice,prehrada	1133718
+ludkovice,prehrada	1133719
+ludkovice,pradlisko	1133720
+ludkovice,pradlisko	1133721
+ludkovice,pradlisko,rozc.retechov	1133722
+ludkovice,pradlisko,rozc.retechov	1133723
+ludslavice	1133724
+ludslavice	1133725
+luhacovice,aut.st.	1133726
+luhacovice,aut.st.	1133727
+luhacovice,aut.st.	1133728
+luhacovice,druzstevni	1133729
+luhacovice,druzstevni	1133730
+luhacovice,garaze	1133731
+luhacovice,garaze	1133732
+luhacovice,hrbitov	1133733
+luhacovice,hrbitov	1133734
+luhacovice,jestrabi	1133735
+luhacovice,jestrabi	1133736
+luhacovice,posta	1133737
+luhacovice,posta	1133738
+luhacovice,prazska ctvrt	1133739
+luhacovice,prazska ctvrt	1133740
+luhacovice,provozovna	1133741
+luhacovice,provozovna	1133742
+luhacovice,u zamku	1133743
+luhacovice,u zamku	1133744
+luhacovice,valaska	1133745
+luhacovice,zahradni ctvrt	1133746
+luhacovice,zahradni ctvrt	1133747
+luhacovice,zotavovna fontana	1133748
+luhacovice,zotavovna fontana	1133749
+luhacovice,kladna zilin	1133750
+luhacovice,kladna zilin	1133751
+luhacovice,kladna zilin,hor.zast.	1133752
+luhacovice,kladna zilin,hor.zast.	1133753
+luhacovice,kladna zilin,paseky	1133754
+luhacovice,kladna zilin,paseky	1133755
+luhacovice,polichno	1133756
+luhacovice,polichno	1133757
+luhacovice,retechov	1133758
+lukov,domov duchodcu	1133759
+lukov,domov duchodcu	1133760
+lukov,horni zast.	1133761
+lukov,horni zast.	1133762
+lukov,tocna	1133763
+lukovecek	1133764
+lukovecek	1133765
+lukovecek,hadovna	1133766
+lukovecek,hadovna	1133767
+luky,ms	1133768
+luky,ms	1133769
+lutonina	1133770
+lutonina	1133771
+lutonina,most	1133772
+lutonina,most	1133773
+lutopecny	1133774
+lutopecny	1133775
+lutopecny,cihelna	1133776
+lutopecny,cihelna	1133777
+lutopecny,merutky,rozc.	1133778
+lutopecny,merutky,rozc.	1133779
+luzna,obec	1133780
+luzna,obec	1133781
+luzna,neratov	1133782
+luzna,neratov	1133783
+lysa p.makytou,ocu	1133784
+lysa p.makytou,ocu	1133785
+lysa p.makytou,strelenka	1133786
+lysa p.makytou,strelenka	1133787
+machova	1133788
+machova	1133789
+mala bystrice,rest.u busu	1133790
+mala bystrice,rest.u busu	1133791
+mala bystrice,rest.u kocibu	1133792
+mala bystrice,rest.u kocibu	1133793
+mala bystrice,revir	1133794
+mala bystrice,revir	1133795
+mala bystrice,skola	1133796
+mala bystrice,skola	1133797
+mala bystrice,u melichariku	1133798
+mala bystrice,u melichariku	1133799
+malhotice,zd	1133800
+malhotice,zd	1133801
+malhotice,naves	1133802
+malhotice,naves	1133803
+malinky	1133804
+malinky	1133805
+martinice	1133806
+martinice	1133807
+martinice,u mostu	1133808
+martinice,u mostu	1133809
+medlovice	1133810
+medlovice	1133811
+medlovice	1133812
+medlovice	1133813
+medlovice,rozc.1.0	1133814
+medlovice,rozc.1.0	1133815
+mikuluvka,carabovska	1133816
+mikuluvka,carabovska	1133817
+mikuluvka,hajenka	1133818
+mikuluvka,kolonie	1133820
+mikuluvka,kolonie	1133821
+mikuluvka,rest.	1133822
+mikuluvka,rest.	1133823
+mikuluvka,rozc.	1133824
+mikuluvka,rozc.	1133825
+mikuluvka,rozc.	1133826
+mikuluvka,rozc.	1133827
+mikuluvka,u marku	1133828
+mikuluvka,u marku	1133829
+mistrice	1133830
+mistrice	1133831
+mistrice,dol.konec	1133832
+mistrice,pod lipkami	1133833
+mistrice,pod lipkami	1133834
+mistrice,rozc.1.0	1133835
+mistrice,rozc.1.0	1133836
+mistrice,rozc.1.0	1133837
+mistrice,rozc.1.0	1133838
+mistrice,javorovec	1133839
+miskovice,obu	1133840
+miskovice,obu	1133841
+miskovice,zastavka	1133842
+miskovice,zastavka	1133843
+modra	1133844
+morkovice-slizany,skavsko	1133845
+morkovice-slizany,skavsko	1133846
+morkovice-slizany,morkovice,1.maje	1133847
+morkovice-slizany,morkovice,1.maje	1133848
+morkovice-slizany,morkovice,kriz.	1133849
+morkovice-slizany,morkovice,kriz.	1133850
+morkovice-slizany,morkovice,nam.	1133851
+morkovice-slizany,morkovice,nam.	1133852
+morkovice-slizany,morkovice,zd	1133853
+morkovice-slizany,morkovice,zd	1133854
+morkovice-slizany,morkovice,zel.st.	1133855
+morkovice-slizany,morkovice,zel.st.	1133856
+morkovice-slizany,slizany,tocna	1133857
+morice	1133858
+morice	1133859
+mouchnice	1133860
+mouchnice	1133861
+mouchnice,na pozarech	1133862
+mouchnice,na pozarech	1133863
+mrlinek,kriz.	1133864
+mrlinek,kriz.	1133865
+myslocovice	1133866
+myslocovice,skola	1133867
+nahosovice,sebestian	1133868
+nahosovice,sebestian	1133869
+napajedla,aut.st.	1133870
+napajedla,cihelna	1133873
+napajedla,cihelna	1133874
+napajedla,dr.benese	1133875
+napajedla,dr.benese	1133876
+napajedla,hosp.skola	1133877
+napajedla,hosp.skola	1133878
+napajedla,chmelnice	1133879
+napajedla,chmelnice	1133880
+napajedla,prumyslova zona	1133881
+napajedla,prumyslova zona	1133882
+napajedla,sporitelna	1133883
+napajedla,sporitelna	1133884
+napajedla,zav.slavia	1133885
+napajedla,prusinky	1133886
+napajedla,prusinky	1133887
+navojna	1133888
+navojna	1133889
+navojna,zel.st.	1133890
+navojna,zel.st.	1133891
+nedachlebice	1133892
+nedachlebice	1133893
+nedachlebice,hor.konec	1133894
+nedachlebice,hor.konec	1133895
+nedachlebice,u mlyna	1133896
+nedachlebice,u mlyna	1133897
+nedakonice,mlekarna	1133898
+nedakonice,mlekarna	1133899
+nedakonice,rozc.k zel.st.0.5	1133900
+nedakonice,rozc.k zel.st.0.5	1133901
+nedakonice,zd	1133902
+nedakonice,zd	1133903
+nedasov,paseky	1133905
+nedasov,paseky	1133906
+nedasov,pomnik	1133907
+nedasov,pomnik	1133908
+nedasov,rozc.	1133909
+nedasov,rozc.	1133910
+nedasov,stred	1133911
+nedasov,stred	1133912
+nedasov,tocna	1133913
+nedasov,podelhoti	1133914
+nedasov,podelhoti	1133915
+nedasova lhota	1133916
+nedasova lhota	1133917
+nedasova lhota,kopanice	1133918
+nedasova lhota,kopanice	1133919
+nedasova lhota,obecni urad	1133920
+nedasova lhota,obecni urad	1133921
+nedasova lhota,paseky	1133922
+nedasova lhota,paseky	1133923
+nedasova lhota,tocna	1133924
+nemcice,naves	1133925
+nemcice,naves	1133926
+nemcice,rozc.	1133927
+nemcice,rozc.	1133928
+nemotice	1133929
+nemotice	1133930
+nemotice,zel.st.	1133931
+nesovice,cerp.st.	1133932
+nesovice,cerp.st.	1133933
+neubuz,obecni urad	1133934
+neubuz,obecni urad	1133935
+neubuz,zast.	1133936
+neubuz,zast.	1133937
+nezamyslice	1133938
+nezamyslice	1133939
+nezamyslice,zs	1133940
+nezamyslice,zs	1133941
+nezamyslice,zel.st.	1133942
+nezdenice,pohostinstvi jednota	1133945
+nezdenice,pohostinstvi jednota	1133946
+nezdenice,pohostinstvi jednota	1133947
+nezdenice,statni statek	1133948
+nezdenice,statni statek	1133949
+nezdenice,zel.st.	1133950
+nitkovice	1133951
+nivnice,beseda	1133952
+nivnice,beseda	1133953
+nivnice,linea	1133954
+nivnice,linea	1133955
+nivnice,skola	1133956
+nivnice,skola	1133957
+nivnice,u vahy	1133958
+nivnice,u vahy	1133959
+nivnice,zd	1133960
+nivnice,zd	1133961
+nova dedina,kopaniny	1133962
+nova dedina,kopaniny	1133963
+nova dedina,obu	1133964
+nova dedina,obu	1133965
+nova dedina,tocna	1133966
+nova dedina,tocna	1133967
+novy hrozenkov,dps	1133968
+novy hrozenkov,dps	1133969
+novy hrozenkov,rozc.	1133970
+novy hrozenkov,rozc.	1133971
+novy hrozenkov,stred	1133972
+novy hrozenkov,stred	1133973
+novy hrozenkov,tocna	1133974
+novy hrozenkov,brezita,rozc.	1133975
+novy hrozenkov,brezita,rozc.	1133976
+novy hrozenkov,brezita,rozc.	1133977
+novy hrozenkov,cubov	1133979
+novy hrozenkov,cubov	1133980
+novy hrozenkov,lusova,u tlasku	1133981
+novy hrozenkov,lusova,u tlasku	1133982
+novy hrozenkov,vranca,hlucha	1133983
+novy hrozenkov,vranca,hlucha	1133984
+novy hrozenkov,vranca,kolonie	1133985
+novy hrozenkov,vranca,kolonie	1133986
+novy hrozenkov,vranca,konecna	1133987
+novy hrozenkov,vranca,raztoka	1133988
+novy hrozenkov,vranca,raztoka	1133989
+novy hrozenkov,vranca,rozc.	1133990
+novy hrozenkov,vranca,rozc.	1133991
+novy hrozenkov,vranca,rozc.vranecka	1133992
+novy hrozenkov,vranca,rozc.vranecka	1133993
+novy jicin,aut.nadr.	1133995
+novy jicin,aut.nadr.	1134010
+novy jicin,aut.nadr.	1134011
+novy jicin,aut.nadr.	1134012
+novy jicin,tonak	1134013
+novy jicin,tonak	1134014
+novy jicin,bludovice,skola	1134015
+novy jicin,bludovice,skola	1134016
+novy jicin,bludovice,fojtstvi	1134017
+novy jicin,bludovice,fojtstvi	1134018
+obedkovice	1134019
+obedkovice	1134020
+oldrichovice	1134021
+oldrichovice,skola	1134022
+oldrichovice,skola	1134023
+opatovice,dolni konec	1134024
+opatovice,dolni konec	1134025
+opatovice,rest.	1134026
+opatovice,rest.	1134027
+orechov	1134028
+orechov,hrbitov	1134029
+orechov,hrbitov	1134030
+osicko,naves	1134031
+osicko,naves	1134032
+osicko,rozc.k zel.st.	1134033
+osicko,rozc.k zel.st.	1134034
+osicko,tocna	1134035
+ostrata,dolni zast.	1134036
+ostrata,dolni zast.	1134037
+ostrata,horni zast.	1134038
+ostrava,hrabuvka,benzina	1134039
+ostrava,hrabuvka,benzina	1134040
+ostrava,hrabuvka,drevoprodej	1134041
+ostrava,hrabuvka,drevoprodej	1134042
+ostrava,mor.ostrava,namesti republiky	1134044
+ostrava,mor.ostrava,namesti republiky	1134045
+ostrava,mor.ostrava,namesti republiky	1134046
+ostrava,vitkovice,dolni vitkovice	1134049
+ostrava,vitkovice,dolni vitkovice	1134050
+ostrozska lhota,jednota	1134054
+ostrozska lhota,obecni urad	1134055
+ostrozska lhota,obecni urad	1134056
+ostrozska lhota,ulice chrib	1134057
+ostrozska nova ves,kriz.	1134058
+ostrozska nova ves,kriz.	1134059
+ostrozska nova ves,lhotska	1134061
+ostrozska nova ves,novoveske lazne	1134062
+ostrozska nova ves,novoveske lazne	1134063
+ostrozska nova ves,zd	1134064
+ostrozska nova ves,zd	1134065
+ostrozska nova ves,chylice	1134066
+ostrozska nova ves,chylice	1134067
+ostrozska nova ves,kopanice	1134068
+ostrozska nova ves,kopanice	1134069
+osvetimany	1134070
+osvetimany,skola	1134071
+osvetimany,skola	1134072
+otrokovice,nadjezd	1134075
+otrokovice,nadjezd	1134076
+otrokovice,namesti	1134077
+otrokovice,namesti	1134078
+otrokovice,pneumatikarna	1134079
+otrokovice,pneumatikarna	1134080
+otrokovice,poliklinika	1134081
+otrokovice,posta	1134082
+otrokovice,sterkoviste	1134083
+otrokovice,teplarna	1134084
+otrokovice,teplarna	1134085
+otrokovice,u drevnice	1134086
+otrokovice,u drevnice	1134087
+otrokovice,zel.st.	1134088
+otrokovice,zel.st.	1134089
+otrokovice,aut.nadr.batov	1134090
+otrokovice,aut.nadr.batov	1134091
+otrokovice,aut.nadr.batov	1134092
+otrokovice,hurdisky	1134093
+otrokovice,hurdisky	1134094
+otrokovice,kvitkovice,napajedelska	1134095
+otrokovice,kvitkovice,napajedelska	1134096
+otrokovice,kvitkovice,zlinska	1134097
+otrokovice,kvitkovice,zlinska	1134098
+otrokovice,terezov	1134099
+otrokovice,terezov	1134100
+oznice,konecna	1134101
+oznice,skola	1134102
+oznice,skola	1134103
+oznice,u klanicu	1134104
+oznice,u klanicu	1134105
+oznice,u pisklaku	1134106
+oznice,u pisklaku	1134107
+pacetluky	1134108
+paclavice	1134109
+paclavice,lhota	1134111
+paclavice,pornice	1134112
+paclavice,pornice	1134113
+parsovice,kostel	1134114
+parsovice,kostel	1134115
+pasovice,obecni urad	1134116
+pavlovice u kojetina	1134117
+pavlovice u kojetina,uncice	1134118
+pavlovice u kojetina,uncice	1134119
+petruvka	1134120
+petruvka	1134121
+petruvka,paseky	1134122
+petruvka,paseky	1134123
+pitin	1134124
+pitin	1134125
+pitin,zel.st.	1134126
+pitin,zel.st.	1134127
+pocenice-tetetice,pocenice	1134128
+pocenice-tetetice,pocenice	1134129
+pocenice-tetetice,tetetice	1134130
+pocenice-tetetice,tetetice	1134131
+podhradi	1134132
+podhradni lhota	1134133
+podhradni lhota	1134134
+podhradni lhota,zel.st.	1134135
+podkopna lhota	1134136
+podkopna lhota	1134137
+podkopna lhota,moravan	1134138
+podkopna lhota,u jakubu	1134139
+podkopna lhota,u jakubu	1134140
+podoli,obu	1134141
+podoli,obu	1134142
+podoli,u olsavy	1134143
+podoli,u olsavy	1134144
+podoli,u zvonice	1134145
+podoli,u zvonice	1134146
+podoli,u zlebu	1134147
+pohorelice,hospoda	1134148
+pohorelice,hospoda	1134149
+pohorelice,obchod	1134150
+pohorelice,obchod	1134151
+pohorelice,oldrichovska	1134152
+pohorelice,oldrichovska	1134153
+pohorelice,st.statek	1134154
+pohorelice,st.statek	1134155
+polesovice,mestecko	1134156
+polesovice,mestecko	1134157
+polesovice,salajka	1134158
+polesovice,salajka	1134159
+polesovice,skola	1134160
+polesovice,skola	1134161
+polesovice,u kina	1134162
+polesovice,u kina	1134163
+polesovice,u marka	1134164
+polesovice,u marka	1134165
+police,rozc.	1134166
+police,rozc.	1134167
+police,tocna	1134168
+policna,stred	1134169
+policna,stred	1134170
+policna,skola	1134171
+policna,skola	1134172
+policna,tocna	1134173
+policna,tocna	1134174
+policna,u haje	1134175
+policna,u haje	1134176
+polkovice,rozc.	1134177
+polkovice,rozc.	1134178
+popovice,dol.konec	1134180
+popovice,dol.konec	1134181
+potec	1134182
+potec	1134183
+pozdechov,c.27	1134184
+pozdechov,c.27	1134185
+pozdechov,obec	1134186
+pozdechov,obec	1134187
+pozdechov,obec	1134188
+pozdechov,tocna	1134190
+pozdechov,vaclavak	1134191
+pozdechov,vaclavak	1134192
+pozlovice,dol.konec	1134193
+pozlovice,dol.konec	1134194
+pozlovice,hor.konec	1134195
+pozlovice,hor.konec	1134196
+pozlovice,lipska	1134197
+pozlovice,lipska	1134198
+pozlovice,nad prehradou	1134199
+pozlovice,nad prehradou	1134200
+pozlovice,prehrada	1134201
+pozlovice,pv zd	1134202
+pozlovice,pv zd	1134203
+pozlovice,stred	1134204
+pozlovice,stred	1134205
+praksice,obecni urad	1134206
+praksice,obecni urad	1134207
+praksice,skola	1134208
+praksice,skola	1134209
+prasklice	1134210
+prasklice	1134211
+pravcice,aut.st.	1134212
+pravcice,aut.st.	1134213
+pravcice,rozc.0.5	1134214
+pravcice,rozc.0.5	1134215
+prlov,chata	1134216
+prlov,chata	1134217
+prlov,obec	1134218
+prlov,obec	1134219
+prlov,neratov,rozc.	1134220
+prlov,neratov,rozc.	1134221
+prostejov,aut.st.	1134222
+prostejov,aut.st.	1134223
+prostejov,ujezd	1134224
+prostejov,ujezd	1134225
+prostejov,zelezarny	1134226
+prostejov,zelezarny	1134227
+prostredni becva,bartek	1134228
+prostredni becva,bartek	1134229
+prostredni becva,hotel zavadilka	1134230
+prostredni becva,hotel zavadilka	1134231
+prostredni becva,na nove	1134232
+prostredni becva,na nove	1134233
+prostredni becva,pod tanecnici hut	1134234
+prostredni becva,pod tanecnici hut	1134235
+prostredni becva,pod tanecnici lom	1134236
+prostredni becva,pod tanecnici lom	1134237
+prostredni becva,pozarni dum	1134238
+prostredni becva,pozarni dum	1134239
+prostredni becva,pozarni dum	1134240
+prostredni becva,pozarni dum	1134241
+prostredni becva,pustevny konecna	1134242
+prostredni becva,pustevny rozc.skal.	1134243
+prostredni becva,pustevny rozc.skal.	1134244
+prostredni becva,rozc.nova	1134245
+prostredni becva,rozc.nova	1134246
+prostredni becva,u siru	1134247
+prostredni becva,u siru	1134248
+prostredni becva,bacov,skola	1134249
+prostredni becva,knehyne,skokan	1134250
+prostredni becva,knehyne,skokan	1134251
+provodov,dvory	1134252
+provodov,dvory	1134253
+provodov,na zakrute	1134254
+provodov,na zakrute	1134255
+provodov,obecni urad	1134256
+provodov,obecni urad	1134257
+provodov,rozc.	1134258
+provodov,rozc.	1134259
+provodov,brezi	1134260
+provodov,brezi	1134261
+provodov,maleniska	1134262
+provodov,maleniska	1134263
+provodov,zabacky	1134264
+provodov,zabacky	1134265
+provodovice,rozc.	1134266
+provodovice,rozc.	1134267
+prusinovice,aut.st.	1134268
+prusinovice,aut.st.	1134269
+prusinovice,holesovska	1134271
+prusinovice,kriz.	1134272
+prusinovice,kriz.	1134273
+prusinovice,pacetlucka ulice	1134274
+prusinovice,pacetlucka ulice	1134275
+prerov,aut.st.	1134276
+prerov,aut.st.	1134277
+prerov,aut.st.	1134278
+prerov,aut.st.	1134279
+prerov,cechova emos	1134280
+prerov,hzs	1134281
+prerov,hzs	1134282
+prerov,jizni ctvrt	1134283
+prerov,jizni ctvrt	1134284
+prerov,prer.stroj.hl.brana	1134285
+prerov,prer.stroj.hl.brana	1134286
+prerov,zelatovska	1134287
+prerov,zelatovska	1134288
+prestavlky,naves	1134289
+prestavlky,naves	1134290
+pribor,tatra	1134291
+pribor,u kostela	1134293
+pribor,u skol	1134296
+prilepy,u nadrze	1134297
+prilepy,u nadrze	1134298
+prilepy,u zamku	1134299
+prilepy,u zamku	1134300
+puchov,zel.st.	1134301
+rackova,drahy	1134302
+rackova,drahy	1134303
+rackova,garaze	1134304
+rackova,garaze	1134305
+rackova,obecni urad	1134306
+rackova,obecni urad	1134307
+rajnochovice,bernadka	1134308
+rajnochovice,bernadka	1134309
+rajnochovice,garaze	1134310
+rajnochovice,garaze	1134311
+rajnochovice,kostel	1134312
+rajnochovice,kosovy	1134313
+rajnochovice,obu	1134314
+rajnochovice,obu	1134315
+rajnochovice,rososna	1134316
+rajnochovice,rososna	1134317
+rajnochovice,sochova	1134318
+rajnochovice,sochova	1134319
+rajnochovice,u kaplicky	1134320
+rajnochovice,u kaplicky	1134321
+rajnochovice,tesak	1134322
+rajnochovice,tesak	1134323
+rajnochovice,trojak	1134324
+rajnochovice,trojak	1134325
+rakov,rest.	1134326
+rakov,rest.	1134327
+rataje	1134328
+rataje	1134329
+rataje,kriz.	1134330
+rataje,kriz.	1134331
+rataje,tocna	1134332
+rataje,popovice	1134333
+rataje,popovice	1134334
+rataje,sobelice,nova	1134335
+rataje,sobelice,nova	1134336
+rataje,sobelice,rozc.	1134337
+rataje,sobelice,rozc.	1134338
+ratibor,hor.zast.	1134339
+ratibor,hor.zast.	1134340
+ratibor,kino	1134341
+ratibor,kino	1134342
+ratibor,kino	1134343
+ratibor,kino	1134344
+ratibor,na hranici	1134345
+ratibor,na hranici	1134346
+ratibor,sts	1134347
+ratibor,sts	1134348
+rokytnice,horni zast.	1134349
+rokytnice,horni zast.	1134350
+rokytnice,obecni dum	1134351
+rokytnice,obecni dum	1134352
+rokytnice,obecni dum	1134353
+rokytnice,rozc.1.0	1134354
+rokytnice,rozc.1.0	1134355
+rokytnice,tvd	1134356
+rokytnice,tvd	1134357
+rokytnice,kochavec,horni zast.	1134358
+rokytnice,kochavec,horni zast.	1134359
+rokytnice,kochavec,tocna	1134360
+rosteni	1134361
+rosteni	1134362
+rostin	1134363
+rostin	1134364
+roznov p.radh.,1.maje	1134365
+roznov p.radh.,1.maje	1134366
+roznov p.radh.,aut.st.	1134367
+roznov p.radh.,aut.st.	1134368
+roznov p.radh.,aut.st.	1134370
+roznov p.radh.,aut.st.	1134371
+roznov p.radh.,aut.st.	1134372
+roznov p.radh.,aut.st.	1134373
+roznov p.radh.,aut.st.	1134374
+roznov p.radh.,aut.st.	1134375
+roznov p.radh.,aut.st.	1134377
+roznov p.radh.,aut.st.	1134378
+roznov p.radh.,aut.st.	1134379
+roznov p.radh.,aut.st.	1134380
+roznov p.radh.,aut.st.	1134381
+roznov p.radh.,aut.st.	1134383
+roznov p.radh.,aut.st.	1134384
+roznov p.radh.,bezrucova	1134385
+roznov p.radh.,bezrucova	1134386
+roznov p.radh.,knihovna	1134387
+roznov p.radh.,knihovna	1134388
+roznov p.radh.,korycanske paseky	1134391
+roznov p.radh.,kramolisov	1134392
+roznov p.radh.,kramolisov	1134393
+roznov p.radh.,lipova	1134394
+roznov p.radh.,lipova	1134395
+roznov p.radh.,na mlynku	1134398
+roznov p.radh.,na mlynku	1134399
+roznov p.radh.,na skalce	1134400
+roznov p.radh.,na skalce	1134401
+roznov p.radh.,obradni sin	1134402
+roznov p.radh.,obradni sin	1134403
+roznov p.radh.,palackeho ul.	1134405
+roznov p.radh.,pod pisecnou	1134408
+roznov p.radh.,pod pisecnou	1134409
+roznov p.radh.,rest.u eroplanu	1134410
+roznov p.radh.,rest.u eroplanu	1134412
+roznov p.radh.,u bazenu	1134414
+roznov p.radh.,u krize	1134417
+roznov p.radh.,u krize	1134418
+roznov p.radh.,u namesti	1134419
+roznov p.radh.,u namesti	1134420
+roznov p.radh.,u trati	1134422
+roznov p.radh.,u trati	1134423
+roznov p.radh.,uhliska	1134426
+roznov p.radh.,uhliska	1134427
+roznov p.radh.,videcska	1134428
+roznov p.radh.,videcska	1134429
+roznov p.radh.,zemedelska skola	1134430
+roznov p.radh.,zemedelska skola	1134431
+roznov p.radh.,dolni paseky,palirna	1134432
+roznov p.radh.,dolni paseky,palirna	1134433
+roznov p.radh.,dolni paseky,revir	1134434
+roznov p.radh.,dolni paseky,revir	1134435
+roznov p.radh.,dolni paseky,tocna	1134436
+roznov p.radh.,dolni paseky,u kamen	1134437
+roznov p.radh.,dolni paseky,u kamen	1134438
+roznov p.radh.,dolni paseky,u mikun	1134439
+roznov p.radh.,dolni paseky,u mikun	1134440
+roznov p.radh.,dolni paseky,u trafiky	1134441
+roznov p.radh.,dolni paseky,u trafiky	1134442
+rudice,jalovci	1134445
+rudice,jalovci	1134446
+rudice,nezdenske drahy	1134447
+rudice,nezdenske drahy	1134448
+rudice,obecni urad	1134449
+rudice,obecni urad	1134450
+rudice,stred	1134451
+rudice,stred	1134452
+rudice,tocna	1134453
+rudimov	1134454
+rudimov	1134455
+rudimov,jankulka	1134456
+rudimov,jankulka	1134457
+rudimov,rozc.3.0	1134458
+rudimov,rozc.3.0	1134459
+rudimov,tocna	1134460
+rudimov,u bytovky	1134461
+rudimov,u bytovky	1134462
+rusava,horansko	1134463
+rusava,kino	1134464
+rusava,kino	1134465
+rusava,podhradi	1134466
+rusava,podhradi	1134467
+rusava,rozc.	1134468
+rusava,rozc.	1134469
+rusava,u lomu	1134470
+rusava,u lomu	1134471
+rusava,zakopanica	1134472
+rusava,zakopanica	1134473
+rusava,zs	1134474
+rusava,zs	1134475
+rusava,raztoka,hotel	1134476
+rusava,raztoka,hotel	1134477
+rusava,raztoka,u mostu	1134478
+ruzdka,masna	1134479
+ruzdka,masna	1134480
+ruzdka,u lasku	1134481
+ruzdka,u lasku	1134482
+ruzdka,vozovna csad	1134483
+ruzdka,dusna,rest.	1134485
+ruzdka,dusna,rest.	1134486
+ruzdka,dusna,rozc.cab	1134487
+ruzdka,dusna,rozc.cab	1134488
+ruzdka,dusna,serpentiny	1134489
+ruzdka,dusna,serpentiny	1134490
+ruzdka,holesov	1134491
+rybnicek	1134492
+rybnicek	1134493
+rymice,bocni	1134494
+rymice,bocni	1134495
+rymice,naves	1134496
+rymice,naves	1134497
+rymice,prerovska	1134498
+rymice,prerovska	1134499
+salas,dolina	1134500
+salas,dolina	1134501
+salas,hriste	1134502
+salas,hriste	1134503
+salas,obecni urad	1134504
+salas,obecni urad	1134505
+salas,strelnice	1134506
+salas,strelnice	1134507
+salas,tocna	1134508
+sazovice,jednota	1134509
+sazovice,jednota	1134510
+sazovice,padelky	1134511
+sazovice,padelky	1134512
+sehradice	1134513
+sehradice	1134514
+sehradice,zast.	1134515
+sehradice,zast.	1134516
+seninka,posta	1134517
+seninka,posta	1134518
+seninka,rest.	1134519
+seninka,rest.	1134520
+seninka,rozc.	1134521
+seninka,rozc.	1134522
+seninka,rozc.	1134523
+seninka,rozc.	1134524
+seninka,u stodoly	1134525
+seninka,u stodoly	1134526
+seninka,horansko	1134527
+skastice,kriz.	1134528
+skastice,kriz.	1134529
+slavicin,luhacovska	1134530
+slavicin,luhacovska	1134531
+slavicin,radnice	1134532
+slavicin,radnice	1134533
+slavicin,u hotelu	1134534
+slavicin,u hotelu	1134535
+slavicin,u kostela	1134536
+slavicin,u kostela	1134537
+slavicin,u zel.st.	1134538
+slavicin,u zel.st.	1134539
+slavicin,vlara	1134540
+slavicin,vlara	1134541
+slavicin,zavod	1134542
+slavicin,zavod	1134543
+slavicin,zs vlara	1134544
+slavicin,zel.st.	1134545
+slavicin,divnice	1134546
+slavicin,hradek	1134547
+slavicin,hradek	1134548
+slavicin,hradek,divnicka	1134549
+slavicin,hradek,divnicka	1134550
+slavicin,hradek,u krize	1134551
+slavicin,hradek,u krize	1134552
+slavicin,luksin	1134553
+slavicin,nevsova	1134554
+slavicin,nevsova,rozc.1.5	1134555
+slavicin,nevsova,rozc.1.5	1134556
+slavkov p.host.,hor.zast.	1134557
+slavkov p.host.,hor.zast.	1134558
+slavkov p.host.,obu	1134559
+slavkov p.host.,obu	1134560
+slavkov,kriz.	1134563
+slavkov,kriz.	1134564
+slavkov,kriz.	1134565
+slavkov,kriz.	1134566
+slavkov,kriz.	1134567
+slavkov,obecni urad	1134568
+slavkov,obecni urad	1134569
+slopne	1134570
+slopne	1134571
+slopne,na vypuste	1134572
+slopne,na vypuste	1134573
+slusovice,dlouha	1134574
+slusovice,dlouha	1134575
+slusovice,namesti	1134576
+slusovice,namesti	1134577
+slusovice,prehrada	1134578
+slusovice,prehrada	1134579
+slusovice,skola	1134580
+slusovice,skola	1134581
+slusovice,vypocetni stredisko	1134582
+slusovice,vypocetni stredisko	1134583
+slusovice,zdrav.str.	1134584
+slusovice,zdrav.str.	1134585
+sobesuky	1134586
+sobesuky	1134587
+sobesuky,olsina	1134588
+sobesuky,olsina	1134589
+sobesuky,milovice	1134590
+sobesuky,milovice	1134591
+sobesuky,milovice,rozc.	1134592
+sobesuky,milovice,rozc.	1134593
+sobesuky,skrzice	1134594
+sobesuky,skrzice	1134595
+spytihnev	1134596
+spytihnev	1134597
+spytihnev,dvur	1134598
+spytihnev,dvur	1134599
+spytihnev,kalavice	1134600
+spytihnev,kalavice	1134601
+spytihnev,rozc.	1134602
+spytihnev,rozc.	1134603
+spytihnev,sever	1134604
+spytihnev,sever	1134605
+stara ves,rest.	1134606
+stara ves,rest.	1134607
+stare hute,hor.zast.	1134608
+stare hute,hor.zast.	1134609
+stare hute,obecni urad	1134610
+stare hute,u krize	1134611
+stare hute,u krize	1134612
+stare mesto,bratri mrstiku	1134613
+stare mesto,finska ctvrt	1134614
+stare mesto,finska ctvrt	1134615
+stare mesto,hrbitov	1134616
+stare mesto,hrbitov	1134617
+stare mesto,hustenovska	1134618
+stare mesto,hustenovska	1134619
+stare mesto,jalubska	1134620
+stare mesto,jalubska	1134621
+stare mesto,lidovy dum	1134622
+stare mesto,lidovy dum	1134623
+stare mesto,nadjezd tovarni	1134624
+stare mesto,nadjezd tovarni	1134625
+stare mesto,nadjezd tovarni	1134626
+stare mesto,nadjezd velehradska	1134627
+stare mesto,nadjezd velehradska	1134628
+stare mesto,nam.velke moravy	1134629
+stare mesto,nam.velke moravy	1134630
+stare mesto,obchodni zona	1134631
+stare mesto,rozc.k zel.st.0.4	1134632
+stare mesto,rozc.k zel.st.0.4	1134633
+stare mesto,sokolovna	1134634
+stare mesto,sokolovna	1134635
+stare mesto,tovarni	1134636
+stare mesto,tovarni	1134637
+stare mesto,velehradska	1134638
+stare mesto,velehradska	1134639
+stare mesto,zlechovska	1134640
+stare mesto,zlechovska	1134641
+stare mesto,zel.st.	1134642
+stare mesto,zel.st.	1134643
+stare mesto,zel.st.	1134644
+stare mesto,zel.st.	1134645
+stare mesto,zel.st.	1134646
+stare mesto,zel.st.	1134648
+stary hrozenkov,celnice	1134650
+stary hrozenkov,obecni urad	1134653
+stary hrozenkov,obecni urad	1134654
+stary hrozenkov,obecni urad	1134655
+stary hrozenkov,pila	1134656
+stary hrozenkov,pila	1134657
+stary hrozenkov,pila	1134658
+stary hrozenkov,pila	1134659
+stary hrozenkov,vapenicka	1134660
+stary hrozenkov,vapenicka	1134661
+strani,skola	1134662
+strani,u popelku	1134663
+strani,u popelku	1134664
+strani,kvetna	1134665
+strani,kvetna,mlynky	1134666
+strani,kvetna,mlynky	1134667
+strelna,jednota	1134668
+strelna,rozc.	1134669
+strelna,rozc.	1134670
+stribrnice	1134671
+stribrnice	1134672
+stribrnice,statni	1134673
+stribrnice,statni	1134674
+stritez n.becvou,hotel kveton	1134676
+stritez n.becvou,hotel kveton	1134677
+stritez n.becvou,kostel	1134678
+stritez n.becvou,kostel	1134679
+stritez n.becvou,lesni zav.	1134680
+stritez n.becvou,rozc.	1134681
+stritez n.becvou,rozc.	1134682
+stritez n.becvou,rozc.	1134683
+stritez n.becvou,rozc.	1134684
+strizovice	1134685
+strizovice	1134686
+strizovice,rozc.0.5	1134688
+stupava,na kopecku	1134689
+stupava,na kopecku	1134690
+stupava,naves	1134691
+stupava,naves	1134692
+stupava,rozc.stare hute	1134693
+stupava,rozc.stare hute	1134694
+stupava,samota	1134695
+stupava,samota	1134696
+stupava,u krize	1134697
+stupava,u krize	1134698
+sucha loz	1134699
+sucha loz,zd	1134700
+sucha loz,zd	1134701
+sucha loz,volenov	1134702
+sucha loz,volenov	1134703
+sucha loz,volenov,detsky tabor	1134704
+sucha loz,volenov,detsky tabor	1134705
+sucha loz,volenov,rozc.1.0	1134706
+sucha loz,volenov,rozc.1.0	1134707
+sulimov	1134708
+sulimov	1134709
+susice	1134710
+susice	1134711
+susice,nova ulice	1134712
+susice,nova ulice	1134713
+svarov	1134714
+svarov,paseky	1134715
+svarov,paseky	1134716
+svarov,pod svarovem	1134717
+svarov,pod svarovem	1134718
+sanov	1134721
+sanov,horni zast.	1134722
+sanov,horni zast.	1134723
+sanov,rozc.1.0	1134724
+sanov,rozc.1.0	1134725
+sanov,rozc.1.0	1134727
+sarovy	1134728
+sarovy	1134729
+sarovy,dvur lapac	1134730
+sarovy,dvur lapac	1134731
+sarovy,hor.konec	1134732
+sarovy,hor.konec	1134733
+selesovice	1134734
+selesovice	1134735
+stitna n.vlari-popov,brezova	1134736
+stitna n.vlari-popov,brezova	1134737
+stitna n.vlari-popov,popov	1134738
+stitna n.vlari-popov,stitna	1134739
+stitna n.vlari-popov,stitna	1134740
+stitna n.vlari-popov,stitna,bralova	1134741
+stitna n.vlari-popov,stitna,bralova	1134742
+stitna n.vlari-popov,stitna,prejezd	1134743
+stitna n.vlari-popov,stitna,prejezd	1134744
+studlov,rest.	1134745
+studlov,rest.	1134746
+studlov,tocna	1134747
+sumice,dol.konec	1134748
+sumice,dol.konec	1134749
+sumice,hor.konec	1134750
+sumice,skola	1134751
+sumice,skola	1134752
+sumice,zel.st.	1134753
+svabenice	1134754
+svabenice	1134755
+tecovice,malenovska	1134756
+tecovice,malenovska	1134757
+zlin,lhotka,rozc.	1134758
+zlin,lhotka,rozc.	1134759
+zlin,lhotka,rozc.	1134760
+tecovice	1134761
+tecovice	1134762
+teplice n.becvou,lazne	1134763
+teplice n.becvou,zel.st.	1134764
+tichov,dolni zast.	1134765
+tichov,dolni zast.	1134766
+tichov,kamenec	1134767
+tichov,kamenec	1134768
+tichov,obecni urad	1134769
+tichov,obecni urad	1134770
+tichov,tanecnice	1134771
+tichov,tanecnice	1134772
+tlumacov,holesovska	1134773
+tlumacov,holesovska	1134774
+tlumacov,hrebcin	1134775
+tlumacov,hrebcin	1134776
+tlumacov,kriz.	1134777
+tlumacov,masarykova	1134778
+tlumacov,namesti	1134779
+tlumacov,skalka	1134780
+tlumacov,skalka	1134781
+tlumacov,skalka cerp.st.	1134782
+topolna	1134783
+topolna	1134784
+traplice	1134785
+traplice	1134786
+traplice,hor.konec	1134787
+traplice,hor.konec	1134788
+traplice,skola	1134789
+traplice,skola	1134790
+trnava,fagus	1134791
+trnava,fagus	1134792
+trnava,hajenka	1134793
+trnava,hajenka	1134794
+trnava,pekarna	1134795
+trnava,pekarna	1134796
+trnava,rozc.	1134797
+trnava,skola	1134798
+trnava,skola	1134799
+trnava,u lipek	1134800
+trnava,u lipek	1134801
+trnava,dolansko	1134802
+trnava,dolansko	1134803
+trnava,jamice	1134804
+trnava,jamice	1134805
+trnava,papradna	1134806
+troubky-zdislavice,strouznik	1134807
+troubky-zdislavice,strouznik	1134808
+troubky-zdislavice,troubky,rest.	1134809
+troubky-zdislavice,troubky,rest.	1134810
+troubky-zdislavice,troubky,rozc.	1134811
+troubky-zdislavice,troubky,rozc.	1134812
+troubky-zdislavice,zdislavice	1134813
+troubky-zdislavice,zdislavice	1134814
+trebetice	1134815
+trebetice	1134816
+tucapy	1134817
+tucapy	1134818
+tucapy,hriste	1134819
+tupesy	1134820
+tupesy	1134821
+tupesy,k brestku	1134822
+tupesy,k brestku	1134823
+tupesy,u hriste	1134824
+tupesy,u hriste	1134825
+ublo,ms	1134826
+ublo,zast.	1134827
+ublo,zast.	1134828
+uherske hradiste,aut.nadr.	1134829
+uherske hradiste,aut.nadr.	1134830
+uherske hradiste,aut.nadr.	1134831
+uherske hradiste,aut.nadr.	1134832
+uherske hradiste,aut.nadr.	1134833
+uherske hradiste,aut.nadr.	1134834
+uherske hradiste,aut.nadr.	1134835
+uherske hradiste,aut.nadr.	1134836
+uherske hradiste,aut.nadr.	1134838
+uherske hradiste,aut.nadr.	1134839
+uherske hradiste,aut.nadr.	1134840
+uherske hradiste,aut.nadr.	1134841
+uherske hradiste,aut.nadr.	1134842
+uherske hradiste,aut.nadr.	1134843
+uherske hradiste,aut.nadr.	1134844
+uherske hradiste,aut.nadr.	1134845
+uherske hradiste,aut.nadr.	1134847
+uherske hradiste,aut.nadr.	1134848
+uherske hradiste,aut.nadr.	1134849
+uherske hradiste,aut.nadr.	1134850
+uherske hradiste,aut.nadr.	1134851
+uherske hradiste,aut.nadr.	1134853
+uherske hradiste,aut.nadr.	1134855
+uherske hradiste,aut.nadr.	1134859
+uherske hradiste,b.nemcove	1134860
+uherske hradiste,garaze csad	1134861
+uherske hradiste,garaze csad	1134862
+uherske hradiste,maratice,jaktare	1134863
+uherske hradiste,maratice,jaktare	1134864
+uherske hradiste,manesova	1134865
+uherske hradiste,manesova	1134866
+uherske hradiste,maratice,mesit	1134867
+uherske hradiste,maratice,mesit	1134868
+uherske hradiste,na rybniku	1134869
+uherske hradiste,na rybniku	1134870
+uherske hradiste,nemocnice	1134871
+uherske hradiste,pod svahy	1134872
+uherske hradiste,purkynova	1134873
+uherske hradiste,purkynova	1134874
+uherske hradiste,rybarny	1134875
+uherske hradiste,smetanovy sady	1134876
+uherske hradiste,sportovni	1134877
+uherske hradiste,sportovni	1134878
+uherske hradiste,stara tenice	1134879
+uherske hradiste,stara tenice	1134880
+uherske hradiste,jiriho z podebrad	1134881
+uherske hradiste,jiriho z podebrad	1134882
+uherske hradiste,studentske namesti	1134883
+uherske hradiste,studentske namesti	1134884
+uherske hradiste,svatojirske nabrezi	1134885
+uherske hradiste,svatojirske nabrezi	1134886
+uherske hradiste,svatovaclavska	1134887
+uherske hradiste,svatovaclavska	1134888
+uherske hradiste,sady,spitalky	1134889
+uherske hradiste,sady,spitalky	1134890
+uherske hradiste,sady,spitalky	1134891
+uherske hradiste,sady,spitalky	1134892
+uherske hradiste,tesco	1134893
+uherske hradiste,tesco	1134894
+uherske hradiste,tyrsovo nam.	1134895
+uherske hradiste,maratice,derflanska	1134896
+uherske hradiste,maratice,derflanska	1134897
+uherske hradiste,maratice,r.kubicka	1134898
+uherske hradiste,maratice,r.kubicka	1134899
+uherske hradiste,vychod vetrna	1134900
+uherske hradiste,vychod vetrna	1134901
+uherske hradiste,zel.st.	1134902
+uherske hradiste,zel.st.	1134903
+uherske hradiste,jarosov,blane	1134904
+uherske hradiste,jarosov,blane	1134905
+uherske hradiste,jarosov,louky	1134906
+uherske hradiste,jarosov,markov	1134908
+uherske hradiste,jarosov,naves	1134911
+uherske hradiste,jarosov,pivovar	1134912
+uherske hradiste,jarosov,pivovar	1134913
+uherske hradiste,jarosov,u bagru	1134914
+uherske hradiste,jarosov,u bagru	1134915
+uherske hradiste,maratice,dol.konec	1134916
+uherske hradiste,maratice,dol.konec	1134917
+uherske hradiste,maratice,hor.konec	1134918
+uherske hradiste,maratice,hor.konec	1134919
+uherske hradiste,maratice,hrbitov	1134920
+uherske hradiste,maratice,hrbitov	1134921
+uherske hradiste,maratice,hrbitov tocna	1134922
+uherske hradiste,maratice,skola	1134923
+uherske hradiste,maratice,skola	1134924
+uherske hradiste,mikovice,hlavni	1134925
+uherske hradiste,mikovice,hlavni	1134926
+uherske hradiste,mikovice,na prikope	1134927
+uherske hradiste,mikovice,na prikope	1134928
+uherske hradiste,sady,stred	1134931
+uherske hradiste,sady,za kovarnou	1134932
+uherske hradiste,sady,za kovarnou	1134933
+uherske hradiste,stepnice,u olsavky	1134936
+uherske hradiste,stepnice,za aleji	1134937
+uherske hradiste,stepnice,zahradky	1134938
+uherske hradiste,vesky,hor.konec	1134939
+uherske hradiste,vesky,hor.konec	1134940
+uherske hradiste,vesky,olsava	1134941
+uherske hradiste,vesky,olsava	1134942
+uhersky brod,ant.hrubeho	1134945
+uhersky brod,dopravni terminal	1134946
+uhersky brod,dopravni terminal	1134947
+uhersky brod,dopravni terminal	1134948
+uhersky brod,dopravni terminal	1134949
+uhersky brod,dopravni terminal	1134950
+uhersky brod,dopravni terminal	1134951
+uhersky brod,dopravni terminal	1134952
+uhersky brod,dopravni terminal	1134953
+uhersky brod,dopravni terminal	1134954
+uhersky brod,dopravni terminal	1134955
+uhersky brod,dopravni terminal	1134956
+uhersky brod,dopravni terminal	1134957
+uhersky brod,dum kultury	1134958
+uhersky brod,hlavni	1134959
+uhersky brod,hlavni	1134960
+uhersky brod,marianske namesti	1134961
+uhersky brod,marianske namesti	1134962
+uhersky brod,mocidla	1134963
+uhersky brod,mocidla	1134964
+uhersky brod,na chmelnici	1134965
+uhersky brod,neradice	1134966
+uhersky brod,neradice	1134967
+uhersky brod,nivnicka	1134968
+uhersky brod,novy hrbitov	1134969
+uhersky brod,obchodni	1134970
+uhersky brod,obchodni	1134971
+uhersky brod,osvoboditelu	1134972
+uhersky brod,osvoboditelu	1134973
+uhersky brod,poliklinika	1134974
+uhersky brod,praksicka	1134975
+uhersky brod,praksicka	1134976
+uhersky brod,sidliste olsava	1134977
+uhersky brod,slovacke namesti	1134978
+uhersky brod,slovacke strojirny	1134979
+uhersky brod,sokolovna	1134980
+uhersky brod,sokolovna	1134981
+uhersky brod,stadion lapac	1134982
+uhersky brod,stadion lapac	1134983
+uhersky brod,sumicka	1134984
+uhersky brod,sumicka	1134985
+uhersky brod,tovarni	1134986
+uhersky brod,tovarni	1134987
+uhersky brod,u splavu	1134988
+uhersky brod,u splavu	1134989
+uhersky brod,vetrna	1134990
+uhersky brod,vetrna	1134991
+uhersky brod,vlcnovska	1134992
+uhersky brod,zimni stadion	1134993
+uhersky brod,zimni stadion	1134994
+uhersky brod,zs na vysluni	1134995
+uhersky brod,zs na vysluni	1134996
+uhersky brod,zs pod vinohrady	1134997
+uhersky brod,havrice	1134998
+uhersky brod,havrice	1134999
+uhersky brod,havrice,dolni	1135000
+uhersky brod,havrice,dolni	1135001
+uhersky brod,havrice,ms	1135002
+uhersky brod,havrice,ms	1135003
+uhersky brod,kralov	1135004
+uhersky brod,kralov	1135005
+uhersky brod,marsov,rozc.6.0	1135006
+uhersky brod,marsov,rozc.6.0	1135007
+uhersky brod,tesov	1135008
+uhersky brod,tesov	1135009
+uhersky brod,ujezdec	1135010
+uhersky brod,ujezdec	1135011
+uhersky brod,ujezdec	1135012
+uhersky brod,ujezdec	1135013
+uhersky brod,ujezdec,zel.st.	1135014
+uhersky ostroh,dyas	1135015
+uhersky ostroh,dyas	1135016
+uhersky ostroh,most	1135017
+uhersky ostroh,namesti	1135018
+uhersky ostroh,rest.osmek	1135019
+uhersky ostroh,rest.osmek	1135020
+uhersky ostroh,tocna	1135021
+uhersky ostroh,zavod cd	1135022
+uhersky ostroh,zavod cd	1135023
+uhersky ostroh,kvacice	1135024
+uhersky ostroh,kvacice	1135025
+uhrice	1135026
+uhrice,pancocha	1135027
+uhrice,pancocha	1135028
+uhricice	1135029
+uhricice	1135030
+ujezd	1135031
+ujezd	1135032
+ujezd,pekarna	1135033
+ujezd,pekarna	1135034
+ujezd,skola	1135035
+ujezdec	1135036
+ujezdec	1135037
+usti,osada marianske udoli	1135038
+usti,poz.zbroj.	1135040
+usti,poz.zbroj.	1135041
+usti,rozc.	1135042
+usti,rozc.	1135043
+usti,tocna	1135044
+valasska bystrice,centrum	1135045
+valasska bystrice,centrum	1135046
+valasska bystrice,hlavacky	1135049
+valasska bystrice,hlavacky	1135050
+valasska bystrice,hriste	1135051
+valasska bystrice,hriste	1135052
+valasska bystrice,kelnar	1135053
+valasska bystrice,kostel	1135054
+valasska bystrice,kostel	1135055
+valasska bystrice,kriznice	1135056
+valasska bystrice,kriznice	1135057
+valasska bystrice,kriznice	1135058
+valasska bystrice,kriznice	1135059
+valasska bystrice,leskovec	1135060
+valasska bystrice,leskovec	1135061
+valasska bystrice,leskovec	1135062
+valasska bystrice,leskovec	1135063
+valasska bystrice,na horach	1135064
+valasska bystrice,na horach	1135065
+valasska bystrice,paseky	1135066
+valasska bystrice,paseky	1135067
+valasska bystrice,rika	1135068
+valasska bystrice,rika	1135069
+valasska bystrice,spina	1135070
+valasska bystrice,skola	1135071
+valasska bystrice,skola	1135072
+valasska bystrice,tisove	1135073
+valasska bystrice,tisove	1135074
+valasska bystrice,u machycku	1135075
+valasska bystrice,u machycku	1135076
+valasska bystrice,u micky	1135077
+valasska bystrice,u micky	1135078
+valasska bystrice,u petruzelu	1135079
+valasska bystrice,u petruzelu	1135080
+valasska bystrice,udoli zary	1135081
+valasska polanka,obu	1135082
+valasska polanka,obu	1135083
+valasska polanka,rozc.	1135084
+valasska polanka,rozc.	1135085
+valasska polanka,skola	1135086
+valasska polanka,skola	1135087
+valasska polanka,verecne	1135088
+valasska polanka,verecne	1135089
+valasska senice,ii	1135090
+valasska senice,ii	1135091
+valasska senice,iii	1135092
+valasska senice,iii	1135093
+valasska senice,jednota	1135094
+valasska senice,jednota	1135095
+valasska senice,konecna	1135096
+valasska senice,rest.	1135097
+valasska senice,rest.	1135098
+valasske klobouky,aut.st.	1135099
+valasske klobouky,aut.st.	1135100
+valasske klobouky,aut.st.	1135101
+valasske klobouky,aut.st.	1135102
+valasske klobouky,aut.st.	1135103
+valasske klobouky,koliba	1135104
+valasske klobouky,koliba	1135105
+valasske klobouky,poliklinika	1135106
+valasske klobouky,poliklinika	1135107
+valasske klobouky,provozovna	1135108
+valasske klobouky,provozovna	1135109
+valasske klobouky,sus	1135110
+valasske klobouky,sus	1135111
+valasske klobouky,valaska	1135112
+valasske klobouky,valaska	1135113
+valasske klobouky,zav.igla	1135114
+valasske klobouky,zav.igla	1135115
+valasske klobouky,zs	1135116
+valasske klobouky,zel.st.	1135117
+valasske klobouky,lipina	1135118
+valasske klobouky,lipina	1135119
+valasske klobouky,mirosov	1135120
+valasske klobouky,mirosov	1135121
+valasske klobouky,smolina	1135122
+valasske klobouky,smolina	1135123
+valasske klobouky,smolina,detsky domov	1135124
+valasske klobouky,smolina,detsky domov	1135125
+valasske klobouky,smolina,haj	1135127
+valasske klobouky,sychrov	1135128
+valasske klobouky,sychrov	1135129
+valasske mezirici,aut.st.	1135130
+valasske mezirici,aut.st.	1135132
+valasske mezirici,aut.st.	1135133
+valasske mezirici,aut.st.	1135134
+valasske mezirici,aut.st.	1135135
+valasske mezirici,aut.st.	1135137
+valasske mezirici,aut.st.	1135139
+valasske mezirici,aut.st.	1135140
+valasske mezirici,aut.st.	1135141
+valasske mezirici,aut.st.	1135142
+valasske mezirici,aut.st.	1135143
+valasske mezirici,aut.st.	1135144
+valasske mezirici,aut.st.	1135145
+valasske mezirici,aut.st.	1135146
+valasske mezirici,aut.st.	1135147
+valasske mezirici,deza i	1135149
+valasske mezirici,jednota	1135150
+valasske mezirici,jednota	1135151
+valasske mezirici,krizna ul.rozc.	1135152
+valasske mezirici,krizna ul.rozc.	1135153
+valasske mezirici,masarykova rozc.	1135154
+valasske mezirici,masarykova rozc.	1135155
+valasske mezirici,prov.csad	1135156
+valasske mezirici,prov.csad	1135157
+valasske mezirici,rozc.k nem.	1135158
+valasske mezirici,rozc.k nem.	1135159
+valasske mezirici,u sklaren	1135160
+valasske mezirici,u sklaren	1135161
+valasske mezirici,sokolovna	1135162
+valasske mezirici,sokolovna	1135163
+valasske mezirici,skola krizna	1135164
+valasske mezirici,skola krizna	1135165
+valasske mezirici,tesco	1135166
+valasske mezirici,tesco	1135167
+valasske mezirici,u nemocnice	1135168
+valasske mezirici,u nemocnice	1135169
+valasske mezirici,vsetinska	1135170
+valasske mezirici,vsetinska	1135171
+valasske mezirici,za drahou	1135172
+valasske mezirici,za drahou	1135173
+valasske mezirici,zel.st.	1135174
+valasske mezirici,zel.st.	1135175
+valasske mezirici,hrachovec,cihelna	1135176
+valasske mezirici,hrachovec,cihelna	1135177
+valasske mezirici,lhota	1135178
+valasske mezirici,lhota	1135179
+valasske mezirici,lhota,dol.konec	1135180
+valasske mezirici,lhota,dol.konec	1135181
+valasske mezirici,podlesi,brdky	1135182
+valasske mezirici,podlesi,brdky	1135183
+valasske mezirici,podlesi,dom.duch.	1135184
+valasske mezirici,podlesi,dom.duch.	1135185
+valasske mezirici,podlesi,rest.	1135190
+valasske mezirici,podlesi,rest.	1135191
+valasske mezirici,podlesi,tocna	1135192
+valasske mezirici,podlesi,u kamasu	1135193
+valasske mezirici,podlesi,u kamasu	1135194
+valasske prikazy,obu	1135195
+valasske prikazy,obu	1135196
+valasske prikazy,rozc.	1135197
+valasske prikazy,rozc.	1135198
+vapenice,hor.konec	1135199
+vapenice,hor.konec	1135200
+vapenice,chata lopata	1135201
+vapenice,chata lopata	1135202
+vapenice,obecni urad	1135203
+vapenice,obecni urad	1135204
+vapenice,prodejna jednota	1135205
+vapenice,prodejna jednota	1135206
+vapenice,tocna	1135207
+vapenice,kominky	1135208
+vapenice,kominky	1135209
+vapenice,losky	1135210
+vapenice,losky	1135211
+vapenice,mikulcin vrch,rozc.	1135212
+vapenice,mikulcin vrch,rozc.	1135213
+vazany	1135214
+vazany	1135215
+vazany	1135216
+vazany	1135217
+velehrad,cihelna	1135218
+velehrad,cihelna	1135219
+velehrad,hor.konec	1135220
+velehrad,hor.konec	1135221
+velehrad,namesti	1135222
+velehrad,namesti	1135223
+velehrad,namesti	1135224
+velehrad,polesi	1135225
+velehrad,polesi	1135226
+velehrad,rozc.modra	1135227
+velehrad,rozc.modra	1135228
+velehrad,u rybniku	1135229
+velehrad,u rybniku	1135230
+velehrad,upravna vody	1135231
+velehrad,upravna vody	1135232
+veletiny,drevodel	1135233
+veletiny,drevodel	1135234
+veletiny,kaplicka	1135235
+veletiny,kriz.	1135236
+veletiny,kriz.	1135238
+velka lhota,kostel	1135239
+velka lhota,kostel	1135240
+velka lhota,na blatnem	1135241
+velka lhota,na blatnem	1135242
+velka lhota,na kute	1135243
+velka lhota,na kute	1135244
+velka lhota,tocna	1135245
+velka lhota,u krize	1135246
+velka lhota,u krize	1135247
+velka lhota,u pavlu	1135248
+velka lhota,u pavlu	1135249
+velka lhota,mala lhota,rozc.	1135250
+velka lhota,mala lhota,rozc.	1135251
+velke karlovice,hotel kratochvil	1135252
+velke karlovice,hotel kratochvil	1135253
+velke karlovice,obecni urad	1135254
+velke karlovice,obecni urad	1135255
+velke karlovice,rozc.podtate	1135256
+velke karlovice,rozc.podtate	1135257
+velke karlovice,rozc.podtate	1135258
+velke karlovice,rozc.podtate	1135259
+velke karlovice,rozc.solan	1135260
+velke karlovice,rozc.solan	1135261
+velke karlovice,u hodulaku	1135262
+velke karlovice,u hodulaku	1135263
+velke karlovice,u nadrazi	1135264
+velke karlovice,u nadrazi	1135265
+velke karlovice,bzove-solan,rozc.	1135266
+velke karlovice,bzove-solan,rozc.	1135267
+velke karlovice,bzove-solan,tur.chata	1135268
+velke karlovice,bzove-solan,tur.chata	1135269
+velke karlovice,jezerne	1135270
+velke karlovice,jezerne	1135271
+velke karlovice,leskove,hotel razula	1135272
+velke karlovice,leskove,hotel razula	1135273
+velke karlovice,leskove,pod javorem	1135274
+velke karlovice,leskove,rozc.u tabuli	1135276
+velke karlovice,leskove,rozc.u tabuli	1135277
+velke karlovice,leskove,u dornaku	1135278
+velke karlovice,leskove,u dornaku	1135279
+velke karlovice,milonov,hotel	1135280
+velke karlovice,milonov,penzion	1135281
+velke karlovice,milonov,penzion	1135282
+velke karlovice,milonov,rozc.	1135283
+velke karlovice,milonov,rozc.	1135284
+velke karlovice,milonov,u malinu	1135285
+velke karlovice,milonov,u malinu	1135286
+velke karlovice,pluskovec,stred	1135287
+velke karlovice,pluskovec,stred	1135288
+velke karlovice,pluskovec,tocna	1135289
+velke karlovice,podtate,pila	1135290
+velke karlovice,podtate,pila	1135291
+velke karlovice,podtate,rozc.tisnavy	1135292
+velke karlovice,podtate,rozc.tisnavy	1135293
+velke karlovice,podtate,rozc.tisnavy	1135294
+velke karlovice,podtate,rozc.tisnavy	1135295
+velke karlovice,podtate,svetla	1135296
+velke karlovice,podtate,u polanskych	1135297
+velke karlovice,podtate,u polanskych	1135298
+velke karlovice,tisnavy,hasicska zbrojnice	1135299
+velke karlovice,tisnavy,hasicska zbrojnice	1135300
+velke karlovice,tisnavy,tocna	1135301
+velke karlovice,tisnavy,u vojvodiku	1135302
+velke karlovice,tisnavy,u vojvodiku	1135303
+velke karlovice,tisnavy,vyrobni zona	1135304
+velke karlovice,tisnavy,vyrobni zona	1135305
+velky orechov,aut.st.	1135306
+velky orechov,aut.st.	1135307
+velky orechov,rest.	1135308
+velky orechov,rest.	1135309
+vesela,rozc.1.0	1135310
+vesela,rozc.1.0	1135311
+vesela,u skoly	1135312
+vesela,u skoly	1135313
+veseli n.mor.,zel.st.	1135314
+veseli n.mor.,brestek	1135315
+veseli n.mor.,brestek	1135316
+veseli n.mor.,chaloupky	1135317
+veseli n.mor.,chaloupky	1135318
+veseli n.mor.,milokost	1135319
+veseli n.mor.,milokost	1135320
+vezky	1135321
+vezky	1135322
+vezky,vlci doly	1135325
+vidce,fabian	1135326
+vidce,hajny	1135327
+vidce,hajny	1135328
+vidce,krizan	1135329
+vidce,krizan	1135330
+vidce,kriznice	1135331
+vidce,kriznice	1135332
+vidce,portas	1135333
+vidce,portas	1135334
+vidce,skola	1135335
+vidce,skola	1135336
+vigantice,jednota	1135337
+vigantice,jednota	1135338
+vigantice,stolarstvi	1135339
+vigantice,stolarstvi	1135340
+vigantice,skola	1135341
+vigantice,skola	1135342
+vitonice,kriz.	1135343
+vitonice,kriz.	1135344
+vitonice,skola	1135345
+vitonice,vetrak	1135346
+vitonice,vetrak	1135347
+vizovice,lazenska	1135348
+vizovice,lazenska	1135349
+vizovice,lazenska tocna	1135350
+vizovice,namesti	1135351
+vizovice,namesti	1135352
+vizovice,razov	1135353
+vizovice,razov	1135354
+vizovice,ricanska	1135355
+vizovice,ricanska	1135356
+vizovice,u transformatoru	1135357
+vizovice,u transformatoru	1135358
+vizovice,chrastesov,dolni zast.	1135359
+vizovice,chrastesov,dolni zast.	1135360
+vizovice,chrastesov,obecni dum	1135361
+vizovice,chrastesov,stred	1135362
+vizovice,chrastesov,stred	1135363
+vlachova lhota	1135364
+vlachova lhota	1135365
+vlachovice	1135366
+vlachovice	1135367
+vlachovice,sidliste	1135368
+vlachovice,sidliste	1135369
+vlachovice,zabrani	1135370
+vlachovice,vrbetice	1135372
+vlachovice,vrbetice	1135373
+vlachovice,vrbetice,u polomiku	1135374
+vlachovice,vrbetice,u polomiku	1135375
+vlckova,most	1135376
+vlckova,most	1135377
+vlckova,rozc.	1135378
+vlckova,rozc.	1135379
+vlckova,rozc.	1135380
+vlckova,tocna	1135381
+vlckova,zast.	1135382
+vlckova,zast.	1135383
+vlcnov,araver	1135384
+vlcnov,araver	1135385
+vlcnov,brodska	1135386
+vlcnov,brodska	1135387
+vlcnov,dol.konec	1135388
+vlcnov,dol.konec	1135389
+vlcnov,hor.konec	1135390
+vlcnov,hor.konec	1135391
+vlcnov,kriz.	1135392
+vlcnov,kriz.	1135393
+vlcnov,sokolovna	1135394
+vlcnov,sokolovna	1135395
+vlkos,prumysl.areal	1135396
+vlkos,prumysl.areal	1135397
+vlkos,sokolovna	1135398
+vlkos,sokolovna	1135399
+vrbka	1135400
+vrbka	1135401
+vrbka	1135402
+vrbka	1135403
+vrbka,tabarky	1135404
+vrbka,tabarky	1135405
+vrchoslavice	1135406
+vrchoslavice	1135407
+vrchoslavice,dlouha ves	1135408
+vrchoslavice,dlouha ves	1135409
+vsetin,4.kvetna	1135410
+vsetin,4.kvetna	1135411
+vsetin,dolni jasenka	1135441
+vsetin,dolni jasenka	1135442
+vsetin,dolni namesti	1135443
+vsetin,dolni namesti	1135444
+vsetin,horni jasenka	1135445
+vsetin,horni jasenka	1135446
+vsetin,prumyslova zona i	1135448
+vsetin,prumyslova zona i	1135449
+vsetin,sychrov	1135454
+vsetin,sychrov	1135455
+vsetin,vesnik	1135457
+vsetin,vesnik	1135458
+vsetin,bobrky	1135463
+vsetin,bobrky	1135464
+vsetin,jasenice,climax	1135472
+vsetin,jasenice,climax	1135473
+vsetin,jasenice,i	1135474
+vsetin,jasenice,i	1135475
+vsetin,jasenice,technicke sluzby	1135476
+vsetin,jasenice,technicke sluzby	1135477
+vsetin,jasenice,viii	1135479
+vsetin,jasenice,viii	1135480
+vsetin,jasenice,xv	1135481
+vsetin,jasenka,hriste	1135482
+vsetin,jasenka,hriste	1135483
+vsetin,jasenka,lom	1135484
+vsetin,jasenka,lom	1135485
+vsetin,jasenka,pod babykou	1135486
+vsetin,jasenka,pod babykou	1135487
+vsetin,jasenka,sidliste	1135488
+vsetin,jasenka,sidliste	1135489
+vsetin,jasenka,zastavka	1135490
+vsetin,jasenka,zastavka	1135491
+vsetin,lazky	1135492
+vsetin,lazky	1135493
+vsetin,luh i	1135494
+vsetin,luh ii	1135496
+vsetin,luh iii	1135498
+vsetin,luh iii	1135499
+vsetin,rokytnice	1135504
+vsetin,rokytnice	1135505
+vsetin,rokytnice,hor.zast.	1135506
+vsetin,rokytnice,hor.zast.	1135507
+vsetin,rokytnice,irisa	1135508
+vsetin,rokytnice,irisa	1135509
+vsetin,travniky,skola	1135532
+vsechovice,aut.st.	1135535
+vsechovice,aut.st.	1135536
+vsechovice,aut.st.	1135537
+vsechovice,u juhyne	1135539
+vsechovice,u juhyne	1135540
+vsechovice,prilesi,rozc.	1135541
+vsechovice,prilesi,rozc.	1135542
+vsemina,hajenka	1135543
+vsemina,hajenka	1135544
+vsemina,horansko	1135545
+vsemina,horansko	1135546
+vsemina,obecni urad	1135547
+vsemina,obecni urad	1135548
+vsemina,tocna	1135549
+vsemina,u fojtu	1135550
+vsemina,u fojtu	1135551
+vsemina,u kachtiku	1135552
+vsemina,u kachtiku	1135553
+vysoke pole	1135554
+vysoke pole	1135555
+vysoke pole,rozc.drnovice	1135556
+vysoke pole,rozc.drnovice	1135557
+vysoke pole,rozc.drnovice	1135558
+vysoke pole,podpoli	1135559
+vysoke pole,podpoli	1135560
+vyskov,aut.nadr.	1135561
+vyskov,aut.nadr.	1135562
+vyskov,aut.nadr.	1135563
+vyskov,trziste	1135564
+vyskov,trziste	1135565
+vyskov,u podchodu	1135566
+vyskov,u podchodu	1135567
+vyskov,zel.st.	1135568
+vyskov,zel.st.	1135569
+vyskov,marchanice	1135570
+vyskov,marchanice	1135571
+vyskovec	1135572
+vyskovec,bosacky	1135573
+vyskovec,bosacky	1135574
+vyskovec,hribovny,tocna	1135575
+zadverice-rakova,rakova	1135576
+zadverice-rakova,rakova,dolni zast.	1135577
+zadverice-rakova,rakova,dolni zast.	1135578
+zadverice-rakova,rakova,palenice	1135579
+zadverice-rakova,rakova,palenice	1135580
+zadverice-rakova,zadverice	1135581
+zadverice-rakova,zadverice	1135582
+zadverice-rakova,zadverice,jednota	1135583
+zadverice-rakova,zadverice,jednota	1135584
+zadverice-rakova,zadverice,paseky	1135585
+zadverice-rakova,zadverice,paseky	1135586
+zahnasovice	1135587
+zahnasovice	1135588
+zahnasovice,kamenak	1135589
+zahnasovice,kamenak	1135590
+zahnasovice,u hrbitova	1135591
+zahnasovice,u hrbitova	1135592
+zahorovice	1135593
+zahorovice	1135594
+zahorovice,dol.konec	1135595
+zahorovice,dol.konec	1135596
+zahorovice,hor.konec	1135597
+zahorovice,hor.konec	1135598
+zariecie,stred	1135599
+zariecie,stred	1135600
+zarici,obu	1135601
+zarici,obu	1135602
+zarici,plucisko	1135604
+zarici,plucisko	1135605
+zarici,u mostu	1135606
+zarici,u mostu	1135607
+zastrizly	1135608
+zastrizly,rozc.0.3	1135609
+zastrizly,rozc.0.3	1135610
+zasova,konecna	1135611
+zasova,konecna	1135612
+zasova,pod zapadlym	1135613
+zasova,pod zapadlym	1135614
+zasova,rozc.vesela	1135615
+zasova,rozc.vesela	1135616
+zasova,stracka	1135617
+zasova,stracka	1135618
+zasova,skola	1135619
+zasova,skola	1135620
+zasova,u chovatelu	1135621
+zasova,u chovatelu	1135622
+zasova,zdrav.str.	1135623
+zasova,zdrav.str.	1135624
+zasova,zel.st.	1135626
+zasova,vesela,dol.konec	1135627
+zasova,vesela,dol.konec	1135628
+zasova,vesela,stred	1135629
+zborovice,obu	1135630
+zborovice,obu	1135631
+zborovice,skola	1135632
+zborovice,skola	1135633
+zborovice,zavod	1135634
+zborovice,zavod	1135635
+zborovice,medlov	1135636
+zborovice,medlov	1135637
+zdechov,hotel	1135638
+zdechov,kolonie	1135639
+zdechov,kolonie	1135640
+zdechov,skola	1135641
+zdechov,skola	1135642
+zdechov,misny	1135643
+zdechov,misny	1135644
+zdounky,nam.	1135645
+zdounky,nam.	1135646
+zdounky,rozc.divoky	1135647
+zdounky,rozc.divoky	1135648
+zdounky,zel.st.	1135649
+zdounky,cvrcovice	1135650
+zdounky,cvrcovice	1135651
+zdounky,divoky	1135652
+zdounky,lebedov	1135653
+zdounky,lebedov	1135654
+zdounky,netcice	1135655
+zdounky,netcice	1135656
+zdounky,tesanky	1135657
+zdounky,tesanky	1135658
+zlamanec	1135659
+zlechov,kriz.	1135662
+zlechov,kriz.	1135663
+zlechov,kriz.	1135664
+zlechov,olsi	1135665
+zlechov,olsi	1135666
+zlin,aut.nadr.	1135667
+zlin,aut.nadr.	1135668
+zlin,aut.nadr.	1135669
+zlin,aut.nadr.	1135670
+zlin,aut.nadr.	1135671
+zlin,aut.nadr.	1135672
+zlin,aut.nadr.	1135673
+zlin,aut.nadr.	1135675
+zlin,aut.nadr.	1135676
+zlin,aut.nadr.	1135677
+zlin,aut.nadr.	1135678
+zlin,aut.nadr.	1135679
+zlin,aut.nadr.	1135680
+zlin,aut.nadr.	1135681
+zlin,aut.nadr.	1135682
+zlin,aut.nadr.	1135683
+zlin,aut.nadr.	1135684
+zlin,aut.nadr.	1135685
+zlin,aut.nadr.	1135686
+zlin,aut.nadr.	1135687
+zlin,aut.nadr.	1135688
+zlin,aut.nadr.	1135689
+zlin,aut.nadr.	1135690
+zlin,aut.nadr.	1135691
+zlin,aut.nadr.	1135692
+zlin,aut.nadr.	1135693
+zlin,aut.nadr.	1135694
+zlin,aut.nadr.	1135695
+zlin,aut.nadr.	1135696
+zlin,aut.nadr.	1135697
+zlin,aut.nadr.	1135698
+zlin,aut.nadr.	1135699
+zlin,ciganov	1135700
+zlin,cepkov	1135702
+zlin,cepkov	1135703
+zlin,divadlo	1135704
+zlin,dlouha	1135706
+hradska	1135707
+hradska	1135708
+zlin,mladcovska	1135709
+zlin,mladcovska	1135710
+zlin,nam.miru	1135711
+zlin,nam.prace	1135712
+zlin,nam.prace	1135713
+zlin,poliklinika	1135714
+skolni	1135716
+u zamku	1135717
+u zamku	1135718
+zlin,vysoka mez	1135724
+zlin,vysoka mez	1135725
+zlin,zahradnicka	1135726
+zlin,zahradnicka	1135727
+zlin,zimni lazne	1135728
+zimni stadion	1135729
+zimni stadion	1135730
+chlum	1135731
+zlin,klecuvka	1135732
+zlin,klecuvka	1135733
+zlin,kostelec,hrbitov	1135734
+zlin,kostelec,hrbitov	1135735
+zlin,kostelec,lazne rozc.	1135736
+zlin,kostelec,lazne rozc.	1135737
+zlin,kostelec,lazne-stipska	1135738
+zlin,kostelec,lazne-stipska	1135739
+zlin,kudlov,dolni konec	1135740
+zlin,kudlov,dolni konec	1135741
+zlin,kudlov,garaze	1135742
+zlin,kudlov,garaze	1135743
+zlin,kudlov,prukop	1135746
+zlin,kudlov,prukop	1135747
+kudlov,stred	1135748
+kudlov,stred	1135749
+zlin,kudlov,u pomniku padlych	1135750
+zlin,kudlov,vyhledy	1135752
+zlin,kudlov,vyhledy	1135753
+zlin,lesna,zoo zadni vstup	1135754
+zlin,lesna,zoo zadni vstup	1135755
+lhotka	1135756
+zlin,louky,kriz.	1135757
+zlin,louky,kriz.	1135758
+zlin,sramkova	1135759
+zlin,sramkova	1135760
+zlin,luzkovice,na gruntech	1135762
+zlin,malenovice,paseky	1135763
+zlin,malenovice,paseky	1135764
+zlin,malenovice,kriz.	1135765
+zlin,malenovice,kriz.	1135766
+zlin,nad prohledem	1135767
+zlin,nad prohledem	1135768
+zlin,nad prohledem	1135769
+malenovice,obchodni zona	1135771
+malenovice,obchodni zona	1135772
+zlin,malenovice,skola	1135773
+zlin,malenovice,skola	1135774
+zlin,malenovice,tecovska	1135775
+zlin,malenovice,tecovska	1135776
+zlin,malenovice,zps	1135777
+zlin,malenovice,zps	1135778
+zlin,kostelec,prehrada	1135779
+zlin,kostelec,prehrada	1135780
+zlin,mladcova,bartosuv dum	1135781
+zlin,mladcova,bartosuv dum	1135782
+zlin,mladcova,hrbitov	1135783
+zlin,mladcova,hrbitov	1135784
+zlin,mladcova,hriste	1135785
+zlin,mladcova,hriste	1135786
+zlin,mladcova,rozvodna	1135787
+zlin,mladcova,rozvodna	1135788
+zlin,priluky	1135789
+zlin,priluky	1135790
+zlin,salas,tocna	1135791
+zlin,salas,zast.	1135792
+zlin,salas,zast.	1135793
+zlin,stipa,posta	1135794
+zlin,stipa,posta	1135795
+stipa,pod vetrakem	1135796
+stipa,skola	1135797
+stipa,skola	1135798
+zlin,stipa,u potoka	1135800
+zlin,u majaku	1135801
+zlin,u majaku	1135802
+zlobice,naves	1135806
+zlobice,naves	1135807
+zlobice,skola	1135809
+zlobice,bojanovice	1135810
+zubri,centrum	1135811
+zubri,centrum	1135812
+zubri,gumarny	1135813
+zubri,gumarny	1135814
+zubri,klub	1135815
+zubri,klub	1135816
+zubri,kovarna	1135817
+zubri,kovarna	1135818
+zubri,pod rozcestim	1135819
+zubri,pod rozcestim	1135820
+zubri,rozc.stare zubri	1135821
+zubri,rozc.stare zubri	1135822
+zubri,tocna	1135823
+zubri,u doricaku	1135824
+zubri,u doricaku	1135825
+zubri,u pernicu	1135826
+zubri,u pernicu	1135827
+zubri,vlkoprdy	1135828
+zubri,vlkoprdy	1135829
+zubri,vyzk.ustav	1135830
+zubri,vyzk.ustav	1135831
+zubri,zel.st.	1135832
+zubri,zel.st.	1135833
+zubri,stare zubri	1135834
+zakovice,kult.dum	1135835
+zalkovice,jednota	1135837
+zalkovice,jednota	1135838
+zalkovice,rest.	1135839
+zalkovice,rest.	1135840
+zelatovice,naves	1135841
+zelatovice,naves	1135842
+zelechovice n.drev.,host.	1135843
+zelechovice n.drev.,host.	1135844
+zelechovice n.drev.,kozacka	1135845
+zelechovice n.drev.,kozacka	1135846
+zelechovice n.drev.,kriz.	1135847
+zelechovice n.drev.,kriz.	1135848
+zelechovice n.drev.,most	1135849
+zelechovice n.drev.,most	1135850
+zelechovice n.drev.,oborky	1135851
+zelechovice n.drev.,oborky	1135852
+zelechovice n.drev.,paseky	1135853
+zelechovice n.drev.,paseky	1135854
+zelechovice,pricni	1135855
+zelechovice n.drev.,sklady	1135856
+zelechovice n.drev.,sklady	1135857
+zelechovice,stred	1135858
+zelechovice n.drev.,skola	1135859
+zelechovice n.drev.,skola	1135860
+zelechovice,tocna u skoly	1135861
+zelechovice n.drev.,zbrojnice	1135862
+zelechovice n.drev.,zd	1135863
+zelechovice n.drev.,zd	1135864
+zelechovice n.drev.,zel.udoli	1135865
+zelechovice n.drev.,zel.udoli	1135866
+zeranovice	1135867
+zeranovice	1135868
+zeranovice,bednarna	1135869
+zeranovice,bednarna	1135870
+zeranovice,prosochov	1135871
+zeranovice,prosochov	1135872
+zitkova,obecni urad	1135873
+zitkova,obecni urad	1135874
+zitkova,rekr.str.	1135875
+zitkova,rozc.	1135876
+zitkova,rozc.	1135877
+zitkova,zd	1135878
+zitkova,zd	1135879
+zitkova,polany	1135880
+zitkova,polany	1135881
+zlutava,dolni zast.	1135882
+zlutava,dolni zast.	1135883
+zlutava,hradlo	1135884
+zlutava,hradlo	1135885
+zlutava,skola	1135886
+zlutava,skola	1135887
+zlutava,tocna	1135888
+zlutava,zlaby	1135889
+zlutava,zlaby	1135890
+pribor,u posty	1229663
+pribor,u skol	1229664
+strilky,nam.	1557995
+valasske mezirici,podlesi,drazky	1557996
+zlin,vezove domy	1558005
+zlin,vezove domy	1558006
+zlin,vezove domy	1558007
+zlin,vezove domy	1558008
+zlin,vezove domy	1558009
+holesov,sfinx	1558010
+holesov,sfinx	1558011
+zdounky,nam.	1558013
+brestek,dedina	1558014
+brestek,obecni urad	1558015
+drietoma,jednota	1558016
+drietoma,jednota	1558017
+kostolna-zariecie,nova stvrt	1558022
+kostolna-zariecie,nova stvrt	1558023
+trencin,old herold	1558030
+trencin,old herold	1558031
+uherske hradiste,sady,stred	1558032
+uherske hradiste,sady,stred	1558033
+stary hrozenkov,celnice	1558036
+trencin,zablatie,cint.	1558037
+trencin,zablatie,cint.	1558038
+mestecko,jednota	1558041
+mestecko,jednota	1558042
+puchov,1.maja i.	1558043
+puchov,1.maja i.	1558044
+holesov,vsetuly,u uhliru	1558045
+holesov,vsetuly,u uhliru	1558046
+popovice	1558056
+bohuslavice n.vlari,obecni urad	1558062
+uherske hradiste,vesky,stred	1558063
+uherske hradiste,vesky,stred	1558064
+borsice,obecni urad	1561752
+borsice,obecni urad	1561753
+valasske mezirici,podlesi,drazky	1565445
+vsetin,ohrada	1565446
+vsetin,ohrada	1565447
+vsetin,ohrada	1565448
+zasova,zel.st.	1565449
+zlin,kudlov,myslivna	1591322
+zlin,kudlov,myslivna	1591323
+litencice,u kovarny	1609814
+holesov,nam.	1628310
+holesov,6.kvetna skola	1628311
+holesov,6.kvetna skola	1628312
+holesov,6.kvetna u mostu	1628313
+holesov,6.kvetna u mostu	1628314
+hustenovice	1628315
+hustenovice	1628316
+vsetin,aut.nadr.	1628326
+hulin,zahlinice,u prejezdu	1628327
+holesov,poliklinika	1628328
+holesov,poliklinika	1628329
+holesov,dukelska	1628330
+hulin,chrastany	1635774
+komna,novy dvur	1635775
+kyjov,csad	1635776
+trencin,aut.st.	1635777
+trencin,hasicska	1635778
+trencin,hasicska	1635779
+holesov,dukelska	1635780
+vezky,rozc.	1650695
+vezky,rozc.	1650696
+pribor,tatra	1665621
+hostalkova,jednota obuv	1714138
+hostalkova,jednota obuv	1714139
+bystrice p.host.,nam.	1732837
+lesna,jasenice,stred	1800186
+lesna,jasenice,stred	1800187
+jalubi,u posty	1803932
+jalubi,u posty	1803933
+stary hrozenkov,dol.konec	1803935
+stary hrozenkov,dol.konec	1803936
+veletiny,kriz.	1803937
+biskupice,rozc.0.2	1871438
+biskupice,rozc.0.2	1871439
+halenkov,stred	1871440
+halenkov,stred	1871441
+valasska bystrice,hajdusky	1871443
+valasska bystrice,hajdusky	1871444
+pribor,sibenak	1871445
+pribor,sibenak	1871446
+bystrice p.host.,bilavsko	1882724
+loucka,domov pro seniory	1916565
+loucka,domov pro seniory	1916566
+kojetin,zel.st.	1984283
+vsetin,aut.nadr.	1984284
+vsetin,aut.nadr.	1984285
+vsetin,aut.nadr.	1984286
+vsetin,aut.nadr.	1984287
+vsetin,aut.nadr.	1984288
+vsetin,aut.nadr.	1984289
+vsetin,aut.nadr.	1984290
+vsetin,aut.nadr.	1984291
+vsetin,aut.nadr.	1984292
+zlechov,keramika	1984293
+zlechov,keramika	1984294
+kromeriz,bezrucuv park	mhd_kromeriz_679_p6
+kromeriz,bezrucuv park	mhd_kromeriz_679_p2
+kromeriz,braunerova	mhd_kromeriz_680_p2
+kromeriz,braunerova	mhd_kromeriz_680_p1
+kromeriz,bilany,tocna	mhd_kromeriz_681_p1
+kromeriz,belidla	mhd_kromeriz_682_p1
+kromeriz,dolni zahrady tocna	mhd_kromeriz_683_p1
+kromeriz,dolni zahrady ovocna	mhd_kromeriz_684_p2
+kromeriz,dolni zahrady ovocna	mhd_kromeriz_684_p1
+kromeriz,dolni zahrady cisticka	mhd_kromeriz_685_p2
+kromeriz,dolni zahrady cisticka	mhd_kromeriz_685_p1
+kromeriz,dum kultury	mhd_kromeriz_686_p1
+kromeriz,hanacke namesti	mhd_kromeriz_687_p2
+kromeriz,hanacke namesti	mhd_kromeriz_687_p1
+kromeriz,havlickova tocna	mhd_kromeriz_688_p2
+kromeriz,havlickova tocna	mhd_kromeriz_688_p1
+kromeriz,horni zahrady vcelin	mhd_kromeriz_689_p2
+kromeriz,horni zahrady vcelin	mhd_kromeriz_689_p1
+kromeriz,horni zahrady obchod	mhd_kromeriz_690_p2
+kromeriz,horni zahrady obchod	mhd_kromeriz_690_p1
+kromeriz,horni zahrady tocna	mhd_kromeriz_691_p1
+kromeriz,horni zahrady za vcelinem	mhd_kromeriz_692_p2
+kromeriz,horni zahrady za vcelinem	mhd_kromeriz_692_p1
+kromeriz,hulinska magneton	mhd_kromeriz_693_p2
+kromeriz,hulinska magneton	mhd_kromeriz_693_p1
+kromeriz,husovo namesti	mhd_kromeriz_694_p2
+kromeriz,husovo namesti	mhd_kromeriz_694_p1
+kromeriz,jozky silneho	mhd_kromeriz_695_p2
+kromeriz,jozky silneho	mhd_kromeriz_695_p1
+kromeriz,kaplanova plastika	mhd_kromeriz_696_p2
+kromeriz,kaplanova plastika	mhd_kromeriz_696_p1
+kromeriz,kaplanova plastika	mhd_kromeriz_697_p2
+kromeriz,kaplanova plastika	mhd_kromeriz_697_p1
+kromeriz,kazimira rudeho	mhd_kromeriz_698_p2
+kromeriz,kazimira rudeho	mhd_kromeriz_698_p1
+kromeriz,kojetinska	mhd_kromeriz_699_p1
+kromeriz,kojetinska	mhd_kromeriz_700_p2
+kromeriz,kojetinska	mhd_kromeriz_700_p1
+kromeriz,kvetna zahrada	mhd_kromeriz_701_p2
+kromeriz,lindovka	mhd_kromeriz_702
+kromeriz,lindovka	mhd_kromeriz_702_p2
+kromeriz,lindovka	mhd_kromeriz_702_p1
+kromeriz,lindovka	mhd_kromeriz_703_p2
+kromeriz,lindovka	mhd_kromeriz_703_p1
+kromeriz,milicovo nam.	mhd_kromeriz_704_p1
+kromeriz,milicovo nam.	mhd_kromeriz_705
+kromeriz,milicovo nam.	mhd_kromeriz_705_p2
+kromeriz,milicovo nam.	mhd_kromeriz_705_p1
+kromeriz,moravska skola	mhd_kromeriz_706_p2
+kromeriz,moravska skola	mhd_kromeriz_706_p1
+kromeriz,moravska skola	mhd_kromeriz_707_p2
+kromeriz,moravska skola	mhd_kromeriz_707_p1
+kromeriz,nemocnice	mhd_kromeriz_708_p2
+kromeriz,nemocnice	mhd_kromeriz_708_p1
+kromeriz,nemocnice	mhd_kromeriz_709
+kromeriz,nemocnice	mhd_kromeriz_709_p2
+kromeriz,nemocnice	mhd_kromeriz_709_p1
+kromeriz,oskol spacilova	mhd_kromeriz_710
+kromeriz,oskol spacilova	mhd_kromeriz_710_p2
+kromeriz,oskol spacilova	mhd_kromeriz_710_p1
+kromeriz,plackov	mhd_kromeriz_711_p2
+kromeriz,plackov	mhd_kromeriz_711_p1
+kromeriz,plackov	mhd_kromeriz_712_p2
+kromeriz,plackov	mhd_kromeriz_712_p1
+kromeriz,slovan vrobelova	mhd_kromeriz_713_p2
+kromeriz,slovan vrobelova	mhd_kromeriz_713_p1
+kromeriz,tovacovskeho	mhd_kromeriz_714_p2
+kromeriz,tovacovskeho	mhd_kromeriz_714_p1
+kromeriz,tovacovskeho	mhd_kromeriz_715_p2
+kromeriz,u mostu	mhd_kromeriz_716_p2
+kromeriz,u mostu	mhd_kromeriz_716_p1
+kromeriz,velehradska u hrbitova	mhd_kromeriz_717_p1
+kromeriz,velehradska u hrbitova	mhd_kromeriz_718_p2
+kromeriz,velehradska u hrbitova	mhd_kromeriz_718_p1
+kromeriz,vazany,hotel hvezda	mhd_kromeriz_719_p2
+kromeriz,vazany,hotel hvezda	mhd_kromeriz_719_p1
+kromeriz,vazany,tocna	mhd_kromeriz_720_p2
+kromeriz,vazany,tocna	mhd_kromeriz_720_p1
+kromeriz,vazany,za prejezdem	mhd_kromeriz_721_p2
+kromeriz,vazany,za prejezdem	mhd_kromeriz_721_p1
+kromeriz,vyzkumny ustav	mhd_kromeriz_722_p1
+kromeriz,vyzkumny ustav	mhd_kromeriz_723_p2
+kromeriz,vyzkumny ustav	mhd_kromeriz_723_p1
+kromeriz,zachar skola	mhd_kromeriz_724_p2
+kromeriz,zachar skola	mhd_kromeriz_724_p1
+kromeriz,aut.nadr.	mhd_kromeriz_725_p2
+kromeriz,aut.nadr.	mhd_kromeriz_725_p1
+kromeriz,svabinskeho zs	mhd_kromeriz_726
+kromeriz,svabinskeho zs	mhd_kromeriz_726_pmhd
+kromeriz,svabinskeho zs	mhd_kromeriz_727_p1
+krhova,jednota	mhd_valasske_mezirici_728_p2
+krhova,jednota	mhd_valasske_mezirici_728_p1
+krhova,lipta	mhd_valasske_mezirici_729_p2
+krhova,lipta	mhd_valasske_mezirici_729_p1
+krhova,rest.	mhd_valasske_mezirici_730_p2
+krhova,rest.	mhd_valasske_mezirici_730_p1
+krhova,tocna	mhd_valasske_mezirici_731_p1
+krhova,u hriste	mhd_valasske_mezirici_732_p2
+krhova,u hriste	mhd_valasske_mezirici_732_p1
+krhova,u prejezdu	mhd_valasske_mezirici_733_p2
+krhova,u prejezdu	mhd_valasske_mezirici_733_p1
+policna,stred	mhd_valasske_mezirici_734_p2
+policna,stred	mhd_valasske_mezirici_734_p1
+policna,tocna	mhd_valasske_mezirici_735_p1
+policna,skola	mhd_valasske_mezirici_736_p2
+policna,skola	mhd_valasske_mezirici_736_p1
+valasske mezirici,40.pluku	mhd_valasske_mezirici_737_p2
+valasske mezirici,40.pluku	mhd_valasske_mezirici_737_p1
+valasske mezirici,beskydska	mhd_valasske_mezirici_738_p2
+valasske mezirici,beskydska	mhd_valasske_mezirici_738_p1
+valasske mezirici,bynina,jednota	mhd_valasske_mezirici_739_p2
+valasske mezirici,bynina,jednota	mhd_valasske_mezirici_739_p1
+valasske mezirici,bynina,dolni konec	mhd_valasske_mezirici_740_p2
+valasske mezirici,bynina,dolni konec	mhd_valasske_mezirici_740_p1
+valasske mezirici,bynina,horni konec	mhd_valasske_mezirici_741_p2
+valasske mezirici,bynina,horni konec	mhd_valasske_mezirici_741_p1
+valasske mezirici,bynina,tocna	mhd_valasske_mezirici_742_p1
+valasske mezirici,deza i	mhd_valasske_mezirici_743_p1
+valasske mezirici,hrachovec,zd	mhd_valasske_mezirici_744_p1
+valasske mezirici,hrachovec,kult.dum	mhd_valasske_mezirici_745_p1
+valasske mezirici,hrachovec,lom	mhd_valasske_mezirici_746_p1
+valasske mezirici,hrachovec,rozc.	mhd_valasske_mezirici_747_p2
+valasske mezirici,hrachovec,rozc.	mhd_valasske_mezirici_747_p1
+valasske mezirici,hrachovec,tocna	mhd_valasske_mezirici_748_p1
+valasske mezirici,hrachovec,u zetku	mhd_valasske_mezirici_749_p2
+valasske mezirici,hrachovec,u zetku	mhd_valasske_mezirici_749_p1
+valasske mezirici,jednota	mhd_valasske_mezirici_750_p2
+valasske mezirici,jednota	mhd_valasske_mezirici_750_p1
+valasske mezirici,jurinka,hrb	mhd_valasske_mezirici_751_p2
+valasske mezirici,jurinka,hrb	mhd_valasske_mezirici_751_p1
+valasske mezirici,jurinka,rozc.	mhd_valasske_mezirici_752_p2
+valasske mezirici,jurinka,rozc.	mhd_valasske_mezirici_752_p1
+valasske mezirici,jurinka,tocna	mhd_valasske_mezirici_753_p1
+valasske mezirici,jurinka,u mostu	mhd_valasske_mezirici_754_p2
+valasske mezirici,jurinka,u mostu	mhd_valasske_mezirici_754_p1
+valasske mezirici,kralova	mhd_valasske_mezirici_755_p2
+valasske mezirici,kralova	mhd_valasske_mezirici_755_p1
+valasske mezirici,krizna ul.rozc.	mhd_valasske_mezirici_756_p2
+valasske mezirici,krizna ul.rozc.	mhd_valasske_mezirici_756_p1
+valasske mezirici,masarykova rozc.	mhd_valasske_mezirici_757_p2
+valasske mezirici,masarykova rozc.	mhd_valasske_mezirici_757_p1
+valasske mezirici,na stepanove ii	mhd_valasske_mezirici_758_p2
+valasske mezirici,na stepanove ii	mhd_valasske_mezirici_758_p1
+valasske mezirici,na stepanove samoobsluha	mhd_valasske_mezirici_759_p2
+valasske mezirici,na stepanove samoobsluha	mhd_valasske_mezirici_759_p1
+valasske mezirici,na stepanove tocna	mhd_valasske_mezirici_760_p1
+valasske mezirici,nadrazni ul.	mhd_valasske_mezirici_761_p2
+valasske mezirici,nadrazni ul.	mhd_valasske_mezirici_761_p1
+valasske mezirici,prov.csad	mhd_valasske_mezirici_762_p2
+valasske mezirici,prov.csad	mhd_valasske_mezirici_762_p1
+valasske mezirici,podlesi,drazky	mhd_valasske_mezirici_763_p4
+valasske mezirici,podlesi,drazky	mhd_valasske_mezirici_763_p3
+valasske mezirici,podlesi,tocna	mhd_valasske_mezirici_764_p1
+valasske mezirici,pricni	mhd_valasske_mezirici_765_p2
+valasske mezirici,pricni	mhd_valasske_mezirici_765_p1
+valasske mezirici,u sklaren	mhd_valasske_mezirici_766_p2
+valasske mezirici,u sklaren	mhd_valasske_mezirici_766_p1
+valasske mezirici,smetanova ul.rozc.	mhd_valasske_mezirici_767
+valasske mezirici,smetanova ul.rozc.	mhd_valasske_mezirici_767_p2
+valasske mezirici,smetanova ul.rozc.	mhd_valasske_mezirici_767_p1
+valasske mezirici,solarni	mhd_valasske_mezirici_768_p2
+valasske mezirici,solarni	mhd_valasske_mezirici_768_p1
+valasske mezirici,tesco	mhd_valasske_mezirici_769_p2
+valasske mezirici,tesco	mhd_valasske_mezirici_769_p1
+valasske mezirici,tesla i	mhd_valasske_mezirici_770_p2
+valasske mezirici,tesla i	mhd_valasske_mezirici_770_p1
+valasske mezirici,uhelne sklady	mhd_valasske_mezirici_771_p2
+valasske mezirici,uhelne sklady	mhd_valasske_mezirici_771_p1
+valasske mezirici,vsetinska	mhd_valasske_mezirici_772_p2
+valasske mezirici,vsetinska	mhd_valasske_mezirici_772_p1
+valasske mezirici,hrbitov	mhd_valasske_mezirici_773_p2
+valasske mezirici,hrbitov	mhd_valasske_mezirici_773_p1
+valasske mezirici,nemocnice	mhd_valasske_mezirici_774_p2
+valasske mezirici,nemocnice	mhd_valasske_mezirici_774_p1
+valasske mezirici,rozc.k nem.	mhd_valasske_mezirici_775_p2
+valasske mezirici,rozc.k nem.	mhd_valasske_mezirici_775_p1
+valasske mezirici,sklarny	mhd_valasske_mezirici_776_p2
+valasske mezirici,sklarny	mhd_valasske_mezirici_776_p1
+valasske mezirici,sokolovna	mhd_valasske_mezirici_777_p2
+valasske mezirici,sokolovna	mhd_valasske_mezirici_777_p1
+valasske mezirici,stan.mhd u namesti	mhd_valasske_mezirici_778_p1
+valasske mezirici,u policie	mhd_valasske_mezirici_779_p2
+valasske mezirici,u policie	mhd_valasske_mezirici_779_p1
+valasske mezirici,u aut.st.	mhd_valasske_mezirici_780
+valasske mezirici,u aut.st.	mhd_valasske_mezirici_780_p2
+valasske mezirici,u aut.st.	mhd_valasske_mezirici_780_p1
+valasske mezirici,za drahou	mhd_valasske_mezirici_781_p2
+valasske mezirici,za drahou	mhd_valasske_mezirici_781_p1
+valasske mezirici,safarikova ul.	mhd_valasske_mezirici_782_p2
+valasske mezirici,safarikova ul.	mhd_valasske_mezirici_782_p1
+valasske mezirici,skola krizna	mhd_valasske_mezirici_783_p2
+valasske mezirici,skola krizna	mhd_valasske_mezirici_783_p1
+valasske mezirici,skola masarykova	mhd_valasske_mezirici_784_p2
+valasske mezirici,skola masarykova	mhd_valasske_mezirici_784_p1
+valasske mezirici,skola safarikova	mhd_valasske_mezirici_785_p2
+valasske mezirici,skola safarikova	mhd_valasske_mezirici_785_p1
+valasske mezirici,zel.st.	mhd_valasske_mezirici_899_p2
+valasske mezirici,zel.st.	mhd_valasske_mezirici_899_p1
+valasske mezirici,koupaliste	mhd_valasske_mezirici_900_p1
+vsetin,4.kvetna	mhd_vsetin_786
+vsetin,benatky,rozcesti	mhd_vsetin_787
+vsetin,benatky,skola	mhd_vsetin_788
+vsetin,bobrky	mhd_vsetin_789
+vsetin,dolni jasenka	mhd_vsetin_791
+vsetin,dolni namesti	mhd_vsetin_792
+vsetin,horni jasenka	mhd_vsetin_793
+vsetin,horni namesti	mhd_vsetin_794
+vsetin,janisov	mhd_vsetin_795
+vsetin,janisov,rozcesti	mhd_vsetin_796
+vsetin,janisov,stred	mhd_vsetin_797
+vsetin,jasenice,climax	mhd_vsetin_798
+vsetin,jasenice,viii	mhd_vsetin_799
+vsetin,jasenice,xv	mhd_vsetin_800
+vsetin,jasenice,technicke sluzby	mhd_vsetin_801
+vsetin,jasenice,tocna	mhd_vsetin_802
+vsetin,jasenka,pod babykou	mhd_vsetin_803
+vsetin,jasenka,hriste	mhd_vsetin_804
+vsetin,jasenka,sidliste	mhd_vsetin_805
+vsetin,jasenka,zastavka	mhd_vsetin_806
+vsetin,luh i	mhd_vsetin_807
+vsetin,luh ii	mhd_vsetin_808
+vsetin,luh iii	mhd_vsetin_809
+vsetin,lazky	mhd_vsetin_810
+vsetin,ohrada	mhd_vsetin_811
+vsetin,ohrada,restaurace	mhd_vsetin_812
+vsetin,ohrada,sportovni areal	mhd_vsetin_813
+vsetin,rokytnice,kotovo	mhd_vsetin_814
+vsetin,rokytnice,hor.zast.	mhd_vsetin_815
+vsetin,rokytnice,stred	mhd_vsetin_816
+vsetin,rokytnice,sidliste	mhd_vsetin_817
+vsetin,rokytnice,skola	mhd_vsetin_818
+vsetin,rybniky	mhd_vsetin_819
+vsetin,rybniky,druzstevni	mhd_vsetin_820
+vsetin,semetin	mhd_vsetin_821
+vsetin,semetin,maricka	mhd_vsetin_822
+vsetin,semetin,bike arena	mhd_vsetin_823
+vsetin,semetin,hriste	mhd_vsetin_824
+vsetin,semetin,kemp	mhd_vsetin_825
+vsetin,semetin,stred	mhd_vsetin_826
+vsetin,smetanova	mhd_vsetin_827
+vsetin,sychrov	mhd_vsetin_828
+vsetin,tes	mhd_vsetin_829
+vsetin,travniky	mhd_vsetin_830
+vsetin,travniky,materska skola	mhd_vsetin_831
+vsetin,travniky,tocna	mhd_vsetin_832
+vsetin,travniky,skola	mhd_vsetin_833
+vsetin,vesnik	mhd_vsetin_834
+vsetin,archiv	mhd_vsetin_835
+vsetin,aut.nadr.	mhd_vsetin_836
+vsetin,prumyslova zona i	mhd_vsetin_837
+vsetin,prumyslova zona ii	mhd_vsetin_838
+vsetin,cervenka	mhd_vsetin_839
+vsetin,cervenka,stred	mhd_vsetin_840
+m.alse	mhd_zlin_otrokovice_d_000000000100001
+m.alse	mhd_zlin_otrokovice_d_000000000100002
+bartosova ctvrt	mhd_zlin_otrokovice_d_000000000200001
+bartosova ctvrt	mhd_zlin_otrokovice_d_000000000200002
+m.knesla	mhd_zlin_otrokovice_d_000000000300001
+m.knesla	mhd_zlin_otrokovice_d_000000000300002
+jaroslavice,dolni konec	mhd_zlin_otrokovice_d_000000000500001
+jaroslavice,dolni konec	mhd_zlin_otrokovice_d_000000000500002
+benesovo nabrezi	mhd_zlin_otrokovice_d_000000000600001
+benesovo nabrezi	mhd_zlin_otrokovice_d_000000000600002
+brouckova	mhd_zlin_otrokovice_d_000000000700001
+brouckova	mhd_zlin_otrokovice_d_000000000700002
+bratri jaronku	mhd_zlin_otrokovice_d_000000000800001
+bratri jaronku	mhd_zlin_otrokovice_d_000000000800002
+budovatelska	mhd_zlin_otrokovice_d_000000000900001
+budovatelska	mhd_zlin_otrokovice_d_000000000900002
+buresov	mhd_zlin_otrokovice_d_000000001000001
+buresov	mhd_zlin_otrokovice_d_000000001000002
+zlin,ciganov	mhd_zlin_otrokovice_d_000000001100001
+zlin,ciganov	mhd_zlin_otrokovice_d_000000001100002
+cihelna-forza transport	mhd_zlin_otrokovice_d_000000001200001
+cihelna-forza transport	mhd_zlin_otrokovice_d_000000001200002
+zlin,divadlo	mhd_zlin_otrokovice_d_000000001300002
+zlin,dlouha	mhd_zlin_otrokovice_d_000000001400001
+zlin,dlouha	mhd_zlin_otrokovice_d_000000001400002
+dr.e.benese	mhd_zlin_otrokovice_d_000000001500002
+druzstevni	mhd_zlin_otrokovice_d_000000001600001
+druzstevni	mhd_zlin_otrokovice_d_000000001600002
+zborovska	mhd_zlin_otrokovice_d_000000001700001
+zborovska	mhd_zlin_otrokovice_d_000000001700002
+dukelska	mhd_zlin_otrokovice_d_000000001800001
+dukelska	mhd_zlin_otrokovice_d_000000001800002
+filmove ateliery,fabianka	mhd_zlin_otrokovice_d_000000001900002
+filmove ateliery,tocna	mhd_zlin_otrokovice_d_000000002000001,mhd_zlin_otrokovice_d_000000002000002
+otrokovice,hurdisky	mhd_zlin_otrokovice_d_000000002100001
+otrokovice,hurdisky	mhd_zlin_otrokovice_d_000000002100002
+janustice-tenisove kurty	mhd_zlin_otrokovice_d_000000002200001
+janustice-tenisove kurty	mhd_zlin_otrokovice_d_000000002200002
+zlin,cepkov	mhd_zlin_otrokovice_d_000000002400001
+zlin,cepkov	mhd_zlin_otrokovice_d_000000002400002
+ceska	mhd_zlin_otrokovice_d_000000002500001
+ceska	mhd_zlin_otrokovice_d_000000002500002
+jizni svahy,stredova	mhd_zlin_otrokovice_d_000000002600001
+jizni svahy,stredova	mhd_zlin_otrokovice_d_000000002600002
+kostelec,garaze	mhd_zlin_otrokovice_d_000000002700001
+kostelec,garaze	mhd_zlin_otrokovice_d_000000002700002
+kostelec-lazne,stipska	mhd_zlin_otrokovice_d_000000002800001
+kostelec-lazne,stipska	mhd_zlin_otrokovice_d_000000002800002
+kostelec,stred	mhd_zlin_otrokovice_d_000000002900001
+kostelec,stred	mhd_zlin_otrokovice_d_000000002900002
+kostelec,u pomniku tgm	mhd_zlin_otrokovice_d_000000003000001
+kostelec,u pomniku tgm	mhd_zlin_otrokovice_d_000000003000002
+lesni hrbitov	mhd_zlin_otrokovice_d_000000003100001
+lesni hrbitov	mhd_zlin_otrokovice_d_000000003100002
+kriby	mhd_zlin_otrokovice_d_000000003200001
+kriby	mhd_zlin_otrokovice_d_000000003200002
+zlin,kudlov,dolni konec	mhd_zlin_otrokovice_d_000000003300001
+zlin,kudlov,dolni konec	mhd_zlin_otrokovice_d_000000003300002
+zlin,kudlov,vyhledy	mhd_zlin_otrokovice_d_000000003400001
+zlin,kudlov,vyhledy	mhd_zlin_otrokovice_d_000000003400002
+kudlov,stred	mhd_zlin_otrokovice_d_000000003500001
+kudlov,stred	mhd_zlin_otrokovice_d_000000003500002
+zlin,kudlov,u pomniku padlych	mhd_zlin_otrokovice_d_000000003600001,mhd_zlin_otrokovice_d_000000003600002
+kudlov,tiskarna	mhd_zlin_otrokovice_d_000000003700001
+kuty	mhd_zlin_otrokovice_d_000000003800001
+kuty	mhd_zlin_otrokovice_d_000000003800002
+otrokovice,kvitkovice,zlinska	mhd_zlin_otrokovice_d_000000003900001
+otrokovice,kvitkovice,zlinska	mhd_zlin_otrokovice_d_000000003900002
+lazy,skola	mhd_zlin_otrokovice_d_000000004000001
+lazy,skola	mhd_zlin_otrokovice_d_000000004000002
+lesni ctvrt	mhd_zlin_otrokovice_d_000000004100001
+lesni ctvrt	mhd_zlin_otrokovice_d_000000004100002
+letna,skola	mhd_zlin_otrokovice_d_000000004200001
+letna,skola	mhd_zlin_otrokovice_d_000000004200002
+louky,hriste	mhd_zlin_otrokovice_d_000000004300001
+louky,hriste	mhd_zlin_otrokovice_d_000000004300002
+zlin,louky,kriz.	mhd_zlin_otrokovice_d_000000004400001
+zlin,louky,kriz.	mhd_zlin_otrokovice_d_000000004400002
+louky,prum.zona	mhd_zlin_otrokovice_d_000000004500001
+louky,stred	mhd_zlin_otrokovice_d_000000004600001
+louky,stred	mhd_zlin_otrokovice_d_000000004600002
+louky,tocna	mhd_zlin_otrokovice_d_000000004700001,mhd_zlin_otrokovice_d_000000004700002
+zlin,malenovice,kriz.	mhd_zlin_otrokovice_d_000000004800001
+zlin,malenovice,kriz.	mhd_zlin_otrokovice_d_000000004800002
+malenovice,sidliste	mhd_zlin_otrokovice_d_000000004900001
+malenovice,sidliste	mhd_zlin_otrokovice_d_000000004900002
+zlin,malenovice,zps	mhd_zlin_otrokovice_d_000000005000001
+zlin,malenovice,zps	mhd_zlin_otrokovice_d_000000005000002
+zlin,mladcova,bartosuv dum	mhd_zlin_otrokovice_d_000000005100001
+zlin,mladcova,bartosuv dum	mhd_zlin_otrokovice_d_000000005100002
+zlin,mladcova,hriste	mhd_zlin_otrokovice_d_000000005200001
+zlin,mladcova,hriste	mhd_zlin_otrokovice_d_000000005200002
+mokra i	mhd_zlin_otrokovice_d_000000005300001
+morysovy domy	mhd_zlin_otrokovice_d_000000005400001
+morysovy domy	mhd_zlin_otrokovice_d_000000005400002
+otrokovice,nadjezd	mhd_zlin_otrokovice_d_000000005500001
+otrokovice,nadjezd	mhd_zlin_otrokovice_d_000000005500002
+zlin,nam.miru	mhd_zlin_otrokovice_d_000000005600001,mhd_zlin_otrokovice_d_000000005600002
+namesti prace	mhd_zlin_otrokovice_d_000000005700001
+namesti prace	mhd_zlin_otrokovice_d_000000005700002
+otrokovice,namesti	mhd_zlin_otrokovice_d_000000005800001
+otrokovice,namesti	mhd_zlin_otrokovice_d_000000005800002
+na vyhlidce	mhd_zlin_otrokovice_d_000000005900001
+na vyhlidce	mhd_zlin_otrokovice_d_000000005900002
+batova nem.	mhd_zlin_otrokovice_d_000000006000001
+batova nem.	mhd_zlin_otrokovice_d_000000006000002
+obeciny	mhd_zlin_otrokovice_d_000000006100001
+obeciny	mhd_zlin_otrokovice_d_000000006100002
+otrokovice,zel.st.	mhd_zlin_otrokovice_d_000000006200001
+otrokovice,zel.st.	mhd_zlin_otrokovice_d_000000006200002
+otrokovice,poliklinika	mhd_zlin_otrokovice_d_000000006300001
+otrokovice,sterkoviste	mhd_zlin_otrokovice_d_000000006400001,mhd_zlin_otrokovice_d_000000006400002
+padelky i	mhd_zlin_otrokovice_d_000000006500001
+padelky i	mhd_zlin_otrokovice_d_000000006500002
+zlin,vysoka mez	mhd_zlin_otrokovice_d_000000006600001
+zlin,vysoka mez	mhd_zlin_otrokovice_d_000000006600002
+padelky ix	mhd_zlin_otrokovice_d_000000006700001
+padelky ix	mhd_zlin_otrokovice_d_000000006700002
+pancava-gemini	mhd_zlin_otrokovice_d_000000006800001
+pancava-gemini	mhd_zlin_otrokovice_d_000000006800002
+zlinske paseky,tocna	mhd_zlin_otrokovice_d_000000006900001,mhd_zlin_otrokovice_d_000000006900002
+zlinske paseky,hriste	mhd_zlin_otrokovice_d_000000007000001
+zlinske paseky,hriste	mhd_zlin_otrokovice_d_000000007000002
+pasecka	mhd_zlin_otrokovice_d_000000007100001
+pasecka	mhd_zlin_otrokovice_d_000000007100002
+pila	mhd_zlin_otrokovice_d_000000007200001
+pila	mhd_zlin_otrokovice_d_000000007200002
+pod babou	mhd_zlin_otrokovice_d_000000007300001
+pod babou	mhd_zlin_otrokovice_d_000000007300002
+podhori,tocna	mhd_zlin_otrokovice_d_000000007400001
+podhori,tocna	mhd_zlin_otrokovice_d_000000007400002
+podhori,sidliste	mhd_zlin_otrokovice_d_000000007500001
+podhori,sidliste	mhd_zlin_otrokovice_d_000000007500002
+podvesna vi	mhd_zlin_otrokovice_d_000000007600001
+podvesna vi	mhd_zlin_otrokovice_d_000000007600002
+podvesna x	mhd_zlin_otrokovice_d_000000007700001
+podvesna x	mhd_zlin_otrokovice_d_000000007700002
+podvesna xvii	mhd_zlin_otrokovice_d_000000007800001
+zlin,poliklinika	mhd_zlin_otrokovice_d_000000007900001
+zlin,poliklinika	mhd_zlin_otrokovice_d_000000007900002
+otrokovice,posta	mhd_zlin_otrokovice_d_000000008000001,mhd_zlin_otrokovice_d_000000008000003
+prostredni	mhd_zlin_otrokovice_d_000000008100001
+prostredni	mhd_zlin_otrokovice_d_000000008100002
+zlin-prstne	mhd_zlin_otrokovice_d_000000008200001
+zlin-prstne	mhd_zlin_otrokovice_d_000000008200002
+pricni-lekarna revmavita	mhd_zlin_otrokovice_d_000000008300001
+pricni-lekarna revmavita	mhd_zlin_otrokovice_d_000000008300002
+prikra	mhd_zlin_otrokovice_d_000000008400001
+prikra	mhd_zlin_otrokovice_d_000000008400002
+prilucka	mhd_zlin_otrokovice_d_000000008500001
+prilucka	mhd_zlin_otrokovice_d_000000008500002
+priluky,nova zast.	mhd_zlin_otrokovice_d_000000008600004
+priluky,nova zast.	mhd_zlin_otrokovice_d_000000008600005
+a.randyskove	mhd_zlin_otrokovice_d_000000008700001
+a.randyskove	mhd_zlin_otrokovice_d_000000008700002
+zlin,mladcova,rozvodna	mhd_zlin_otrokovice_d_000000008800001
+zlin,mladcova,rozvodna	mhd_zlin_otrokovice_d_000000008800002
+louky,ruzova	mhd_zlin_otrokovice_d_000000008900002
+sklady	mhd_zlin_otrokovice_d_000000009000001
+sklady	mhd_zlin_otrokovice_d_000000009000002
+slinova	mhd_zlin_otrokovice_d_000000009100001
+slinova	mhd_zlin_otrokovice_d_000000009100002
+slovenska	mhd_zlin_otrokovice_d_000000009200001
+slovenska	mhd_zlin_otrokovice_d_000000009200002
+slunecna	mhd_zlin_otrokovice_d_000000009300001
+slunecna	mhd_zlin_otrokovice_d_000000009300002
+spojovaci	mhd_zlin_otrokovice_d_000000009500001
+spojovaci	mhd_zlin_otrokovice_d_000000009500002
+spolecensky dum	mhd_zlin_otrokovice_d_000000009600001
+spolecensky dum	mhd_zlin_otrokovice_d_000000009600002
+sportovni hala	mhd_zlin_otrokovice_d_000000009700001
+sportovni hala	mhd_zlin_otrokovice_d_000000009700002
+svat.cecha	mhd_zlin_otrokovice_d_000000009800001
+svat.cecha	mhd_zlin_otrokovice_d_000000009800002
+skolni	mhd_zlin_otrokovice_d_000000009900001
+skolni	mhd_zlin_otrokovice_d_000000009900002
+louky,obchodni zona-vitar	mhd_zlin_otrokovice_d_000000010000001
+louky,obchodni zona-vitar	mhd_zlin_otrokovice_d_000000010000002
+stipa,na vyhlidce	mhd_zlin_otrokovice_d_000000010100001
+stipa,na vyhlidce	mhd_zlin_otrokovice_d_000000010100002
+stipa,skola	mhd_zlin_otrokovice_d_000000010200001
+stipa,skola	mhd_zlin_otrokovice_d_000000010200002,mhd_zlin_otrokovice_d_000000010200003
+stipa,u kaplicky	mhd_zlin_otrokovice_d_000000010300001
+stipa,u kaplicky	mhd_zlin_otrokovice_d_000000010300002
+stipa,u obrazku	mhd_zlin_otrokovice_d_000000010400001
+stipa,u obrazku	mhd_zlin_otrokovice_d_000000010400002
+topolova	mhd_zlin_otrokovice_d_000000010600001
+topolova	mhd_zlin_otrokovice_d_000000010600002
+otrokovice-travniky	mhd_zlin_otrokovice_d_000000010700001
+otrokovice-travniky	mhd_zlin_otrokovice_d_000000010700002
+otrokovice,u drevnice	mhd_zlin_otrokovice_d_000000010800001
+otrokovice,u drevnice	mhd_zlin_otrokovice_d_000000010800002
+u majaku,kriz.	mhd_zlin_otrokovice_d_000000010900001
+u majaku,kriz.	mhd_zlin_otrokovice_d_000000010900002
+zlin-u mlyna	mhd_zlin_otrokovice_d_000000011000001
+zlin-u mlyna	mhd_zlin_otrokovice_d_000000011000002
+u splavu	mhd_zlin_otrokovice_d_000000011100001
+u splavu	mhd_zlin_otrokovice_d_000000011100002
+u zamku	mhd_zlin_otrokovice_d_000000011200001
+u zamku	mhd_zlin_otrokovice_d_000000011200002
+velikova,dolni konec	mhd_zlin_otrokovice_d_000000011300001
+velikova,dolni konec	mhd_zlin_otrokovice_d_000000011300002
+velikova,stred	mhd_zlin_otrokovice_d_000000011400001
+velikova,stred	mhd_zlin_otrokovice_d_000000011400002
+velikova,tocna	mhd_zlin_otrokovice_d_000000011500001,mhd_zlin_otrokovice_d_000000011500002
+zlin,vezove domy	mhd_zlin_otrokovice_d_000000011600001
+zlin,vezove domy	mhd_zlin_otrokovice_d_000000011600002
+vrsava	mhd_zlin_otrokovice_d_000000011700001
+vrsava	mhd_zlin_otrokovice_d_000000011700002
+zahradni	mhd_zlin_otrokovice_d_000000011800001
+zahradnicka-kovarna viva	mhd_zlin_otrokovice_d_000000011900001
+zahradnicka-kovarna viva	mhd_zlin_otrokovice_d_000000011900002
+zalesna v	mhd_zlin_otrokovice_d_000000012000001
+zalesna v	mhd_zlin_otrokovice_d_000000012000002
+chlum	mhd_zlin_otrokovice_d_000000012100001,mhd_zlin_otrokovice_d_000000012100002
+lesna,zoo	mhd_zlin_otrokovice_d_000000012200001
+lesna,zoo	mhd_zlin_otrokovice_d_000000012200002
+malenovice,centro	mhd_zlin_otrokovice_d_000000012300001
+malenovice,centro	mhd_zlin_otrokovice_d_000000012300002
+zlin,mladcovska	mhd_zlin_otrokovice_d_000000012400001
+zlin,mladcovska	mhd_zlin_otrokovice_d_000000012400002
+lhotka	mhd_zlin_otrokovice_d_000000012500001,mhd_zlin_otrokovice_d_000000012500002
+kvitkovice,hrbitov	mhd_zlin_otrokovice_d_000000012600001,mhd_zlin_otrokovice_d_000000012600002
+tecovice,rozc.lhotka	mhd_zlin_otrokovice_d_000000012700001
+tecovice,rozc.lhotka	mhd_zlin_otrokovice_d_000000012700002
+tecovice,stred	mhd_zlin_otrokovice_d_000000012800001
+tecovice,stred	mhd_zlin_otrokovice_d_000000012800002
+malenovice,tocna	mhd_zlin_otrokovice_d_000000012900001
+jarolimkovo namesti	mhd_zlin_otrokovice_d_000000013000001
+tecovice,malenovska	mhd_zlin_otrokovice_d_000000013100001
+tecovice,malenovska	mhd_zlin_otrokovice_d_000000013100002
+kamenec i	mhd_zlin_otrokovice_d_000000013200001
+pionyru	mhd_zlin_otrokovice_d_000000013300001
+1.maje	mhd_zlin_otrokovice_d_000000013400001
+jaroslavice,tocna	mhd_zlin_otrokovice_d_000000013500001,mhd_zlin_otrokovice_d_000000013500002
+jaroslavice,poz.zbroj.	mhd_zlin_otrokovice_d_000000013600001
+jaroslavice,poz.zbroj.	mhd_zlin_otrokovice_d_000000013600002
+jaroslavice,naves	mhd_zlin_otrokovice_d_000000013700001
+jaroslavice,naves	mhd_zlin_otrokovice_d_000000013700002
+otrokovice,kvitkovice,napajedelska	mhd_zlin_otrokovice_d_000000013800002
+drevnicka,skola	mhd_zlin_otrokovice_d_000000013900002
+prstne,naves	mhd_zlin_otrokovice_d_000000014000001,mhd_zlin_otrokovice_d_000000014000002
+zlin,malenovice,tecovska	mhd_zlin_otrokovice_d_000000014100001
+zlin,malenovice,tecovska	mhd_zlin_otrokovice_d_000000014100002
+kamenec ii	mhd_zlin_otrokovice_d_000000014200001
+zabrani	mhd_zlin_otrokovice_d_000000014300001
+sokolovska	mhd_zlin_otrokovice_d_000000014400001
+jar.stasi	mhd_zlin_otrokovice_d_000000014500001
+jar.stasi	mhd_zlin_otrokovice_d_000000014500002
+masarykova	mhd_zlin_otrokovice_d_000000014600002
+jizni svahy,kocanda	mhd_zlin_otrokovice_d_000000014700002
+zelechovice,tocna u skoly	mhd_zlin_otrokovice_d_000000015200001
+klabalska i	mhd_zlin_otrokovice_d_000000015300001,mhd_zlin_otrokovice_d_000000015300002
+na drahach	mhd_zlin_otrokovice_d_000000015400001,mhd_zlin_otrokovice_d_000000015400002
+mokra ii	mhd_zlin_otrokovice_d_000000015500001,mhd_zlin_otrokovice_d_000000015500002
+hradska	mhd_zlin_otrokovice_d_000000015600001
+hradska	mhd_zlin_otrokovice_d_000000015600002
+havlickova	mhd_zlin_otrokovice_d_000000015700002
+ostrata,horni zast.	mhd_zlin_otrokovice_d_000000015800001
+ostrata,dolni zast.	mhd_zlin_otrokovice_d_000000015900001
+hvozdna,osmek	mhd_zlin_otrokovice_d_000000016000001
+hvozdna,osmek	mhd_zlin_otrokovice_d_000000016000002
+malenovice,obchod.zona	mhd_zlin_otrokovice_d_000000016200001
+malenovice,obchod.zona	mhd_zlin_otrokovice_d_000000016200002
+podhori,skola	mhd_zlin_otrokovice_d_000000016300001,mhd_zlin_otrokovice_d_000000016300002
+podvesna xii	mhd_zlin_otrokovice_d_000000016400001
+dily ii	mhd_zlin_otrokovice_d_000000016500001
+dily ii	mhd_zlin_otrokovice_d_000000016500002
+lesetin i	mhd_zlin_otrokovice_d_000000016600001
+lesetin i	mhd_zlin_otrokovice_d_000000016600002
+otrokovice,pneumatikarna	mhd_zlin_otrokovice_d_000000016700001
+otrokovice,pneumatikarna	mhd_zlin_otrokovice_d_000000016700002
+otrokovice,teplarna	mhd_zlin_otrokovice_d_000000016800001
+otrokovice,teplarna	mhd_zlin_otrokovice_d_000000016800002
+vodni	mhd_zlin_otrokovice_d_000000016900001
+zlin stred	mhd_zlin_otrokovice_d_000000017000001
+dvacata	mhd_zlin_otrokovice_d_000000017100001
+cecilka	mhd_zlin_otrokovice_d_000000017200001
+cecilka	mhd_zlin_otrokovice_d_000000017200002
+pod jurym	mhd_zlin_otrokovice_d_000000017300001
+pod jurym	mhd_zlin_otrokovice_d_000000017300002
+prum.zona-tocna	mhd_zlin_otrokovice_d_000000017400001,mhd_zlin_otrokovice_d_000000017400002
+kosov	mhd_zlin_otrokovice_d_000000017500001
+kosov	mhd_zlin_otrokovice_d_000000017500002
+kudlov,tocna	mhd_zlin_otrokovice_d_000000017600001,mhd_zlin_otrokovice_d_000000017600002
+priluky,za kaplickou	mhd_zlin_otrokovice_d_000000017700001,mhd_zlin_otrokovice_d_000000017700002
+k pasekam	mhd_zlin_otrokovice_d_000000017800001
+k pasekam	mhd_zlin_otrokovice_d_000000017800002,mhd_zlin_otrokovice_d_000000017800004
+zelechovice,stred	mhd_zlin_otrokovice_d_000000018000002
+zelechovice,kriz.	mhd_zlin_otrokovice_d_000000018100001
+pamatnik tomase bati	mhd_zlin_otrokovice_d_000000018200001
+j.a.bati	mhd_zlin_otrokovice_d_000000018300001
+u majaku,tocna	mhd_zlin_otrokovice_d_000000018400002
+ke kribum	mhd_zlin_otrokovice_d_000000018500002
+lesni ctvrt,gymnazium	mhd_zlin_otrokovice_d_000000018600002
+belov,tocna	mhd_zlin_otrokovice_d_000000018700001,mhd_zlin_otrokovice_d_000000018700002
+antoninova	mhd_zlin_otrokovice_d_000000018800001
+travniky,skola	mhd_zlin_otrokovice_d_000000018900001,mhd_zlin_otrokovice_d_000000018900002
+moravni	mhd_zlin_otrokovice_d_000000019000002
+kvitkovice,naves	mhd_zlin_otrokovice_d_000000019100001,mhd_zlin_otrokovice_d_000000019100002
+senior	mhd_zlin_otrokovice_d_000000019200002
+zlin,luzkovice,na gruntech	mhd_zlin_otrokovice_d_000000019300001,mhd_zlin_otrokovice_d_000000019300002
+luzkovice,hvozdenska	mhd_zlin_otrokovice_d_000000019400001
+luzkovice,hvozdenska	mhd_zlin_otrokovice_d_000000019400002
+luzkovice,zadedina	mhd_zlin_otrokovice_d_000000019500002
+zlin,kostelec,hrbitov	mhd_zlin_otrokovice_d_000000019600001
+zlin,kostelec,hrbitov	mhd_zlin_otrokovice_d_000000019600002
+kostelec,u radovek	mhd_zlin_otrokovice_d_000000019700001
+kostelec,u radovek	mhd_zlin_otrokovice_d_000000019700002
+zlin,zimni lazne	mhd_zlin_otrokovice_d_000000019800001
+zabarna	mhd_zlin_otrokovice_d_000000020000001
+zabarna	mhd_zlin_otrokovice_d_000000020000002
+podvesna xvi	mhd_zlin_otrokovice_d_000000020100001
+malenovice,hriste	mhd_zlin_otrokovice_d_000000020200001
+malenovice,hriste	mhd_zlin_otrokovice_d_000000020200002
+tyrsova	mhd_zlin_otrokovice_d_000000020300001
+mlynska	mhd_zlin_otrokovice_d_000000020400002
+stipa,marianske namesti	mhd_zlin_otrokovice_d_000000020500001
+stipa,marianske namesti	mhd_zlin_otrokovice_d_000000020500002
+stipa,zamecka	mhd_zlin_otrokovice_d_000000021000001
+hvozdna,dolni zast.	mhd_zlin_otrokovice_d_000000021100001
+hvozdna,dolni zast.	mhd_zlin_otrokovice_d_000000021100002
+hvozdna,poz.zbroj.	mhd_zlin_otrokovice_d_000000021200002
+hvozdna,u rybnika	mhd_zlin_otrokovice_d_000000021300001
+batova nem.,vozovna	mhd_zlin_otrokovice_d_000000021400001
+kostelec-lazne,zlinska	mhd_zlin_otrokovice_d_000000021500001
+kostelec-lazne,zlinska	mhd_zlin_otrokovice_d_000000021500002
+stipa,druzstvo	mhd_zlin_otrokovice_d_000000021600001
+stipa,druzstvo	mhd_zlin_otrokovice_d_000000021600002
+stipa,pod vetrakem	mhd_zlin_otrokovice_d_000000021700001
+otrokovice,prum.areal-yokohama tws	mhd_zlin_otrokovice_d_000000021900001,mhd_zlin_otrokovice_d_000000021900002
+batov,aut.nadr.	mhd_zlin_otrokovice_d_000000022100001
+batov,aut.nadr.	mhd_zlin_otrokovice_d_000000022100002
+valachuv zleb	mhd_zlin_otrokovice_d_000000022200001
+valachuv zleb	mhd_zlin_otrokovice_d_000000022200002
+priluky,hriste	mhd_zlin_otrokovice_d_000000022300001
+priluky,pekarenska	mhd_zlin_otrokovice_d_000000022400001,mhd_zlin_otrokovice_d_000000022400002
+zlin,malenovice,skola	mhd_zlin_otrokovice_d_000000022500001
+zlin,malenovice,skola	mhd_zlin_otrokovice_d_000000022500002
+malenovice,hrbitov	mhd_zlin_otrokovice_d_000000022700001
+univerzitni park	mhd_zlin_otrokovice_d_000000022800001
+univerzitni park	mhd_zlin_otrokovice_d_000000022800002
+zimni stadion-trinity bank	mhd_zlin_otrokovice_d_000000022900001
+zimni stadion-trinity bank	mhd_zlin_otrokovice_d_000000022900002
+zlin,malenovice,paseky	mhd_zlin_otrokovice_d_000000023000001
+zlin,malenovice,paseky	mhd_zlin_otrokovice_d_000000023000002
+zlin,nad prohledem	mhd_zlin_otrokovice_d_000000023100001
+zlin,salas,zast.	mhd_zlin_otrokovice_d_000000023200001
+zlin,salas,tocna	mhd_zlin_otrokovice_d_000000023300001
+batova nem.,pohotovost	mhd_zlin_otrokovice_d_000000023400001
+batova nem.,pohotovost	mhd_zlin_otrokovice_d_000000023400002
+priluky,tocna	mhd_zlin_otrokovice_d_000000023500001
+pod vodojemem	mhd_zlin_otrokovice_d_000000023700002
+bartosova ctvrt,zdrav.skola	mhd_zlin_otrokovice_d_000000000400001
+bartosova ctvrt,zdrav.skola	mhd_zlin_otrokovice_d_000000000400002
+kudlov,tiskarna	mhd_zlin_otrokovice_d_000000003700002
+jizni svahy,kocanda	mhd_zlin_otrokovice_d_000000014700001
+zelechovice,pricni	mhd_zlin_otrokovice_d_000000017900002
+antoninova	mhd_zlin_otrokovice_d_000000018800002
+zlin,stipa,u potoka	mhd_zlin_otrokovice_d_000000021800001
+zlin,stipa,u potoka	mhd_zlin_otrokovice_d_000000021800002
+luhacovice	vlak-cz34755
+ujezdec u luhacovic	vlak-cz36615
+uhersky brod	vlak-cz36585
+uherske hradiste	vlak-cz36575
+st. mesto u u.h.	vlak-cz36145
+otrokovice	vlak-cz35575
+hulin	vlak-cz33985
+prerov	vlak-cz34662
+olomouc hl. n.	vlak-cz34362
+ceska trebova	vlak-cz53913
+usti nad orlici	vlak-cz53863
+chocen	vlak-cz53813
+pardubice hl. n.	vlak-cz53613
+prelouc	vlak-cz53513
+kolin	vlak-cz53414
+praha-liben	vlak-cz57176
+praha hl. n.	vlak-cz57076
+praha-vrsovice	vlak-cz57276
+veseli nad moravou	vlak-cz36795
+zlin stred	vlak-cz33755
+brno hl. n.	vlak-cz33295
+brno-slatina	vlak-cz33365
+slapanice	vlak-cz36345
+blazovice	vlak-cz33125
+krenovice dol.n.	vlak-cz33135
+slavkov u brna	vlak-cz36105
+krizanovice	vlak-cz36115
+bucovice	vlak-cz33505
+nesovice	vlak-cz35265
+brankovice	vlak-cz35275
+nemotice	vlak-cz35245
+kyjov	vlak-cz34675
+kyjov zastavka	vlak-cz34685
+vlkos	vlak-cz36835
+vracov	vlak-cz33625
+bzenec	vlak-cz33615
+veseli nad moravou-milokost	vlak-cz37795
+uhersky ostroh	vlak-cz35495
+ostrozska nova ves	vlak-cz35555
+kunovice zastavka	vlak-cz34605
+slapanice zastavka	vlak-cz34345
+ponetovice	vlak-cz36355
+marefy	vlak-cz33515
+nevojice	vlak-cz33525
+jestrabice	vlak-cz35255
+bohuslavice u kyjova	vlak-cz33175
+ostrozska nova ves lazne	vlak-cz35565
+brno-cernovice	vlak-cz33385
+kunovice	vlak-cz34595
+cervenka	vlak-cz33312
+mohelnice	vlak-cz34282
+zabreh na morave	vlak-cz35502
+bojkovice mesto	vlak-cz33005
+bojkovice	vlak-cz33185
+zahorovice	vlak-cz35375
+nezdenice	vlak-cz35365
+sumice	vlak-cz36625
+havrice	vlak-cz36595
+hradcovice	vlak-cz33895
+popovice u uherskeho hradiste	vlak-cz34615
+vesky	vlak-cz34625
+bylnice	vlak-cz33535
+popov	vlak-cz33165
+bohuslavice nad vlari	vlak-cz33145
+divnice	vlak-cz33155
+slavicin	vlak-cz36075
+hostetin	vlak-cz36085
+pitin zastavka	vlak-cz33195
+svaty stepan	vlak-cz33545
+vlarsky prusmyk	vlak-cz37185
+sakvice	vlak-cz36245
+zajeci	vlak-cz36905
+podivin	vlak-cz35605
+breclav	vlak-cz33425
+hodonin	vlak-cz33845
+moravsky pisek	vlak-cz35125
+polichno	vlak-cz34775
+biskupice u luhacovic	vlak-cz34765
+velke karlovice	vlak-cz35312
+velke karlovice zastavka	vlak-cz35332
+karolinka	vlak-cz35322
+karolinka zastavka	vlak-cz35272
+novy hrozenkov	vlak-cz33522
+novy hrozenkov zastavka	vlak-cz33532
+halenkov	vlak-cz33492
+halenkov zastavka	vlak-cz33412
+huslenky zastavka	vlak-cz33512
+huslenky	vlak-cz33502
+hovezi	vlak-cz35452
+janova	vlak-cz35462
+usti u vsetina zastavka	vlak-cz35492
+vsetin	vlak-cz35442
+valasske mezirici	vlak-cz35162
+brnov	vlak-cz35172
+bystricka	vlak-cz33852
+jablunka	vlak-cz33842
+krhova	vlak-cz35192
+hrachovec	vlak-cz35182
+zasova	vlak-cz35212
+zubri	vlak-cz34802
+roznov p.r.	vlak-cz34782
+lipnik nad becvou	vlak-cz34042
+hranice na morave	vlak-cz33722
+kojetin	vlak-cz34306
+brno-zidenice	vlak-cz33395
+kromeriz	vlak-cz34475
+holesov	vlak-cz33855
+bystrice pod hostynem	vlak-cz33585
+podhradni lhota	vlak-cz34646
+verovice	vlak-cz34984
+frenstat p.r. mesto	vlak-cz33324
+frenstat p.r.	vlak-cz33334
+tlumacov	vlak-cz36475
+horni mostenice	vlak-cz34672
+rikovice	vlak-cz35956
+brest	vlak-cz33995
+zahlinice	vlak-cz36485
+napajedla	vlak-cz35185
+spytihnev	vlak-cz35195
+hustenovice	vlak-cz34025
+kostelany nad moravou	vlak-cz36155
+nedakonice	vlak-cz35205
+moravsky pisek zastavka	vlak-cz35135
+bzenec privoz	vlak-cz36175
+rohatec	vlak-cz35875
+rohatec zastavka	vlak-cz35885
+luzice	vlak-cz34825
+moravska nova ves	vlak-cz34955
+hrusky zastavka	vlak-cz33915
+morkov hlavni trat	vlak-cz33662
+hostasovice	vlak-cz33622
+kuncice pod ondrejnikem	vlak-cz33934
+celadna	vlak-cz33364
+frydlant nad ostravici	vlak-cz33354
+przno	vlak-cz33394
+baska	vlak-cz33024
+frydek-mistek	vlak-cz33344
+liskovec u frydku	vlak-cz33974
+paskov	vlak-cz34514
+vratimov	vlak-cz35034
+ostrava-kuncice	vlak-cz34414
+ostrava-kuncicky	vlak-cz34374
+ostrava stred	vlak-cz34394
+ostrava-stodolni	vlak-cz34393
+ostrava hl. n.	vlak-cz38034
+zlin-u mlyna	vlak-cz35525
+zlin-prstne	vlak-cz33785
+bezmerov	vlak-cz34485
+postoupky	vlak-cz34515
+trebetice	vlak-cz34005
+dobrotice	vlak-cz33865
+jankovice	vlak-cz33465
+hlinsko pod hostynem	vlak-cz33595
+loukov	vlak-cz33605
+osicko	vlak-cz35475
+kunovice-loucka	vlak-cz34636
+police u valasskeho mezirici	vlak-cz33246
+branky na morave	vlak-cz33236
+kromeriz-oskol	vlak-cz33944
+kotojedy	vlak-cz34505
+jarohnevice	vlak-cz34495
+selesovice	vlak-cz34535
+zdounky	vlak-cz36935
+zborovice zastavka	vlak-cz36985
+zborovice	vlak-cz36945
+vizovice	vlak-cz36805
+zadverice	vlak-cz36815
+lipa nad drevnici	vlak-cz37055
+zelechovice nad drevnici	vlak-cz37065
+zlin-priluky	vlak-cz33795
+zlin-podvesna	vlak-cz33775
+zlin-dlouha	vlak-cz35515
+zlin-louky	vlak-cz33765
+zlin-malenovice	vlak-cz33745
+zlin-malenovice zastavka	vlak-cz35585
+otrokovice-travniky	vlak-cz35635
+luky pod makytou	vlak-sk17545
+horni lidec	vlak-cz33652
+brumov stred	vlak-cz33435
+brumov	vlak-cz33405
+navojna	vlak-cz33415
+valasske klobouky	vlak-cz36635
+potec	vlak-cz36545
+valasske prikazy	vlak-cz36645
+lidecko ves	vlak-cz33682
+luzna u vsetina	vlak-cz35152
+valasska polanka	vlak-cz35142
+leskovec	vlak-cz35472
