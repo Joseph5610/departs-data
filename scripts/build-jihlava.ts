@@ -39,6 +39,12 @@ const CONFIG = {
     // Line colours of DPMJ's network map: trolleybus lines magenta, bus lines blue.
     MODE_COLORS: { trolleybus: '#E414A0', bus: '#2A7DC1' } satisfies ModeColors,
     DEFAULT_ROUTE_COLOR: '#5A5A5A',
+    /** Each line's colour on DPMJ's network map (from 15 Sep 2025); lines it lacks take their mode's. */
+    LINE_COLORS: {
+        A: '#1E8400', B: '#EA0000', C: '#A8EA6C', D: '#A8A8A8', E: '#FC8A00', F: '#9048C6', G: '#00AEF0', H: '#AE4E06',
+        2: '#545454', 4: '#D85AD8', 7: '#D2D806', 8: '#D2E48A', 9: '#90EAD2', 10: '#1ED8AE', 12: '#545454',
+        31: '#B4C0EA', 32: '#BABAC6', 41: '#DEC6D8', 42: '#FCC0EA',
+    } as Readonly<Record<string, string>>,
 
     SHAPE_COORD_DECIMALS: 5,
     /** The trolleybus wires, drawn on the map at all times. */
@@ -90,7 +96,7 @@ async function main(): Promise<void> {
     for (const [line, timetables] of timetablesByLine) {
         const { routeType } = regularTimetable(timetables);
         const name = (timetables.find(t => t.designation)?.designation ?? String(Number(line.slice(-3)))).toUpperCase();
-        routes[line] = { name, type: routeType, route_color: modeColor(CONFIG.MODE_COLORS, routeType) ?? CONFIG.DEFAULT_ROUTE_COLOR };
+        routes[line] = { name, type: routeType, route_color: CONFIG.LINE_COLORS[name] ?? modeColor(CONFIG.MODE_COLORS, routeType) ?? CONFIG.DEFAULT_ROUTE_COLOR };
     }
 
     // --- ACTIVE TRIPS ---
