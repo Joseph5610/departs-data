@@ -1,6 +1,6 @@
 # departs-data
 
-Static transit data for [departs.app](https://departs.app): Prague (PID), Brno (IDS JMK), Prešov (DPMP), Ústecký kraj (DÚK), Zlínský kraj (IDZK) and Jihlava (DPMJ). GitHub Actions download each network's timetable, turn it into small JSON files the app and its Cloudflare Workers read directly, and GitHub Pages serves them at `https://data.departs.app`.
+Static transit data for [departs.app](https://departs.app). GitHub Actions download each network's timetable, turn it into small JSON files the app and its Cloudflare Workers read directly, and GitHub Pages serves them at `https://data.departs.app`.
 
 ## Branches
 
@@ -13,7 +13,7 @@ Each dataset is published one build at a time under `<dataset>/<build>/` (`<buil
 
 Every city writes `stops.json` (stations, platforms, entrances), `routes.json`, `coverage.json` (coverage grid and mode colours), the stop search index and, where it has them, route shapes and `network.json`. Route types are the app's (`tram`, `bus`…), never GTFS codes.
 
-Cities with a timetable (Brno, Prešov, DÚK, IDZK, Jihlava) also write, through `scripts/lib/timetable.ts`:
+Cities built from a timetable also write, through `scripts/lib/timetable.ts`:
 
 - `departure_buckets/`: each stop's departures, grouped by station;
 - `trip_buckets/`: each trip's stops, days and route;
