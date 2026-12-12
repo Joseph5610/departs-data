@@ -67,5 +67,3 @@ These parts carry their own terms and are **not** covered by CC BY 4.0 or CC BY-
 - **Route shapes drawn on OpenStreetMap** (`/duk`, `/jihlava`, and the `/idzk` lines its feed ships no shape for, by [pfaedle](https://github.com/ad-freiburg/pfaedle)) and **indoor maps and platforms** (`/indoor`, `/platforms`): © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - **Brno route shapes** from the Lissy API (FIT VUT Brno; the [Lissy](https://github.com/Jorgen98/Lissy) tool is GPL-3.0): redistributed with the author's permission.
 - **DÚK train timetables** (the `/duk` trips `<numbers>-rail-<variant>`) from [Spojenka](https://www.spojenka.cz/jrdata): free for non-commercial use only, as its publisher states.
-
-departs.app shows the same credits in its Settings, next to the realtime feeds it reads directly.
