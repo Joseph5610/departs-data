@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { TripStop } from './contract.ts';
-import { shapePatterns } from './pfaedle.ts';
+import { busConfig, shapePatterns } from './pfaedle.ts';
 
 const stop = (lat?: number, lon?: number): TripStop => ({ stop_id: '', name: '', arrival_time: '', departure_time: '', lat, lon, is_passed: false, zone_id: null, is_request_stop: false });
 
@@ -22,5 +22,18 @@ describe('shapePatterns', () => {
     it('gives a trip with fewer than two located stops no shape', () => {
         const { tripShapes } = shapePatterns(new Map([['a', [stop(50.1, 14.1), stop()]]]), () => '3');
         assert.deepEqual(tripShapes, {});
+    });
+});
+
+describe('busConfig', () => {
+    const defaults = ['[tram, bus, coach]', 'routing_station_move_penalty_fac:\t0.0039', '', '[bus, coach]', '', 'osm_filter_keep:', '\thighway=primary', '', '[rail]', 'osm_filter_keep:', '\trailway=rail'].join('\n');
+
+    // Buses reach stops in bays and turning loops: service roads kept, a stop moved only at ten times the cost.
+    it('keeps service roads and raises the stop move penalty for buses only', () => {
+        assert.deepEqual(busConfig(defaults).split('\n'), [
+            '[tram, bus, coach]', 'routing_station_move_penalty_fac:\t0.0039', '',
+            '[bus, coach]', 'routing_station_move_penalty_fac: 0.039', '', 'osm_filter_keep:', '\thighway=service', '\thighway=primary', '',
+            '[rail]', 'osm_filter_keep:', '\trailway=rail',
+        ]);
     });
 });

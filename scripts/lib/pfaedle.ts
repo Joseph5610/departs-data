@@ -16,6 +16,23 @@ import { readGtfsShapes } from './shapes.ts';
 
 const PFAEDLE_IMAGE = 'ghcr.io/ad-freiburg/pfaedle:latest';
 
+const PFAEDLE_DEFAULT_CONFIG = '/usr/local/etc/pfaedle/pfaedle.cfg';
+
+/**
+ * pfaedle's default config with buses kept at their stops. By default it drops service roads and snaps a
+ * stop in a bay, a turning loop or a car park onto the main road up to 100 m away rather than detour into
+ * it; buses get those roads and a ten times higher penalty for moving a stop.
+ */
+export function busConfig(defaults: string): string {
+    const lines = defaults.split('\n');
+    const section = lines.findIndex(line => line.trim() === '[bus, coach]');
+    const keep = lines.findIndex((line, i) => i > section && line.startsWith('osm_filter_keep:'));
+    if (section < 0 || keep < 0) throw new Error('pfaedle config has no [bus, coach] osm_filter_keep');
+    lines.splice(keep + 1, 0, '\thighway=service');
+    lines.splice(section + 1, 0, 'routing_station_move_penalty_fac: 0.039');
+    return lines.join('\n');
+}
+
 /** Route types pfaedle has no profile for, as one that runs on the same infrastructure: a trolleybus keeps to a bus's roads. */
 const PFAEDLE_ROUTE_TYPES: Record<string, string> = { '11': '3' };
 
@@ -87,11 +104,13 @@ export function shapesFromOsm(osmFile: string, patterns: ReadonlyMap<string, Sha
         fs.mkdirSync(path.join(work, 'in'));
         fs.mkdirSync(path.join(work, 'out'));
         writePatternFeed(path.join(work, 'in', 'feed.zip'), patterns);
+        const defaults = execFileSync('docker', ['run', '--rm', '--entrypoint', 'cat', PFAEDLE_IMAGE, PFAEDLE_DEFAULT_CONFIG], { encoding: 'utf8' });
+        fs.writeFileSync(path.join(work, 'in', 'pfaedle.cfg'), busConfig(defaults));
         const osm = path.resolve(osmFile);
         execFileSync('docker', [
             'run', '--rm', '--user', `${process.getuid?.() ?? 0}:${process.getgid?.() ?? 0}`,
             '-v', `${path.dirname(osm)}:/osm:ro`, '-v', `${path.join(work, 'in')}:/gtfs:ro`, '-v', `${path.join(work, 'out')}:/gtfs-out`,
-            PFAEDLE_IMAGE, '-D', '-x', `/osm/${path.basename(osm)}`, '-i', '/gtfs/feed.zip',
+            PFAEDLE_IMAGE, '-D', '-x', `/osm/${path.basename(osm)}`, '-i', '/gtfs/feed.zip', '-c', '/gtfs/pfaedle.cfg',
         ], { stdio: 'inherit' });
 
         const out = new AdmZip();
