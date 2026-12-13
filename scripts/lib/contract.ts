@@ -125,7 +125,7 @@ export function shapeBucketId(shapeId: string): string {
 /** `[lon, lat]`, or `[lon, lat, shape_dist_traveled]` for networks whose vehicles report progress along the shape (Prague). */
 export type ShapePoint = [number, number] | [number, number, number];
 
-/** A shape as line segments; GTFS shapes have one, Lissy's may have several. */
+/** A shape as line segments; most have one. */
 export type ShapeGeometry = ShapePoint[][];
 
 /** `<city>/network.json`: the backbone lines the app draws on the map at all times. */

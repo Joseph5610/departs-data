@@ -1,21 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import https from 'node:https';
 import type AdmZip from 'adm-zip';
-import type { DepartureExtras, FeederRow, ModeColors, RouteInfo, ShapeGeometry, TripConnection, TripStop } from './lib/contract.ts';
+import type { DepartureExtras, FeederRow, ModeColors, RouteInfo, TripConnection, TripStop } from './lib/contract.ts';
 import { modeColor } from './lib/route-types.ts';
 import { nightFlag, STOP_TIMES_DIR, toTripRuns, TRIP_ALIAS_GENERATIONS_FILE } from './lib/contract.ts';
 import { aliasGenerations, type CourseGeneration } from './lib/trip-aliases.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays, timeToOffsetMs, type ServiceDay } from './lib/time.ts';
-import { distanceToLinesM } from './lib/geo.ts';
 import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, writeDepartures, writeTrips, type ActiveTrip, type Boarding } from './lib/timetable.ts';
 import { readHeldConnections, tripStopKey } from './lib/connections.ts';
 import { buildStopTimeSlices } from './lib/stop-times.ts';
 import { outputDir, safetyCheck, writeChunks, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
 import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, readStops } from './lib/stops.ts';
-import { writeShapeBuckets } from './lib/shapes.ts';
-import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
+import { writeDrawnShapes } from './lib/drawn-shapes.ts';
+import type { NetworkMode } from './lib/network.ts';
 import { stableStationIds, withStationIds } from './lib/station-ids.ts';
 
 /**
@@ -23,7 +21,7 @@ import { stableStationIds, withStationIds } from './lib/station-ids.ts';
  *
  * Emits the file set the departs-app GtfsAdapter reads, plus two Brno-only extras: trip aliases,
  * which carry trip ids forward across GTFS exports because the KORDIS realtime feed lags behind,
- * and shape geometry fetched from the Lissy API since the feed ships none.
+ * and route shapes, which the feed ships none of, drawn by pfaedle on OSM.
  */
 const CONFIG = {
     CITY: 'brno',
@@ -31,19 +29,18 @@ const CONFIG = {
     STATION_ID: (feedId: string): string => /^(U\d+)N\d+$/.exec(feedId)?.[1] ?? feedId,
     TIMEZONE: 'Europe/Prague',
     GTFS_URL: 'https://kordis-jmk.cz/gtfs/gtfs.zip',
-    SHAPES_URL: 'https://dexter.fit.vutbr.cz/lissy/api/shapes/getTodayShapes',
 
     /** Today and tomorrow: the rolling 48h window of departures the app serves. */
     DAY_OFFSETS: [0, 1],
 
     /** Radial separation for platforms sharing exact coordinates (~12 m). */
     COLOCATED_OFFSET_DEG: 0.00012,
-    /** Trip-id range fetched per Lissy request. */
-    SHAPE_BATCH_SIZE: 5000,
-    /** A stop counts as on a shape within this distance. */
-    SHAPE_STOP_RADIUS_M: 150,
-    /** Share of a trip's stops that must lie on a shape before the shape is attached to it. */
-    MIN_SHAPE_FIT: 0.9,
+    /** Route type of a trip whose route is unknown, for pfaedle. */
+    DEFAULT_ROUTE_TYPE: '3',
+    /** Decimals kept on pfaedle's shape coordinates. */
+    SHAPE_COORD_DECIMALS: 5,
+    /** A pfaedle shape hop longer than this is its straight line where it found no road, cut out of the network. */
+    NETWORK_MAX_HOP_M: 600,
     /** Drawn on the map at all times: the tram tracks as one network, about 70 km. */
     NETWORK_MODES: [{ routeTypes: ['0'], style: 'merged', minKm: 40 }] satisfies NetworkMode[],
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
@@ -76,22 +73,6 @@ const TABLES = {
 } as const;
 
 
-interface LissyShape { shape_id: string | number; shape: unknown; gtfs_trips: (string | number)[] }
-
-function fetchShapes(token: string, from: number, to: number): Promise<LissyShape[]> {
-    return new Promise((resolve, reject) => {
-        const url = `${CONFIG.SHAPES_URL}?gtfs_trips_from=${from}&gtfs_trips_to=${to}&switchCoords=true&reduceCoords=true`;
-        https.get(url, { headers: { Authorization: token } }, (res) => {
-            let data = '';
-            res.on('data', chunk => { data += chunk; });
-            res.on('end', () => {
-                try { resolve(JSON.parse(data) as LissyShape[]); }
-                catch (e) { reject(e as Error); }
-            });
-        }).on('error', reject);
-    });
-}
-
 /** `api.txt` maps each trip to its KORDIS run: `Linka/CVlaku = trip_id: 78/1052 = 35274`. */
 function readCourses(zip: AdmZip): Map<string, string> {
     const entry = zip.getEntry('api.txt');
@@ -118,14 +99,13 @@ function readCourses(zip: AdmZip): Map<string, string> {
  * is no longer downloadable once KORDIS replaces it.
  *
  * Only real mappings are emitted: a null would make the app discard that vehicle entirely.
- * Returns each older export's table, newest first, so other steps can translate ids from them.
  */
 function generateAliases(
     dataDir: string,
     courseOf: Map<string, string>,
     activeTrips: ReadonlyMap<string, ActiveTrip>,
     todayStr: string,
-): Array<Record<string, string>> {
+): void {
     const coursePath = path.join(dataDir, CONFIG.COURSE_FILE);
     const stored: unknown = fs.existsSync(coursePath) ? JSON.parse(fs.readFileSync(coursePath, 'utf8')) : null;
     // Older builds wrote a bare map; treat it as a single generation.
@@ -158,7 +138,6 @@ function generateAliases(
 
     // The signature-based state this replaces is no longer read by anything.
     fs.rmSync(path.join(dataDir, 'previous_trips.json'), { force: true });
-    return generations;
 }
 
 async function main(): Promise<void> {
@@ -238,7 +217,7 @@ async function main(): Promise<void> {
     writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, stationIds, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
     console.log(`Wrote ${features.length} stops`);
 
-    const aliasTables = generateAliases(DATA_DIR, courseOf, activeTrips, days[0]!.str);
+    generateAliases(DATA_DIR, courseOf, activeTrips, days[0]!.str);
 
     writeDepartures(DATA_DIR, departuresByStop, servedParentChildMap);
 
@@ -280,76 +259,13 @@ async function main(): Promise<void> {
     const largestSlice = writeChunks(path.join(DATA_DIR, STOP_TIMES_DIR), stopTimeSlices);
     console.log(`Wrote ${stopTimeSlices.size} stop time slices, largest ${(largestSlice / 1024).toFixed(0)}KB`);
 
-    // --- SHAPES: the feed ships none, so geometry comes from the Lissy API ---
-    const shapeToken = process.env.LISSY_API_TOKEN;
-    if (!shapeToken) {
-        console.warn('LISSY_API_TOKEN not set, skipping shape generation.');
-    } else {
-        try {
-            const tripShapes: Record<string, string> = {};
-            const tripShapeFit = new Map<string, number>();
-            const allShapes = new Map<string, ShapeGeometry>();
-            let rejected = 0;
-
-            const shapeFit = (lines: [number, number][][], tripId: string): number => {
-                const calls = tripsData.get(tripId);
-                if (!calls || calls.length === 0) return 0;
-                let on = 0;
-                for (const call of calls) {
-                    const node = stopNodes.get(call.stopId);
-                    if (node && distanceToLinesM(node, lines) <= CONFIG.SHAPE_STOP_RADIUS_M) on++;
-                }
-                return on / calls.length;
-            };
-
-            // Lissy may number trips by any retained export, so the range spans the legacy ids too.
-            let maxTripId = 0;
-            for (const tripId of [...activeTrips.keys(), ...aliasTables.flatMap(t => Object.keys(t))]) {
-                const numId = parseInt(tripId, 10);
-                if (!isNaN(numId) && numId > maxTripId) maxTripId = numId;
-            }
-
-            for (let i = 0; i <= maxTripId; i += CONFIG.SHAPE_BATCH_SIZE) {
-                console.log(`Fetching shapes from offset ${i} to ${i + CONFIG.SHAPE_BATCH_SIZE}...`);
-                const res = await fetchShapes(shapeToken, i, i + CONFIG.SHAPE_BATCH_SIZE);
-                if (!Array.isArray(res)) continue;
-
-                for (const item of res) {
-                    const shapeIdStr = String(item.shape_id);
-                    allShapes.set(shapeIdStr, item.shape as ShapeGeometry);
-                    const lines = item.shape as [number, number][][];
-                    // Lissy's trip ids come from its own GTFS copy, which may or may not lag this export,
-                    // and ids are recycled - so every reading that fits the geometry takes it; same-route
-                    // trips fit equally, so picking one reading would starve the other.
-                    for (const rawTripId of item.gtfs_trips) {
-                        const raw = String(rawTripId);
-                        let matched = false;
-                        for (const candidate of new Set([raw, ...aliasTables.map(t => t[raw]).filter(a => a !== undefined)])) {
-                            if (!activeTrips.has(candidate)) continue;
-                            const fit = shapeFit(lines, candidate);
-                            if (fit < CONFIG.MIN_SHAPE_FIT) continue;
-                            matched = true;
-                            if (fit > (tripShapeFit.get(candidate) ?? 0)) {
-                                tripShapeFit.set(candidate, fit);
-                                tripShapes[candidate] = shapeIdStr;
-                            }
-                        }
-                        if (!matched) rejected++;
-                    }
-                }
-            }
-
-            // Buckets are derivable from the shape_id on both sides, so no index file is needed and
-            // adding a shape only rewrites its own bucket. 'stale' pruning keeps the rest untouched.
-            const largestBucket = writeShapeBuckets(DATA_DIR, tripShapes, allShapes, 'stale');
-            console.log(`Largest shape bucket: ${(largestBucket / 1024).toFixed(0)}KB`);
-            console.log(`Wrote shapes for ${Object.keys(tripShapes).length} trips (${rejected} Lissy trip ids matched no trip's stops)`);
-            const shapedTrips = Object.entries(tripShapes).map(([tripId, shapeId]) => ({ routeId: activeTrips.get(tripId)!.routeId, shapeId }));
-            writeNetwork(DATA_DIR, buildNetwork(shapedTrips, routes, allShapes, CONFIG.NETWORK_MODES));
-        } catch (e) {
-            console.error('Failed to fetch or process shapes, skipping shape generation.', e);
-        }
-    }
+    // --- SHAPES: the feed ships none, so pfaedle draws them on OSM where the workflow provides it ---
+    writeDrawnShapes(DATA_DIR, tripStops, routes, tripRoutes, {
+        defaultRouteType: CONFIG.DEFAULT_ROUTE_TYPE,
+        coordDecimals: CONFIG.SHAPE_COORD_DECIMALS,
+        networkModes: CONFIG.NETWORK_MODES,
+        networkMaxHopM: CONFIG.NETWORK_MAX_HOP_M,
+    });
 
     console.log('Done!');
 }

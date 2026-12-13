@@ -152,7 +152,10 @@ async function main(): Promise<void> {
     const unshaped = new Map([...tripStops].filter(([tripId]) => !tripShapes[tripId]));
     const osmFile = process.env.SHAPES_OSM;
     if (osmFile && unshaped.size > 0) {
-        const drawn = drawTripShapes(osmFile, unshaped, tripId => routes.get(tripRoutes[tripId]!)?.type ?? CONFIG.RAIL_ROUTE_TYPE, CONFIG.SHAPE_COORD_DECIMALS);
+        const drawn = drawTripShapes(osmFile, unshaped, tripId => {
+            const route = routes.get(tripRoutes[tripId]!);
+            return { type: route?.type ?? CONFIG.RAIL_ROUTE_TYPE, line: route?.name ?? '' };
+        }, CONFIG.SHAPE_COORD_DECIMALS);
         for (const [shapeId, geometry] of drawn.shapes) shapes.set(shapeId, geometry);
         Object.assign(tripShapes, drawn.tripShapes);
         console.log(`pfaedle drew ${drawn.shapes.size} of ${drawn.patterns} stop runs, shaping ${Object.keys(drawn.tripShapes).length} of ${unshaped.size} trips without a feed shape`);
