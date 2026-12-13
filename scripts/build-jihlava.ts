@@ -36,8 +36,8 @@ const CONFIG = {
     STACKED_PLATFORM_OFFSET_DEG: 0.00012,
     UNMATCHED_REPORT_COUNT: 15,
 
-    // Line colours of DPMJ's network map: trolleybus lines magenta, bus lines blue.
-    MODE_COLORS: { trolleybus: '#E414A0', bus: '#2A7DC1' } satisfies ModeColors,
+    /** The network's mode colours (`ModeColors`), as departs-app draws them: the app's own, as for Prešov. */
+    MODE_COLORS: { trolleybus: '#13856B', bus: '#1C7CC0' } satisfies ModeColors,
     DEFAULT_ROUTE_COLOR: '#5A5A5A',
     /** Each line's colour on DPMJ's network map (from 15 Sep 2025); lines it lacks take their mode's. */
     LINE_COLORS: {

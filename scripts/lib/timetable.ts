@@ -275,7 +275,6 @@ export const gtfsTripStop = (call: Call, place: StopPlace | undefined, extra: Pa
     departure_time: call.departure,
     lat: place?.lat,
     lon: place?.lon,
-    is_passed: false,
     zone_id: place?.zone_id || null,
     is_request_stop: call.isRequestStop,
     ...extra,
@@ -343,7 +342,6 @@ export function placedTripTables(trips: ReadonlyMap<string, PlacedTrip>, days: r
             arrival_time: formatTime(call.arrival),
             departure_time: formatTime(call.departure),
             ...(call.at ? { lat: round6(call.at.lat), lon: round6(call.at.lon) } : {}),
-            is_passed: false,
             zone_id: call.zoneId,
             is_request_stop: call.isRequestStop,
         })));

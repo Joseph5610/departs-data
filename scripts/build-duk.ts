@@ -15,6 +15,7 @@ import { writeDrawnShapes } from './lib/drawn-shapes.ts';
 import { DUK_POST, displayName, dukNameKey, preferredNodes, type DukNode, type NodePlatform, type PortaboPost } from './lib/duk-stops.ts';
 import type { NetworkMode } from './lib/network.ts';
 import { SYMBOL } from './lib/jdf.ts';
+import { modeColor } from './lib/route-types.ts';
 import { CIS_JR, forEachRunningTrip, isReversed, jdfTripId, loadCisTimetables, regularTimetable, tripStopTimes, type JdfStop, type Timetable, type TimetableHeader } from './lib/jdf-timetable.ts';
 
 /**
@@ -51,7 +52,7 @@ const CONFIG = {
     NETWORK_MAX_HOP_M: 600,
 
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
-    MODE_COLORS: { train: '#004B90', tram: '#CF003D', trolleybus: '#00829B', bus: '#5E9E1F', funicular: '#C9A100' } satisfies ModeColors,
+    MODE_COLORS: { train: '#004B90', tram: '#D40000', trolleybus: '#13856B', bus: '#1C7CC0', ferry: '#00B3CB', funicular: '#C9A100' } satisfies ModeColors,
     RAIL_DOWNLOAD: { timeoutS: 600, attempts: 4 },
     RAIL_CACHE_MAX_AGE_MS: 12 * 3_600_000,
 
@@ -114,8 +115,6 @@ const CONFIG = {
         UL: { lat: 50.6607, lon: 14.0322 },
     } as Record<string, Point | undefined>,
 
-    /** DÚK branding, matching `functions/_adapters/duk/utils/colors.ts`. */
-    ROUTE_COLORS: { '3': '#7BBA2E', '11': '#00829B', '0': '#CF003D', '4': '#00B3CB' } as Record<string, string | undefined>,
     DEFAULT_ROUTE_COLOR: '#5A5A5A',
     /** DPmÚL (Ústí n.L. city transport) colours by line category, as on dpmul.cz. */
     USTI_CITY: {
@@ -149,7 +148,7 @@ function routeColorFor(line: string, name: string, type: string): string {
         if ((city.TOURIST_LINES as readonly string[]).includes(name)) return city.COLORS.tourist;
         return type === '11' ? city.COLORS.trolleybus : city.COLORS.bus;
     }
-    return CONFIG.ROUTE_COLORS[type] ?? CONFIG.DEFAULT_ROUTE_COLOR;
+    return modeColor(CONFIG.MODE_COLORS, type) ?? CONFIG.DEFAULT_ROUTE_COLOR;
 }
 
 const normalizeName = dukNameKey;

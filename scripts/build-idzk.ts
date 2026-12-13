@@ -43,7 +43,7 @@ const CONFIG = {
     /** The type pfaedle draws a trip of an unknown route as: only trains lack feed shapes. */
     RAIL_ROUTE_TYPE: '2',
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
-    MODE_COLORS: { train: '#6B4BA0', trolleybus: '#D9660B', bus: '#102D69' } satisfies ModeColors,
+    MODE_COLORS: { train: '#6B4BA0', trolleybus: '#D9660B', bus: '#1C7CC0' } satisfies ModeColors,
     DEFAULT_ROUTE_COLOR: '#102D69',
     /** White, the background of the lines the feed draws inverted; their text colour is the line's colour. */
     INVERTED_ROUTE_COLOR: 'FFFFFF',

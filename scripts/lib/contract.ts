@@ -212,7 +212,6 @@ export interface TripStop {
     departure_time: string;
     lat?: number;
     lon?: number;
-    is_passed: false;
     zone_id: string | null;
     is_request_stop: boolean;
     connections?: TripConnection[];

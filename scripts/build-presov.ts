@@ -57,7 +57,7 @@ const CONFIG = {
         { pattern: /^N\d+$/, color: '#00378A' },
     ],
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
-    MODE_COLORS: {} satisfies ModeColors,
+    MODE_COLORS: { trolleybus: '#13856B', bus: '#1C7CC0' } satisfies ModeColors,
     DEFAULT_ROUTE_COLOR: '#999999',
     /** Night lines are numbered N<digit>. */
     NIGHT_LINE: /^N\d/,

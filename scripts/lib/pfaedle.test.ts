@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { TripStop } from './contract.ts';
 import { pfaedleConfig, shapePatterns } from './pfaedle.ts';
 
-const stop = (lat?: number, lon?: number, name = ''): TripStop => ({ stop_id: '', name, arrival_time: '', departure_time: '', lat, lon, is_passed: false, zone_id: null, is_request_stop: false });
+const stop = (lat?: number, lon?: number, name = ''): TripStop => ({ stop_id: '', name, arrival_time: '', departure_time: '', lat, lon, zone_id: null, is_request_stop: false });
 const bus = { type: '3', line: '1' };
 
 describe('shapePatterns', () => {

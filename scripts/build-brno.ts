@@ -44,7 +44,7 @@ const CONFIG = {
     /** Drawn on the map at all times: the tram tracks as one network, about 70 km. */
     NETWORK_MODES: [{ routeTypes: ['0'], style: 'merged', minKm: 40 }] satisfies NetworkMode[],
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
-    MODE_COLORS: { tram: '#D40000', trolleybus: '#008033', bus: '#2C82C8', ferry: '#00224B' } satisfies ModeColors,
+    MODE_COLORS: { tram: '#D40000', trolleybus: '#008033', bus: '#1C7CC0', ferry: '#00224B' } satisfies ModeColors,
     DEFAULT_ROUTE_COLOR: '#007DA8',
     /** Night lines are numbered N<digit> (N89, N99). */
     NIGHT_LINE: /^N\d/,
