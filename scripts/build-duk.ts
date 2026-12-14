@@ -52,7 +52,7 @@ const CONFIG = {
     NETWORK_MAX_HOP_M: 600,
 
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
-    MODE_COLORS: { train: '#004B90', tram: '#D40000', trolleybus: '#13856B', bus: '#1C7CC0', ferry: '#00B3CB', funicular: '#C9A100' } satisfies ModeColors,
+    MODE_COLORS: { train: '#004B90', tram: '#D40000', trolleybus: '#212855', bus: '#1C7CC0', ferry: '#00B3CB', funicular: '#C9A100' } satisfies ModeColors,
     RAIL_DOWNLOAD: { timeoutS: 600, attempts: 4 },
     RAIL_CACHE_MAX_AGE_MS: 12 * 3_600_000,
 
@@ -123,7 +123,7 @@ const CONFIG = {
         LINE_PREFIX: '595',
         NIGHT_LINES: ['41', '42', '43', '46'],
         TOURIST_LINES: ['LD', '20', '21'],
-        COLORS: { bus: '#4AB280', trolleybus: '#212855', night: '#D10C15', tourist: '#F7C914' },
+        COLORS: { bus: '#4AB280', night: '#D10C15', tourist: '#F7C914' },
     },
 
     /** Decimals kept on shape coordinates, as for the other cities (about a metre). */
@@ -148,7 +148,7 @@ function routeColorFor(line: string, name: string, type: string): string {
     if (line.startsWith(city.LINE_PREFIX)) {
         if ((city.NIGHT_LINES as readonly string[]).includes(name)) return city.COLORS.night;
         if ((city.TOURIST_LINES as readonly string[]).includes(name)) return city.COLORS.tourist;
-        return type === '11' ? city.COLORS.trolleybus : city.COLORS.bus;
+        if (type !== '11') return city.COLORS.bus;
     }
     if (type === '3') return CONFIG.BUS_ROUTE_COLOR;
     return modeColor(CONFIG.MODE_COLORS, type) ?? CONFIG.DEFAULT_ROUTE_COLOR;
