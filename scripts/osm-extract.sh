@@ -26,7 +26,13 @@ parts=()
 for region in "$@"; do
     got=
     for url in $(urls "$region"); do
-        if curl -fsSL --retry 3 --retry-all-errors --retry-delay 30 -o "$work/$region.osm.pbf" "$url"; then got=1; break; fi
+        start=$SECONDS
+        if curl -fsSL --retry 3 --retry-all-errors --retry-delay 30 -o "$work/$region.osm.pbf" "$url"; then
+            echo "$region: $(du -h "$work/$region.osm.pbf" | cut -f1) from $url in $((SECONDS - start)) s"
+            got=1
+            break
+        fi
+        echo "$region: $url failed after $((SECONDS - start)) s" >&2
     done
     if [ -z "$got" ]; then echo "no download of $region" >&2; exit 1; fi
     osmium extract -b "$bbox" "$work/$region.osm.pbf" -o "$work/$region-cut.osm.pbf"

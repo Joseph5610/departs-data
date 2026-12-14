@@ -48,17 +48,32 @@ jobs:
           scripts/data-branch.sh seed brno out/brno
 
       # Route shapes are map-matched on OSM (scripts/lib/pfaedle.ts); without the extract the build keeps the published ones.
+      # OSM changes slowly and its download takes a quarter of an hour, so the extract is cached for the ISO week;
+      # editing this workflow or osm-extract.sh draws a fresh one.
+      - name: Week of the OSM extract
+        id: osm-week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Cached OSM extract
+        id: osm-cache
+        uses: actions/cache@v4
+        with:
+          path: osm/brno.osm.pbf
+          key: osm-brno-${{ steps.osm-week.outputs.week }}-${{ hashFiles('.github/workflows/update-brno.yml', 'scripts/osm-extract.sh') }}
+
       - name: OSM extract for route shapes
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q osmium-tool
-          mkdir -p osm
-          # IDS JMK and the lines it runs into Slovakia (Holíč, Brestovec) and Austria (Laa an der Thaya).
-          if scripts/osm-extract.sh osm/brno.osm.pbf 15.3,48.5,17.9,49.85 czech-republic slovakia lower-austria; then
-            echo "SHAPES_OSM=$PWD/osm/brno.osm.pbf" >> "$GITHUB_ENV"
-          else
-            echo "::warning::OSM extract unavailable; route shapes stay as published"
+          if [ "${{ steps.osm-cache.outputs.cache-hit }}" != true ]; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q osmium-tool
+            mkdir -p osm
+            # IDS JMK and the lines it runs into Slovakia (Holíč, Brestovec) and Austria (Laa an der Thaya).
+            if ! scripts/osm-extract.sh osm/brno.osm.pbf 15.3,48.5,17.9,49.85 czech-republic slovakia lower-austria; then
+              echo "::warning::OSM extract unavailable; route shapes stay as published"
+              exit 0
+            fi
           fi
+          echo "SHAPES_OSM=$PWD/osm/brno.osm.pbf" >> "$GITHUB_ENV"
 
       - name: Download and Process GTFS
         run: node scripts/build-brno.ts

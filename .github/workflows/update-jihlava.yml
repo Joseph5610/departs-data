@@ -48,20 +48,32 @@ jobs:
           scripts/data-branch.sh seed jihlava out/jihlava
 
       # Route shapes are map-matched on OSM (scripts/lib/pfaedle.ts); without the extract the build keeps the published ones.
+      # OSM changes slowly and its download takes a quarter of an hour, so the extract is cached for the ISO week;
+      # editing this workflow or osm-extract.sh draws a fresh one.
+      - name: Week of the OSM extract
+        id: osm-week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Cached OSM extract
+        id: osm-cache
+        uses: actions/cache@v4
+        with:
+          path: osm/jihlava.osm.pbf
+          key: osm-jihlava-${{ steps.osm-week.outputs.week }}-${{ hashFiles('.github/workflows/update-jihlava.yml', 'scripts/osm-extract.sh') }}
+
       - name: OSM extract for route shapes
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q osmium-tool
-          mkdir -p osm
-          if curl -fsSL --retry 3 --retry-all-errors --retry-delay 30 -o osm/cz.osm.pbf https://download.geofabrik.de/europe/czech-republic-latest.osm.pbf \
-            || curl -fsSL --retry 3 --retry-all-errors --retry-delay 30 -o osm/cz.osm.pbf https://download.openstreetmap.fr/extracts/europe/czech_republic-latest.osm.pbf; then
+          if [ "${{ steps.osm-cache.outputs.cache-hit }}" != true ]; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q osmium-tool
+            mkdir -p osm
             # The city and its suburban termini (Antonínův Důl, Velký Beranov, Henčov).
-            osmium extract -b 15.45,49.30,15.75,49.50 osm/cz.osm.pbf -o osm/jihlava.osm.pbf
-            rm osm/cz.osm.pbf
-            echo "SHAPES_OSM=$PWD/osm/jihlava.osm.pbf" >> "$GITHUB_ENV"
-          else
-            echo "::warning::OSM extract unavailable; route shapes stay as published"
+            if ! scripts/osm-extract.sh osm/jihlava.osm.pbf 15.45,49.30,15.75,49.50 czech-republic; then
+              echo "::warning::OSM extract unavailable; route shapes stay as published"
+              exit 0
+            fi
           fi
+          echo "SHAPES_OSM=$PWD/osm/jihlava.osm.pbf" >> "$GITHUB_ENV"
 
       - name: Download and Process JDF
         run: node scripts/build-jihlava.ts

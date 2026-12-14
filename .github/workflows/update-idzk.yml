@@ -48,20 +48,32 @@ jobs:
           scripts/data-branch.sh seed idzk out/idzk
 
       # Trains ship no shapes, so pfaedle (scripts/lib/pfaedle.ts) draws them on OSM; without the extract they stay straight.
+      # OSM changes slowly and its download takes a quarter of an hour, so the extract is cached for the ISO week;
+      # editing this workflow or osm-extract.sh draws a fresh one.
+      - name: Week of the OSM extract
+        id: osm-week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Cached OSM extract
+        id: osm-cache
+        uses: actions/cache@v4
+        with:
+          path: osm/idzk.osm.pbf
+          key: osm-idzk-${{ steps.osm-week.outputs.week }}-${{ hashFiles('.github/workflows/update-idzk.yml', 'scripts/osm-extract.sh') }}
+
       - name: OSM extract for route shapes
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q osmium-tool
-          mkdir -p osm
-          if curl -fsSL --retry 3 --retry-all-errors --retry-delay 30 -o osm/cz.osm.pbf https://download.geofabrik.de/europe/czech-republic-latest.osm.pbf \
-            || curl -fsSL --retry 3 --retry-all-errors --retry-delay 30 -o osm/cz.osm.pbf https://download.openstreetmap.fr/extracts/europe/czech_republic-latest.osm.pbf; then
+          if [ "${{ steps.osm-cache.outputs.cache-hit }}" != true ]; then
+            sudo apt-get update -q
+            sudo apt-get install -y -q osmium-tool
+            mkdir -p osm
             # The trains reach Praha, Brno and Ostrava; Slovak termini lie outside the Czech extract.
-            osmium extract -b 14.2,48.6,18.9,50.3 osm/cz.osm.pbf -o osm/idzk.osm.pbf
-            rm osm/cz.osm.pbf
-            echo "SHAPES_OSM=$PWD/osm/idzk.osm.pbf" >> "$GITHUB_ENV"
-          else
-            echo "::warning::OSM extract unavailable; trains stay straight"
+            if ! scripts/osm-extract.sh osm/idzk.osm.pbf 14.2,48.6,18.9,50.3 czech-republic; then
+              echo "::warning::OSM extract unavailable; trains stay straight"
+              exit 0
+            fi
           fi
+          echo "SHAPES_OSM=$PWD/osm/idzk.osm.pbf" >> "$GITHUB_ENV"
 
       - name: Download and Process GTFS
         run: node scripts/build-idzk.ts
