@@ -115,6 +115,8 @@ const CONFIG = {
         UL: { lat: 50.6607, lon: 14.0322 },
     } as Record<string, Point | undefined>,
 
+    /** DÚK's regional bus green for bus lines; their stops keep the shared `MODE_COLORS.bus`. */
+    BUS_ROUTE_COLOR: '#7BBA2E',
     DEFAULT_ROUTE_COLOR: '#5A5A5A',
     /** DPmÚL (Ústí n.L. city transport) colours by line category, as on dpmul.cz. */
     USTI_CITY: {
@@ -148,6 +150,7 @@ function routeColorFor(line: string, name: string, type: string): string {
         if ((city.TOURIST_LINES as readonly string[]).includes(name)) return city.COLORS.tourist;
         return type === '11' ? city.COLORS.trolleybus : city.COLORS.bus;
     }
+    if (type === '3') return CONFIG.BUS_ROUTE_COLOR;
     return modeColor(CONFIG.MODE_COLORS, type) ?? CONFIG.DEFAULT_ROUTE_COLOR;
 }
 
