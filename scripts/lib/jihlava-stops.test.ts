@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { callPlatform, elpPlatformCodes, elpStationIds, elpStations, stationNamed, type ElpStopRow } from './jihlava-stops.ts';
+import { callPlatform, elpPlatformCodes, elpStationIds, elpStations, stationLines, stationNamed, type ElpStopRow } from './jihlava-stops.ts';
 
 /** A platform row `metres` east of a fixed point. */
 const row = (elpId: number | null, elpPost: number | null, name: string, metres = 0, direction = 'Masarykovo náměstí', lines = 'A'): ElpStopRow =>
@@ -58,4 +58,10 @@ test('a platform\'s code is its ELP post, unless another platform of its station
         row(1, 1, 'Dopravní podnik', 3060, 'konečná'), row(139, null, 'NC Aventin', 6000),
     ]);
     assert.deepEqual([...elpPlatformCodes(stations)], [['17-1', '1'], ['17-2', '2']]);
+});
+
+test('the lines DPMJ runs are those any platform lists, notes in brackets split off', () => {
+    const lines = stationLines(elpStations([row(17, 1, 'Březinova', 0, 'Masarykovo náměstí', 'D (G pouze o víkendu) 7'), row(18, 1, 'Na Stráni', 2000, 'Masarykovo náměstí', 'A, š2')]));
+    assert.ok(['D', 'G', '7', 'A', 'Š2'].every(line => lines.has(line)));
+    assert.equal(lines.has('T'), false);
 });

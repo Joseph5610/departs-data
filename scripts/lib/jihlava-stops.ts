@@ -167,6 +167,10 @@ function addRow(platform: PlatformRows, row: ElpStopRow): void {
     platform.directions.push(...direction.split(',').map(d => d.trim()).filter(Boolean));
 }
 
+/** Every line the layer lists at any platform: the lines DPMJ still runs, as CIS JŘ keeps a dropped line's timetable valid to its licence's end. */
+export const stationLines = (stations: readonly ElpStation[]): Set<string> =>
+    new Set(stations.flatMap(s => s.platforms.flatMap(p => [...p.lines])));
+
 /**
  * The platform of `station` a trip of `line` calls at: the one whose direction names a station the trip
  * calls at later, else one listing the line, nearest `next` breaking ties. At the trip's last call

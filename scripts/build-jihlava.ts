@@ -12,7 +12,7 @@ import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, type GtfsStop } fr
 import { modeColor } from './lib/route-types.ts';
 import { SYMBOL } from './lib/jdf.ts';
 import { CIS_JR, forEachRunningTrip, isReversed, jdfTripId, loadCisTimetables, regularTimetable, tripStopTimes, type Timetable } from './lib/jdf-timetable.ts';
-import { callPlatform, elpPlatformCodes, elpStationIds, elpStations, stationNamed, type ElpStation, type ElpStopRow } from './lib/jihlava-stops.ts';
+import { callPlatform, elpPlatformCodes, elpStationIds, elpStations, stationLines, stationNamed, type ElpStation, type ElpStopRow } from './lib/jihlava-stops.ts';
 
 /**
  * Jihlava (DPMJ) static build: timetables from the national CIS JŘ export (JDF), stops from the city's
@@ -93,11 +93,21 @@ async function main(): Promise<void> {
 
     // --- ROUTES: named as on the vehicles (`A`, `4`, `Š1`); JDF writes school lines in lower case ---
     const routes: Record<string, RouteInfo> = {};
+    const cityLines = stationLines(stations);
+    const dropped: string[] = [];
     for (const [line, timetables] of timetablesByLine) {
         const { routeType } = regularTimetable(timetables);
         const name = (timetables.find(t => t.designation)?.designation ?? String(Number(line.slice(-3)))).toUpperCase();
+        // A layer that lists no lines at all says nothing about which run, so then every line is kept.
+        if (cityLines.size > 0 && !cityLines.has(name)) {
+            timetablesByLine.delete(line);
+            dropped.push(`${name} (${line})`);
+            continue;
+        }
         routes[line] = { name, type: routeType, route_color: CONFIG.LINE_COLORS[name] ?? modeColor(CONFIG.MODE_COLORS, routeType) ?? CONFIG.DEFAULT_ROUTE_COLOR };
     }
+
+    if (dropped.length) console.log(`Dropped lines no stop of the city's layer lists: ${dropped.join(', ')}`);
 
     // --- ACTIVE TRIPS ---
     const days = getServiceDays(CONFIG.TIMEZONE, CONFIG.DAY_OFFSETS, czechHolidays);
