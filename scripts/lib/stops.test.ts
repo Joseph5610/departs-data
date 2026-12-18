@@ -24,3 +24,18 @@ test('a twin\'s routes join its primary\'s and its id becomes an alias', () => {
     assert.deepEqual(Object.fromEntries(aliasesOf), { P1: ['P2'] });
     assert.deepEqual([...stopRoutes.get('P1')!], ['r1', 'r2', 'r31']);
 });
+
+test('a station\'s aliases reach stops.json and count as ids of their own', async () => {
+    const { gtfsStopsFile, validateStopsFile } = await import('./stops-file.ts');
+    const { gtfsStopFeatures } = await import('./stops.ts');
+    const stop = (stop_id: string, location_type: number, parent_station: string | null): GtfsStop =>
+        ({ stop_id, stop_name: 'Náměstí Práce', lat: 49.2, lon: 17.6, location_type, parent_station, platform_code: '1', zone_id: null });
+    const stops = [stop('ST1', 1, null), stop('P1', 0, 'ST1')];
+    const routes = new Map([['R1', { name: '1', type: '11', route_color: '#000000' }]]);
+    const stopRoutes = new Map([['P1', new Set(['R1'])]]);
+    const features = gtfsStopFeatures(stops, stopRoutes, routes, { aliasesOf: s => (s.stop_id === 'ST1' ? ['mhd_1'] : undefined) });
+    const file = gtfsStopsFile(features, stopRoutes, new Map(), routes);
+
+    assert.deepEqual(file.stations[0]!.aliases, ['mhd_1']);
+    assert.throws(() => validateStopsFile({ ...file, platforms: [{ ...file.platforms[0]!, id: 'mhd_1' }] }, routes), /reuses an id/);
+});

@@ -43,7 +43,7 @@ export interface StopFeatureOptions {
     nameOf?: (stop: GtfsStop) => string;
     /** The published parent station; the feed's by default. */
     parentOf?: (stop: GtfsStop) => string | null;
-    /** Further ids of the same platform (`foldTwinPlatforms`). */
+    /** Further ids of the same platform (`foldTwinPlatforms`) or station (one merged into it). */
     aliasesOf?: (stop: GtfsStop) => string[] | undefined;
 }
 

@@ -106,6 +106,9 @@ async function main(): Promise<void> {
         { radiusM: CONFIG.STATION_MERGE_RADIUS_M, coincidentM: CONFIG.STATION_COINCIDENT_M, sameName: cisSameStop },
     );
     const survivorOf = (stationId: string) => hostOf.get(stationId) ?? stationId;
+    // A merged station's id stays an alias of its host, so links and favorites naming it open the host whichever way a day's feed merges.
+    const mergedInto = new Map<string, string[]>();
+    for (const [guest, host] of hostOf) mergedInto.set(host, [...(mergedInto.get(host) ?? []), guest]);
     console.log(`Merged ${hostOf.size} of ${cityStations.length} city-line stations into the regional station beside them`);
 
     // City lines list some platforms twice (same spot and code): one platform, the other id its alias.
@@ -117,7 +120,7 @@ async function main(): Promise<void> {
         skip: s => hostOf.has(s.stop_id) || primaryOf.has(s.stop_id),
         nameOf: s => cisStopName(s.stop_name),
         parentOf: s => (s.parent_station ? survivorOf(s.parent_station) : null),
-        aliasesOf: s => aliasesOf.get(s.stop_id),
+        aliasesOf: s => (s.location_type === 1 ? mergedInto.get(s.stop_id) : aliasesOf.get(s.stop_id)),
     });
     fanOutPlatforms(features, CONFIG.COLOCATED_OFFSET_DEG);
     const platformFeatures = features.filter(f => f.properties.location_type === 0);

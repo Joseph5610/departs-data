@@ -250,6 +250,8 @@ export type Position = [number, number];
 export interface Station {
     /** Opaque and stable across the feed's re-exports (`stableStationIds`), so links and favorites keep resolving. */
     id: string;
+    /** Ids of stations merged into this one (IDZK city-line stations), which links and favorites may still name. */
+    aliases?: string[];
     name: string;
     pos: Position;
 }

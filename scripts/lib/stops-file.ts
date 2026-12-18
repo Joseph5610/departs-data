@@ -52,7 +52,7 @@ export function gtfsStopsFile(
         const p = f.properties;
         const pos = toPosition(...f.geometry.coordinates);
         if (p.location_type === 1) {
-            stations.push({ id: stationId(p.stop_id), name: p.stop_name, pos });
+            stations.push({ id: stationId(p.stop_id), aliases: p.aliases, name: p.stop_name, pos });
         } else if (!p.parent_station) {
             orphans++;
         } else if (p.location_type === 2) {
@@ -96,6 +96,7 @@ export function validateStopsFile(file: StopsFile, routes: RouteLookup): void {
     const platformsPerStation = new Map<string, number>();
     for (const s of file.stations) {
         claim(s.id, 'station');
+        for (const alias of s.aliases ?? []) claim(alias, `alias of station ${s.id}`);
         if (!s.name) problems.push(`station ${s.id} has no name`);
         checkPos(s.pos, `station ${s.id}`);
     }
