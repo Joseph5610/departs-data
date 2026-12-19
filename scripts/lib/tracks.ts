@@ -1,7 +1,7 @@
-import type { TripStop, TripTracksFile, TripWindow } from './contract.ts';
+import type { TripStop, TripTrack, TripTracksFile, TripWindow } from './contract.ts';
 import { HOURS_PER_DAY, TRACK_COORD_SCALE, TRACK_HOUR_PADDING_MINS } from './contract.ts';
 
-/** Deltas keep the numbers short, which is most of why a track file parses in about a millisecond. */
+/** Deltas keep the numbers short, and so the hour files small. */
 const toDeltas = (values: number[]): number[] => values.map((value, i) => (i === 0 ? value : value - values[i - 1]!));
 
 const toSecs = (time: string): number => {
@@ -46,13 +46,14 @@ export function buildTripTracks(
                 stopIndexes.set(key, index);
             }
 
-            file.trips[tripId] = [
+            const track: TripTrack = [
                 toSecs(last.arrival_time || last.departure_time),
                 located.map((stop) => intern(stop.stop_id, file!.stops, index!)),
                 toDeltas(located.map((stop) => toSecs(stop.departure_time || stop.arrival_time))),
                 toDeltas(located.map((stop) => Math.round(stop.lat! * TRACK_COORD_SCALE))),
                 toDeltas(located.map((stop) => Math.round(stop.lon! * TRACK_COORD_SCALE))),
             ];
+            file.trips[tripId] = JSON.stringify(track);
         }
     }
 

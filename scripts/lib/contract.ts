@@ -440,10 +440,14 @@ export const TRACK_HOUR_PADDING_MINS = 15;
  */
 export type TripTrack = [number, number[], number[], number[], number[]];
 
-/** Stop ids repeat across trips, so they are listed once and referenced by index. */
+/**
+ * Stop ids repeat across trips, so they are listed once and referenced by index. Each trip is its `TripTrack`
+ * as a JSON string: departs-app reads a few of an hour's trips, and a string costs almost nothing to parse
+ * until one is asked for (`decodeTrack` in its `functions/_feeds/gtfs/tripTracks.ts`).
+ */
 export interface TripTracksFile {
     stops: string[];
-    trips: Record<string, TripTrack>;
+    trips: Record<string, string>;
 }
 
 /**
