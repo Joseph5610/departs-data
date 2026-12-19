@@ -334,16 +334,12 @@ export interface LiveTripConnections {
     d: number;
     /** Trips waiting for this one, by the `stop_sequence` it arrives at (live trip detail carries no stop ids). */
     out?: Record<string, LiveOnwardRow[]>;
-    /** Trips this one waits for, by the stop it departs from. */
-    in?: Record<string, LiveFeederRow[]>;
     /** The trip the same vehicle continues as. */
     continues?: LiveContinuationRow;
 }
 
 /** `[to_trip_id, line, route_type, headsign, departure_time, min_transfer_s, max_wait_s, dayFlags]` */
 export type LiveOnwardRow = [string, string, string, string, string, number, number, number];
-/** `[from_trip_id, line, route_type, arrival_ms, min_transfer_s, max_wait_s]` - one row per day the feeder trip runs, timestamp already resolved to that day. */
-export type LiveFeederRow = [string, string, string, number, number, number];
 /** `[trip_id, line, route_type, headsign, departure_time]` */
 export type LiveContinuationRow = [string, string, string, string, string];
 

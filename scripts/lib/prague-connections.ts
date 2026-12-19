@@ -1,5 +1,5 @@
 import type AdmZip from 'adm-zip';
-import { CHUNKING, CONNECTION_BUCKETS_DIR, connectionBucketId, type ContinuationRow, type DepartureRow, type FeederRow, type LiveConnectionsFile, type LiveContinuationRow, type LiveFeederRow, type LiveTripConnections, type ParentChildMap } from './contract.ts';
+import { CHUNKING, CONNECTION_BUCKETS_DIR, connectionBucketId, type ContinuationRow, type DepartureRow, type FeederRow, type LiveConnectionsFile, type LiveContinuationRow, type LiveTripConnections, type ParentChildMap } from './contract.ts';
 import { readTable } from './feed.ts';
 import { getServiceDays, timeToOffsetMs } from './time.ts';
 import { readServiceDates } from './calendar.ts';
@@ -35,6 +35,9 @@ const TABLES = {
 } as const;
 
 interface Trip { route_id: string; service_id: string; headsign: string; block_id: string }
+
+/** `[from_trip_id, line, arrival_ms, min_transfer_s, max_wait_s]`: one run of a feeder, on one day it runs. */
+type FeederRun = [string, string, number, number, number];
 
 /** Writes `connection_buckets/` and `departure_buckets/` into `dir` from the PID GTFS `build-prague.ts` already downloaded. */
 export function writePragueConnections(zip: AdmZip, dir: string, parentChildMap: ParentChildMap): void {
@@ -98,24 +101,24 @@ export function writePragueConnections(zip: AdmZip, dir: string, parentChildMap:
             (bySequence[fromSeq] ??= []).push([c.toTrip, line, type, trips.get(c.toTrip)!.headsign, departure, c.minTransferS, c.maxWaitS, flagsOf(c.toTrip)]);
         }
     }
+    // The feeders each departure waits for, by `tripStopKey`: one run per day the feeder runs, its time resolved to that day.
+    const feederRuns = new Map<string, FeederRun[]>();
     for (const list of incoming.values()) {
         for (const c of list) {
             const arrival = times.get(tripStopKey(c.fromTrip, c.fromStop))?.arrival;
             if (!arrival) continue;
-            const { line, type } = lineOf(c.fromTrip);
-            const byStop = (entry(c.toTrip).in ??= {});
+            const { line } = lineOf(c.fromTrip);
             const flags = flagsOf(c.fromTrip);
-            // One row per day the feeder actually runs, timestamp already resolved to that day - so
-            // the Worker never has to work out which day a plain clock time belongs to.
+            const key = tripStopKey(c.toTrip, c.toStop);
+            let runs = feederRuns.get(key);
+            if (!runs) { runs = []; feederRuns.set(key, runs); }
             for (let i = 0; i < days.length; i++) {
-                if (!(flags & (1 << i))) continue;
-                (byStop[c.toStop] ??= []).push([c.fromTrip, line, type, days[i]!.midnight + timeToOffsetMs(arrival), c.minTransferS, c.maxWaitS]);
+                if (flags & (1 << i)) runs.push([c.fromTrip, line, days[i]!.midnight + timeToOffsetMs(arrival), c.minTransferS, c.maxWaitS]);
             }
         }
     }
     for (const trip of Object.values(out)) {
         for (const rows of Object.values(trip.out ?? {})) rows.sort((a, b) => timeToOffsetMs(a[4]) - timeToOffsetMs(b[4]));
-        for (const rows of Object.values(trip.in ?? {})) rows.sort((a, b) => a[3] - b[3]);
     }
 
     // --- THROUGH-RUNNING: PID sets block_id only where the vehicle continues with its passengers ---
@@ -138,7 +141,7 @@ export function writePragueConnections(zip: AdmZip, dir: string, parentChildMap:
         }
     }
 
-    writeDepartures(dir, boardRows(boardCalls, out, days, (tripId) => trips.get(tripId)), parentChildMap);
+    writeDepartures(dir, boardRows(boardCalls, feederRuns, out, days, flagsOf, (tripId) => trips.get(tripId)), parentChildMap);
 
     const file: LiveConnectionsFile = { days: days.map(d => d.str), trips: out };
     console.log(`Built connections for ${Object.keys(out).length} trips, ${continuations} continuations`);
@@ -156,22 +159,25 @@ export function writePragueConnections(zip: AdmZip, dir: string, parentChildMap:
  */
 function boardRows(
     calls: readonly { tripId: string; stopId: string; departure: string }[],
+    feederRuns: ReadonlyMap<string, FeederRun[]>,
     connections: Record<string, LiveTripConnections>,
     days: readonly { midnight: number }[],
+    flagsOf: (tripId: string) => number,
     tripOf: (tripId: string) => Trip | undefined,
 ): Map<string, DepartureRow[]> {
     const rows = new Map<string, DepartureRow[]>();
     for (const { tripId, stopId, departure } of calls) {
-        const trip = connections[tripId];
         const gtfsTrip = tripOf(tripId);
-        if (!trip || !gtfsTrip) continue;
-        const feederRuns = trip.in?.[stopId];
-        const continuation = trip.continues && continuationRow(trip.continues, tripOf);
-        if (!feederRuns && !continuation) continue;
+        if (!gtfsTrip) continue;
+        const runs = feederRuns.get(tripStopKey(tripId, stopId));
+        const continues = connections[tripId]?.continues;
+        const continuation = continues && continuationRow(continues, tripOf);
+        if (!runs && !continuation) continue;
+        const flags = flagsOf(tripId);
         for (let i = 0; i < days.length; i++) {
-            if (!(trip.d & (1 << i))) continue;
+            if (!(flags & (1 << i))) continue;
             const timestamp = days[i]!.midnight + timeToOffsetMs(departure);
-            const feeders = feederRuns ? feedersAt(feederRuns, timestamp, tripOf) : [];
+            const feeders = runs ? feedersAt(runs, timestamp, tripOf) : [];
             if (feeders.length === 0 && !continuation) continue;
             const extras = { ...(feeders.length > 0 ? { feeders } : {}), ...(continuation ? { continues: continuation } : {}) };
             let list = rows.get(stopId);
@@ -183,13 +189,15 @@ function boardRows(
 }
 
 /** Per feeder line, the run arriving closest to the departure, in arrival order. */
-function feedersAt(runs: readonly LiveFeederRow[], timestamp: number, tripOf: (tripId: string) => Trip | undefined): FeederRow[] {
-    const byLine = new Map<string, LiveFeederRow>();
+function feedersAt(runs: readonly FeederRun[], timestamp: number, tripOf: (tripId: string) => Trip | undefined): FeederRow[] {
+    const byLine = new Map<string, FeederRun>();
     for (const run of runs) {
         const known = byLine.get(run[1]);
-        if (!known || Math.abs(run[3] - timestamp) < Math.abs(known[3] - timestamp)) byLine.set(run[1], run);
+        if (!known || Math.abs(run[2] - timestamp) < Math.abs(known[2] - timestamp)) byLine.set(run[1], run);
     }
-    return [...byLine.values()].map(([fromTrip, line, , arrivalMs, minTransferS, maxWaitS]): FeederRow => [fromTrip, tripOf(fromTrip)?.route_id ?? line, arrivalMs, minTransferS, maxWaitS]);
+    return [...byLine.values()]
+        .sort((a, b) => a[2] - b[2])
+        .map(([fromTrip, line, arrivalMs, minTransferS, maxWaitS]): FeederRow => [fromTrip, tripOf(fromTrip)?.route_id ?? line, arrivalMs, minTransferS, maxWaitS]);
 }
 
 /** A continuation in the other networks' shape, its time on the clock (`24:40` reads `00:40`). */
