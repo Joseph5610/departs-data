@@ -107,11 +107,7 @@ function generateAliases(
     todayStr: string,
 ): void {
     const coursePath = path.join(dataDir, CONFIG.COURSE_FILE);
-    const stored: unknown = fs.existsSync(coursePath) ? JSON.parse(fs.readFileSync(coursePath, 'utf8')) : null;
-    // Older builds wrote a bare map; treat it as a single generation.
-    const previousGenerations: CourseGeneration[] = Array.isArray(stored)
-        ? stored as CourseGeneration[]
-        : (stored ? [stored as CourseGeneration] : []);
+    const previousGenerations: CourseGeneration[] = fs.existsSync(coursePath) ? JSON.parse(fs.readFileSync(coursePath, 'utf8')) : [];
 
     // The file also holds the generation this build is reproducing; decoding with it would map every
     // id onto itself and leave a lagging feed pointing at the wrong trip.
