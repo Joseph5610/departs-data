@@ -4,7 +4,7 @@ import { outputDir, removeRetired, writeStopsAndRoutes } from './lib/emit.ts';
 import { nightFlag, type ModeColors, type RouteInfo } from './lib/contract.ts';
 import { modeColor } from './lib/route-types.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
-import { readStops, type GtfsStop } from './lib/stops.ts';
+import { parentChildMapOf, readStops, type GtfsStop } from './lib/stops.ts';
 import { readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
 import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
 import { buildPragueStops, type GtfsStopFeature, type PidEnrichment } from './lib/pid-stops.ts';
@@ -97,7 +97,7 @@ async function main(): Promise<void> {
     writeStopsAndRoutes(dataDir, gtfsStopsFile(features, stopRoutes, new Map(), routes), routes, CONFIG.MODE_COLORS, { stationsByPlatforms: true });
 
     writePragueShapes(zip, dataDir, routes);
-    writePragueConnections(zip, dataDir);
+    writePragueConnections(zip, dataDir, parentChildMapOf(features));
     writeMetroExits(zip, stopRows, dataDir);
 }
 
