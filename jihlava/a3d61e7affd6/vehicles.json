@@ -1,0 +1,128 @@
+{
+  "Dopravní podnik města Jihlavy": [
+    {
+      "min": 10,
+      "max": 16,
+      "vehicle_type": "Škoda 32Tr",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 17,
+      "max": 22,
+      "vehicle_type": "SOR TNS 12",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 23,
+      "max": 31,
+      "vehicle_type": "Škoda 32Tr",
+      "is_wheelchair_accessible": true,
+      "is_air_conditioned": true
+    },
+    {
+      "min": 72,
+      "max": 72,
+      "vehicle_type": "Škoda 26Tr",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 77,
+      "max": 77,
+      "vehicle_type": "Škoda 26Tr",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 81,
+      "max": 81,
+      "vehicle_type": "Škoda 26Tr",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 83,
+      "max": 84,
+      "vehicle_type": "Škoda 26Tr",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 86,
+      "max": 86,
+      "vehicle_type": "Škoda 26Tr",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 90,
+      "max": 90,
+      "vehicle_type": "Škoda 26Tr",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 91,
+      "max": 93,
+      "vehicle_type": "Škoda 32Tr",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 94,
+      "max": 94,
+      "vehicle_type": "Škoda 26Tr",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 95,
+      "max": 100,
+      "vehicle_type": "Škoda 32Tr",
+      "is_wheelchair_accessible": true,
+      "is_air_conditioned": true
+    },
+    {
+      "min": 113,
+      "max": 113,
+      "vehicle_type": "Irisbus Magelys",
+      "is_wheelchair_accessible": false
+    },
+    {
+      "min": 114,
+      "max": 114,
+      "vehicle_type": "Iveco Magelys",
+      "is_wheelchair_accessible": false
+    },
+    {
+      "min": 210,
+      "max": 211,
+      "vehicle_type": "Irisbus Citelis 12M",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 215,
+      "max": 225,
+      "vehicle_type": "Irisbus Citelis 12M",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 226,
+      "max": 234,
+      "vehicle_type": "Iveco Urbanway 12M",
+      "is_wheelchair_accessible": true,
+      "is_air_conditioned": true
+    },
+    {
+      "min": 235,
+      "max": 239,
+      "vehicle_type": "Solaris Urbino 12",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 240,
+      "max": 240,
+      "vehicle_type": "Iveco Urbanway 10,5M",
+      "is_wheelchair_accessible": true
+    },
+    {
+      "min": 241,
+      "max": 245,
+      "vehicle_type": "SOR NSG 12",
+      "is_wheelchair_accessible": true,
+      "is_air_conditioned": true
+    }
+  ]
+}
