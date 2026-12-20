@@ -7,6 +7,7 @@ import { readHeldConnections, tripStopKey } from './connections.ts';
 import { writeChunks } from './emit.ts';
 import { writeDepartures } from './timetable.ts';
 import path from 'node:path';
+import { BuildFailure } from './failure.ts';
 
 /**
  * Prague (PID) connections from the official PID GTFS.
@@ -64,7 +65,7 @@ export function writePragueConnections(zip: AdmZip, dir: string, parentChildMap:
     let activeCount = 0;
     for (const tripId of trips.keys()) if (isActive(tripId)) activeCount++;
     console.log(`Found ${activeCount} active trips across ${days.map(d => d.str).join(', ')}`);
-    if (activeCount < CONFIG.MIN_ACTIVE_TRIPS) throw new Error(`Safety Check Failed: only ${activeCount} active trips. Aborting to prevent data wipeout.`);
+    if (activeCount < CONFIG.MIN_ACTIVE_TRIPS) throw new BuildFailure('suspicious_data', `Safety Check Failed: only ${activeCount} active trips. Aborting to prevent data wipeout.`);
 
     const { outgoing, incoming } = readHeldConnections(zip, isActive, CONFIG.MIN_CONNECTION_WAIT_S);
 

@@ -5,6 +5,7 @@ import readline from 'node:readline';
 import { INDOOR_DIR, INDOOR_INDEX_FILE, PLATFORMS_DIR, PLATFORMS_INDEX_FILE, ROUTES_FILE, STOPS_FILE, type IndoorFeature, type IndoorIndexFile, type PlatformsIndexFile, type RouteInfo, type StopsFile } from './lib/contract.ts';
 import { outputDir, writeJson } from './lib/emit.ts';
 import { groupStations, isStreetPlatform, planBbox, planLevels, stationPlans, toIndoorFeature, type IndoorStation, type OsmFeature } from './lib/indoor.ts';
+import { BuildFailure, runBuild } from './lib/failure.ts';
 
 /**
  * OpenStreetMap indoor maps near the networks' stations. Reads `osmium export -f geojsonseq` files
@@ -113,7 +114,7 @@ async function main(): Promise<void> {
     const features = await readFeatures(sources);
     const plans = stationPlans(features.filter(feature => !isStreetPlatform(feature)), stations, CONFIG.STATION_RADIUS_M);
     const platforms = stationPlans(features.filter(isStreetPlatform), cityStops(), CONFIG.STATION_RADIUS_M, true);
-    if (plans.size < CONFIG.MIN_STATIONS) throw new Error(`Suspiciously few station plans (${plans.size}). Aborting.`);
+    if (plans.size < CONFIG.MIN_STATIONS) throw new BuildFailure('suspicious_data', `Suspiciously few station plans (${plans.size}). Aborting.`);
 
     const dir = outputDir(INDOOR_DIR);
     fs.rmSync(dir, { recursive: true, force: true });
@@ -154,7 +155,4 @@ async function main(): Promise<void> {
     fs.writeFileSync(path.join(platformsDir, 'LICENSE.md'), PLATFORMS_LICENSE);
 }
 
-main().catch((err: unknown) => {
-    console.error('[Indoor] FAILED:', err);
-    process.exit(1);
-});
+runBuild(main, '[Indoor]');

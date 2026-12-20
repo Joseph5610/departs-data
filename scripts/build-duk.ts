@@ -17,6 +17,7 @@ import type { NetworkMode } from './lib/network.ts';
 import { SYMBOL } from './lib/jdf.ts';
 import { modeColor } from './lib/route-types.ts';
 import { CIS_JR, forEachRunningTrip, isReversed, jdfTripId, loadCisTimetables, regularTimetable, tripStopTimes, type JdfStop, type Timetable, type TimetableHeader } from './lib/jdf-timetable.ts';
+import { BuildFailure, runBuild } from './lib/failure.ts';
 
 /**
  * Ústecký kraj (DÚK) static build from the national CIS JŘ timetable export (JDF).
@@ -275,7 +276,7 @@ function readTrains(zip: AdmZip, days: ServiceDay[], railPostAt: (station: Point
     const railRoutes = new Map(readTable(zip, 'routes.txt', { required: ['route_id', 'route_type', 'route_short_name'] })
         .filter(r => r.route_type === CONFIG.RAIL_ROUTE_TYPE).map(r => [r.route_id, railLineName(r.route_short_name)]));
 
-    if (!zip.getEntry('calendar.txt')) throw new Error('calendar.txt missing from rail GTFS');
+    if (!zip.getEntry('calendar.txt')) throw new BuildFailure('source_broken', 'calendar.txt missing from rail GTFS');
     const serviceDates = readServiceDates(zip, days);
 
     const trains = new Map<string, { numbers: string[]; line: string; headsign: string; wheelchair: number; dates: ServiceDay[] }>();
@@ -296,14 +297,14 @@ function readTrains(zip: AdmZip, days: ServiceDay[], railPostAt: (station: Point
     const isDukStop = (stopId: string) => (stopById.get(stopId)?.zone_id ?? '').split(',').some(z => CONFIG.RAIL_DUK_ZONE.test(z));
 
     const entry = zip.getEntry('stop_times.txt');
-    if (!entry) throw new Error('stop_times.txt missing from rail GTFS');
+    if (!entry) throw new BuildFailure('source_broken', 'stop_times.txt missing from rail GTFS');
     const data = entry.getData();
     let pos = data.indexOf(0x0a) + 1;
     const header = data.toString('utf8', 0, pos).replace(/^\uFEFF/, '').trim().split(',');
-    if (header[0] !== 'trip_id') throw new Error(`stop_times.txt must start with trip_id, found ${header.join(',')}`);
+    if (header[0] !== 'trip_id') throw new BuildFailure('source_broken', `stop_times.txt must start with trip_id, found ${header.join(',')}`);
     const col = (name: string) => {
         const i = header.indexOf(name);
-        if (i < 0) throw new Error(`stop_times.txt is missing ${name}`);
+        if (i < 0) throw new BuildFailure('source_broken', `stop_times.txt is missing ${name}`);
         return i;
     };
     const [stopCol, arrivalCol, departureCol, sequenceCol] = ['stop_id', 'arrival_time', 'departure_time', 'stop_sequence'].map(col) as [number, number, number, number];
@@ -734,7 +735,4 @@ async function main(): Promise<void> {
     console.log('Done!');
 }
 
-main().catch((err: unknown) => {
-    console.error(err);
-    process.exit(1);
-});
+runBuild(main);

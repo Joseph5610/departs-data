@@ -12,6 +12,7 @@ import { drawTripShapes } from './lib/pfaedle.ts';
 import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
 import { cisSameStop, cisStopName } from './lib/cis-names.ts';
 import { attachStations } from './lib/station-merge.ts';
+import { runBuild } from './lib/failure.ts';
 
 /**
  * Zlínský kraj (IDZK) static GTFS build.
@@ -174,7 +175,4 @@ async function main(): Promise<void> {
     console.log('Done!');
 }
 
-main().catch((err: unknown) => {
-    console.error(err);
-    process.exit(1);
-});
+runBuild(main);

@@ -11,6 +11,7 @@ import { buildPragueStops, type GtfsStopFeature, type PidEnrichment } from './li
 import { gtfsStopsFile } from './lib/stops-file.ts';
 import { writePragueConnections } from './lib/prague-connections.ts';
 import { writeMetroExits } from './lib/pid-metro.ts';
+import { BuildFailure, runBuild } from './lib/failure.ts';
 
 /**
  * Prague (PID) static data.
@@ -56,7 +57,7 @@ async function main(): Promise<void> {
     console.log(`[SYNC] Fetching PID stops from ${CONFIG.SOURCE_URL}...`);
 
     const res = await fetch(CONFIG.SOURCE_URL, { headers: FETCH_HEADERS });
-    if (!res.ok) throw new Error(`Failed to fetch: ${res.status} ${res.statusText}`);
+    if (!res.ok) throw new BuildFailure('source_unreachable', `Failed to fetch: ${res.status} ${res.statusText}`);
 
     const data = await res.json() as { stopGroups?: PidGroup[] };
     console.log(`[SYNC] Received ${data.stopGroups?.length ?? 0} stop groups.`);
@@ -82,7 +83,7 @@ async function main(): Promise<void> {
     const count = Object.keys(enrichmentMap).length;
     console.log(`[SYNC] Processed ${count} GTFS IDs.`);
     if (count < CONFIG.MIN_ENTRIES) {
-        throw new Error(`Suspiciously low number of entries (${count}). Aborting save to protect existing data.`);
+        throw new BuildFailure('suspicious_data', `Suspiciously low number of entries (${count}). Aborting save to protect existing data.`);
     }
 
     fs.mkdirSync(dataDir, { recursive: true });
@@ -137,7 +138,7 @@ function toGtfsStopFeatures(stopRows: readonly GtfsStop[]): GtfsStopFeature[] {
 
     console.log(`[SYNC] Read ${stops.length} GTFS stops.`);
     if (stops.length < CONFIG.MIN_GTFS_STOPS) {
-        throw new Error(`Suspiciously low number of GTFS stops (${stops.length}). Aborting save to protect existing data.`);
+        throw new BuildFailure('suspicious_data', `Suspiciously low number of GTFS stops (${stops.length}). Aborting save to protect existing data.`);
     }
     return stops;
 }
@@ -177,7 +178,7 @@ function readPragueRoutes(zip: AdmZip): Record<string, RouteInfo> {
     }
     const count = Object.keys(routes).length;
     if (count < CONFIG.MIN_ROUTES) {
-        throw new Error(`Suspiciously low number of routes (${count}). Aborting save to protect existing data.`);
+        throw new BuildFailure('suspicious_data', `Suspiciously low number of routes (${count}). Aborting save to protect existing data.`);
     }
     console.log(`[SYNC] Read ${count} routes.`);
     return routes;
@@ -216,7 +217,7 @@ function writePragueShapes(zip: AdmZip, dataDir: string, routes: Readonly<Record
     }
     const tripCount = Object.keys(tripShapes).length;
     if (tripCount < CONFIG.MIN_SHAPED_TRIPS) {
-        throw new Error(`Suspiciously low number of trips with a shape (${tripCount}). Aborting save to protect existing data.`);
+        throw new BuildFailure('suspicious_data', `Suspiciously low number of trips with a shape (${tripCount}). Aborting save to protect existing data.`);
     }
 
     const shapes = readGtfsShapes(zip, needed, { coordDecimals: CONFIG.SHAPE_COORD_DECIMALS, distDecimals: CONFIG.SHAPE_DIST_DECIMALS });
@@ -225,7 +226,4 @@ function writePragueShapes(zip: AdmZip, dataDir: string, routes: Readonly<Record
     writeNetwork(dataDir, buildNetwork(shapedTrips, routes, shapes, CONFIG.NETWORK_MODES));
 }
 
-main().catch((err: unknown) => {
-    console.error('[SYNC] FAILED:', err);
-    process.exit(1);
-});
+runBuild(main, '[SYNC]');

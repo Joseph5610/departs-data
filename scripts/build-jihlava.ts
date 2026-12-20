@@ -13,6 +13,7 @@ import { modeColor } from './lib/route-types.ts';
 import { SYMBOL } from './lib/jdf.ts';
 import { CIS_JR, forEachRunningTrip, isReversed, jdfTripId, loadCisTimetables, regularTimetable, tripStopTimes, type Timetable } from './lib/jdf-timetable.ts';
 import { callPlatform, elpPlatformCodes, elpStationIds, elpStations, stationLines, stationNamed, type ElpStation, type ElpStopRow } from './lib/jihlava-stops.ts';
+import { BuildFailure, runBuild } from './lib/failure.ts';
 
 /**
  * Jihlava (DPMJ) static build: timetables from the national CIS JŘ export (JDF), stops from the city's
@@ -68,7 +69,7 @@ interface StopsLayer { features?: { attributes?: Record<string, unknown>; geomet
 async function fetchStopFeatures(): Promise<NonNullable<StopsLayer['features']>> {
     try {
         const layer = await fetchJson<StopsLayer>(CONFIG.STOPS_URL, 'STOPS_JSON');
-        if (!Array.isArray(layer.features)) throw new Error('ArcGIS stops layer answered without features');
+        if (!Array.isArray(layer.features)) throw new BuildFailure('source_broken', 'ArcGIS stops layer answered without features');
         fs.writeFileSync(CONFIG.STOPS_SNAPSHOT_FILE, JSON.stringify(layer) + '\n');
         return layer.features;
     } catch (err) {
@@ -211,7 +212,4 @@ async function main(): Promise<void> {
     console.log('Done!');
 }
 
-main().catch((err: unknown) => {
-    console.error(err);
-    process.exit(1);
-});
+runBuild(main);

@@ -15,6 +15,7 @@ import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, readStops } from '
 import { writeDrawnShapes } from './lib/drawn-shapes.ts';
 import type { NetworkMode } from './lib/network.ts';
 import { stableStationIds, withStationIds } from './lib/station-ids.ts';
+import { runBuild } from './lib/failure.ts';
 
 /**
  * Brno (IDS JMK / KORDIS) static GTFS build.
@@ -266,7 +267,4 @@ async function main(): Promise<void> {
     console.log('Done!');
 }
 
-main().catch((err: unknown) => {
-    console.error(err);
-    process.exit(1);
-});
+runBuild(main);

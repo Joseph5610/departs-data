@@ -82,3 +82,8 @@ jobs:
 
       - name: Publish data
         run: scripts/data-branch.sh publish duk
+
+      # Keeps the published build and tells the app why it stopped updating (the failure runBuild left).
+      - name: Publish failure
+        if: failure()
+        run: scripts/data-branch.sh fail duk

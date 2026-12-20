@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { outputDir } from './lib/emit.ts';
+import { BuildFailure, runBuild } from './lib/failure.ts';
 
 /** Prague (PID) points of sale: ticket offices and vendors, with their services decoded. */
 const CONFIG = {
@@ -45,12 +46,12 @@ async function main(): Promise<void> {
     console.log(`[POS] Fetching Points of Sale from ${CONFIG.POS_URL}...`);
 
     const res = await fetch(CONFIG.POS_URL, { headers: FETCH_HEADERS });
-    if (!res.ok) throw new Error(`Failed POS fetch: ${res.status}`);
+    if (!res.ok) throw new BuildFailure('source_unreachable', `Failed POS fetch: ${res.status}`);
 
     const rawPosList = await res.json() as RawPos[];
     console.log(`[POS] Received ${rawPosList.length} points of sale.`);
     if (!Array.isArray(rawPosList) || rawPosList.length < CONFIG.MIN_ENTRIES) {
-        throw new Error(`Suspiciously low count (${rawPosList?.length}). Aborting.`);
+        throw new BuildFailure('suspicious_data', `Suspiciously low count (${rawPosList?.length}). Aborting.`);
     }
 
     const processedList = rawPosList.map(pos => ({
@@ -71,7 +72,4 @@ async function main(): Promise<void> {
     console.log(`[POS] SUCCESS: Saved ${processedList.length} items to ${outputFile}`);
 }
 
-main().catch((err: unknown) => {
-    console.error('[POS] FAILED:', err);
-    process.exit(1);
-});
+runBuild(main, '[POS]');

@@ -3,6 +3,7 @@ import { METRO_EXITS_FILE, type MetroExitsFile, type MetroPlatformExits } from '
 import { readTable } from './feed.ts';
 import { writeJson } from './emit.ts';
 import type { GtfsStop } from './stops.ts';
+import { BuildFailure } from './failure.ts';
 
 const METRO_CONFIG = {
     /** Walking time assumed for a pathway segment that has no `traversal_time`. */
@@ -35,7 +36,7 @@ export function writeMetroExits(zip: AdmZip, stops: readonly MetroStop[], dir: s
     const { pathways, boardings } = readMetroLinks(zip);
     const exits = buildMetroExits(stops, pathways, boardings);
     const count = Object.keys(exits).length;
-    if (count < METRO_CONFIG.MIN_PLATFORMS) throw new Error(`Safety Check Failed: metro exits for only ${count} platforms. Aborting to prevent data wipeout.`);
+    if (count < METRO_CONFIG.MIN_PLATFORMS) throw new BuildFailure('suspicious_data', `Safety Check Failed: metro exits for only ${count} platforms. Aborting to prevent data wipeout.`);
     const size = writeJson(dir, METRO_EXITS_FILE, exits);
     console.log(`Wrote ${METRO_EXITS_FILE}: ${count} platforms, ${(size / 1024).toFixed(1)}KB`);
 }

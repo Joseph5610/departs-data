@@ -10,6 +10,7 @@ import { linesOf, outputDir, safetyCheck, writeCityFiles } from './lib/emit.ts';
 import { fanOutPlatforms, readStops } from './lib/stops.ts';
 import { feedTripShapes, readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
 import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
+import { runBuild } from './lib/failure.ts';
 
 /**
  * Prešov (DPMP) static GTFS build.
@@ -327,7 +328,4 @@ async function main(): Promise<void> {
     console.log('Done!');
 }
 
-main().catch((err: unknown) => {
-    console.error(err);
-    process.exit(1);
-});
+runBuild(main);

@@ -7,6 +7,7 @@ import { publishedRoutes } from './route-types.ts';
 import { buildScheduleFiles } from './schedule.ts';
 import { platformDirections } from './directions.ts';
 import { gtfsStopsFile, routeOf, validateStopsFile, type RouteLookup } from './stops-file.ts';
+import { BuildFailure } from './failure.ts';
 
 const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -79,10 +80,16 @@ export function sortDepartures(departuresByStop: Map<string, DepartureRow[]>): v
     for (const deps of departuresByStop.values()) deps.sort((a, b) => a[3] - b[3]);
 }
 
-/** Refuses to overwrite good data with an empty or truncated upstream feed. */
+/**
+ * Refuses to overwrite good data with an empty or truncated upstream feed. A feed where nothing runs on the
+ * service days is one the operator has not renewed yet (`source_expired`), not a truncated one.
+ */
 export function safetyCheck(stops: number, trips: number, minStops: number, minTrips: number, context = ''): void {
+    if (trips === 0) {
+        throw new BuildFailure('source_expired', `No trips run on the service days${context ? ` (${context})` : ''}`);
+    }
     if (stops < minStops || trips < minTrips) {
-        throw new Error(`Safety Check Failed: only ${stops} stops and ${trips} trips${context ? ` (${context})` : ''}. Aborting to prevent data wipeout.`);
+        throw new BuildFailure('suspicious_data', `Safety Check Failed: only ${stops} stops and ${trips} trips${context ? ` (${context})` : ''}. Aborting to prevent data wipeout.`);
     }
 }
 

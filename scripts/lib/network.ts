@@ -3,6 +3,7 @@ import { localXY, type Point } from './geo.ts';
 import { writeJson } from './emit.ts';
 import { routeOf, type RouteLookup } from './stops-file.ts';
 import { appRouteType, type AppRouteType } from './route-types.ts';
+import { BuildFailure } from './failure.ts';
 
 /** How one GTFS route type is drawn: each route as its own coloured line, or every route merged into one track network. */
 export interface NetworkMode {
@@ -54,7 +55,7 @@ export function buildNetwork(
             : mergedTrack(routeIds.flatMap(id => usualShapes(tripsByShape.get(id)!, shapes)), appRouteType(mode.routeTypes[0]!));
         const km = modeFeatures.reduce((sum, f) => sum + lengthM(f.geometry.coordinates), 0) / 1000;
         if (km < mode.minKm) {
-            throw new Error(`Network for route types ${mode.routeTypes.join(',')} is only ${km.toFixed(1)} km (expected >= ${mode.minKm}). Aborting save to protect existing data.`);
+            throw new BuildFailure('suspicious_data', `Network for route types ${mode.routeTypes.join(',')} is only ${km.toFixed(1)} km (expected >= ${mode.minKm}). Aborting save to protect existing data.`);
         }
         console.log(`Network: route types ${mode.routeTypes.join(',')} drawn as ${modeFeatures.length} ${mode.style === 'lines' ? 'lines' : 'pieces'}, ${km.toFixed(1)} km`);
         features.push(...modeFeatures);

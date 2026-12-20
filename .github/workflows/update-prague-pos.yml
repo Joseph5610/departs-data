@@ -53,4 +53,4 @@ jobs:
           OUT_DIR: ${{ github.workspace }}/out/prague
 
       - name: Publish data
-        run: scripts/data-branch.sh publish prague
+        run: scripts/data-branch.sh publish --keep-failure prague

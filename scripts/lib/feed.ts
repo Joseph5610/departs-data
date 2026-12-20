@@ -4,6 +4,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import AdmZip from 'adm-zip';
 import { parse } from 'csv-parse/sync';
+import { BuildFailure } from './failure.ts';
 
 export type CsvRow = Record<string, string>;
 
@@ -31,14 +32,14 @@ export function readTable<R extends string, O extends string = never>(zip: AdmZi
     const entry = zip.getEntry(name);
     if (!entry) {
         if (spec.fileOptional) return [];
-        throw new Error(`${name} missing from GTFS zip`);
+        throw new BuildFailure('source_broken', `${name} missing from GTFS zip`);
     }
     const rows = parseCSV(entry.getData());
     const first = rows[0];
     if (first) {
         const missing = spec.required.filter(c => !(c in first));
         if (missing.length > 0) {
-            throw new Error(`${name} is missing required column(s): ${missing.join(', ')}. Found: ${Object.keys(first).join(', ')}`);
+            throw new BuildFailure('source_broken', `${name} is missing required column(s): ${missing.join(', ')}. Found: ${Object.keys(first).join(', ')}`);
         }
     }
     return rows as Row<R, O>[];
@@ -52,7 +53,7 @@ export async function fetchJson<T>(url: string, cacheEnv?: string): Promise<T> {
         return JSON.parse(fs.readFileSync(cached, 'utf8')) as T;
     }
     const res = await fetch(url, { headers: { Accept: 'application/json' } });
-    if (!res.ok) throw new Error(`Fetch failed for ${url}: ${res.status}`);
+    if (!res.ok) throw new BuildFailure('source_unreachable', `Fetch failed for ${url}: ${res.status}`);
     return await res.json() as T;
 }
 
@@ -64,7 +65,7 @@ export async function fetchZip(url: string, cacheEnv?: string): Promise<AdmZip> 
         return new AdmZip(cached);
     }
     const res = await fetch(url, { redirect: 'follow' });
-    if (!res.ok) throw new Error(`Download failed for ${url}: ${res.status}`);
+    if (!res.ok) throw new BuildFailure('source_unreachable', `Download failed for ${url}: ${res.status}`);
     return new AdmZip(Buffer.from(await res.arrayBuffer()));
 }
 
@@ -93,7 +94,7 @@ export function downloadLargeZip(url: string, name: string, opts: LargeZipOption
                 execFileSync('curl', ['-sSfL', '-C', '-', '--max-time', String(opts.timeoutS), '-o', target, url], { stdio: 'inherit' });
                 break;
             } catch (err) {
-                if (attempt >= opts.attempts) throw err;
+                if (attempt >= opts.attempts) throw new BuildFailure('source_unreachable', `Download failed for ${url} after ${attempt} attempts`);
                 console.warn(`Download attempt ${attempt} failed, resuming...`);
             }
         }
