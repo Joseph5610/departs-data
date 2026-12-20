@@ -25,6 +25,8 @@ const CONFIG = {
     CITY: 'jihlava',
     TIMEZONE: 'Europe/Prague',
     STOPS_URL: 'https://gis.jihlava-city.cz/server1/rest/services/verejnost/Ji_MHD_aktualni/MapServer/3/query?where=1%3D1&outFields=elp_id,elp_post,nazev,smer,linky&outSR=4326&f=json',
+    /** The stops layer as last fetched; the city's server refuses GitHub's runners, so CI builds from this. A local build refreshes it. */
+    STOPS_SNAPSHOT_FILE: path.join(import.meta.dirname, 'jihlava-stops.json'),
     /** IČ of Dopravní podnik města Jihlavy, which runs every city line. */
     OPERATOR_ID: '25512897',
 
@@ -62,11 +64,24 @@ const DATA_DIR = outputDir(CONFIG.CITY);
 /** The layer's query answer, read field by field: its writer is the city, not us. */
 interface StopsLayer { features?: { attributes?: Record<string, unknown>; geometry?: { x?: unknown; y?: unknown } }[] }
 
+/** The live layer, saved as the snapshot; the snapshot when the city's server cannot be reached. */
+async function fetchStopFeatures(): Promise<NonNullable<StopsLayer['features']>> {
+    try {
+        const layer = await fetchJson<StopsLayer>(CONFIG.STOPS_URL, 'STOPS_JSON');
+        if (!Array.isArray(layer.features)) throw new Error('ArcGIS stops layer answered without features');
+        fs.writeFileSync(CONFIG.STOPS_SNAPSHOT_FILE, JSON.stringify(layer) + '\n');
+        return layer.features;
+    } catch (err) {
+        if (!fs.existsSync(CONFIG.STOPS_SNAPSHOT_FILE)) throw err;
+        console.log(`::warning::ArcGIS stops layer unreachable (${err instanceof Error ? err.message : String(err)}); building from ${path.basename(CONFIG.STOPS_SNAPSHOT_FILE)}`);
+        return (JSON.parse(fs.readFileSync(CONFIG.STOPS_SNAPSHOT_FILE, 'utf8')) as Required<StopsLayer>).features;
+    }
+}
+
 async function fetchStopRows(): Promise<ElpStopRow[]> {
-    const layer = await fetchJson<StopsLayer>(CONFIG.STOPS_URL, 'STOPS_JSON');
-    if (!Array.isArray(layer.features)) throw new Error('ArcGIS stops layer answered without features');
+    const features = await fetchStopFeatures();
     const rows: ElpStopRow[] = [];
-    for (const { attributes: a = {}, geometry: g } of layer.features) {
+    for (const { attributes: a = {}, geometry: g } of features) {
         if (typeof g?.x !== 'number' || typeof g.y !== 'number' || typeof a.nazev !== 'string') continue;
         rows.push({
             elpId: typeof a.elp_id === 'number' ? a.elp_id : null,
