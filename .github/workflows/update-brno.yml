@@ -87,3 +87,9 @@ jobs:
       - name: Publish failure
         if: failure()
         run: scripts/data-branch.sh fail brno
+
+      - name: Notify Discord
+        if: failure()
+        run: scripts/notify-discord.sh "Brno"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

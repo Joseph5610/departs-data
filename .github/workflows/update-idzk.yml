@@ -87,3 +87,9 @@ jobs:
       - name: Publish failure
         if: failure()
         run: scripts/data-branch.sh fail idzk
+
+      - name: Notify Discord
+        if: failure()
+        run: scripts/notify-discord.sh "Zlín"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

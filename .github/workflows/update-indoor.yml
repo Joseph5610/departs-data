@@ -70,3 +70,9 @@ jobs:
 
       - name: Publish data
         run: scripts/data-branch.sh publish indoor platforms
+
+      - name: Notify Discord
+        if: failure()
+        run: scripts/notify-discord.sh "Indoor mapy"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

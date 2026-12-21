@@ -54,3 +54,9 @@ jobs:
 
       - name: Publish data
         run: scripts/data-branch.sh publish --keep-failure prague
+
+      - name: Notify Discord
+        if: failure()
+        run: scripts/notify-discord.sh "Praha predajné miesta"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

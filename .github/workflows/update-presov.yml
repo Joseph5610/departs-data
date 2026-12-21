@@ -59,3 +59,9 @@ jobs:
       - name: Publish failure
         if: failure()
         run: scripts/data-branch.sh fail presov
+
+      - name: Notify Discord
+        if: failure()
+        run: scripts/notify-discord.sh "Prešov"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
