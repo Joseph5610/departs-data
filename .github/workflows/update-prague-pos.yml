@@ -5,58 +5,15 @@ on:
     - cron: '29 4 * * 0' # Every Sunday at 04:29 UTC
   workflow_dispatch: # Allow manual trigger
 
-concurrency:
-  # All builds force-push the same single-commit data branch, so they must not overlap.
-  group: data-branch
-  cancel-in-progress: false
-
 jobs:
-  update-pos-data:
-    runs-on: ubuntu-latest
+  update-data:
     permissions:
       contents: write
-
-    steps:
-      - name: Checkout scripts
-        uses: actions/checkout@v7
-
-      - name: Checkout published data
-        uses: actions/checkout@v7
-        with:
-          ref: data
-          path: data-branch
-          fetch-depth: 1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Unit tests
-        run: npm test
-
-      # The build reads some of its own previous output back (alias chains) and leaves files it
-      # did not regenerate in place, so stage a copy of what is published rather than an empty dir.
-      - name: Seed staging from published data
-        run: |
-          scripts/data-branch.sh seed prague out/prague
-
-      - name: Fetch and format points of sale
-        run: node scripts/build-prague-pos.ts
-        env:
-          OUT_DIR: ${{ github.workspace }}/out/prague
-
-      - name: Publish data
-        run: scripts/data-branch.sh publish --keep-failure prague
-
-      - name: Notify Discord
-        if: failure()
-        run: scripts/notify-discord.sh "Praha predajné miesta"
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+    uses: ./.github/workflows/build-dataset.yml
+    with:
+      dataset: prague
+      label: Praha predajné miesta
+      script: build-prague-pos.ts
+      partial: true
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

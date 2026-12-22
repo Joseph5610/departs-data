@@ -5,91 +5,15 @@ on:
     - cron: '23 23 * * *' # Every day at 23:23 UTC, just past midnight in Brno
   workflow_dispatch: # Allow manual trigger
 
-concurrency:
-  # All builds force-push the same single-commit data branch, so they must not overlap.
-  group: data-branch
-  cancel-in-progress: false
-
 jobs:
   update-data:
-    runs-on: ubuntu-latest
     permissions:
       contents: write
-
-    steps:
-      - name: Checkout scripts
-        uses: actions/checkout@v7
-
-      - name: Checkout published data
-        uses: actions/checkout@v7
-        with:
-          ref: data
-          path: data-branch
-          fetch-depth: 1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Unit tests
-        run: npm test
-
-      # The build reads some of its own previous output back (alias chains) and leaves files it
-      # did not regenerate in place, so stage a copy of what is published rather than an empty dir.
-      - name: Seed staging from published data
-        run: |
-          scripts/data-branch.sh seed brno out/brno
-
-      # Route shapes are map-matched on OSM (scripts/lib/pfaedle.ts); without the extract the build keeps the published ones.
-      # OSM changes slowly and its download takes a quarter of an hour, so the extract is cached for the ISO week;
-      # editing this workflow or osm-extract.sh draws a fresh one.
-      - name: Week of the OSM extract
-        id: osm-week
-        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
-
-      - name: Cached OSM extract
-        id: osm-cache
-        uses: actions/cache@v6
-        with:
-          path: osm/brno.osm.pbf
-          key: osm-brno-${{ steps.osm-week.outputs.week }}-${{ hashFiles('.github/workflows/update-brno.yml', 'scripts/osm-extract.sh') }}
-
-      - name: OSM extract for route shapes
-        run: |
-          if [ "${{ steps.osm-cache.outputs.cache-hit }}" != true ]; then
-            sudo apt-get update -q
-            sudo apt-get install -y -q osmium-tool
-            mkdir -p osm
-            # IDS JMK and the lines it runs into Slovakia (Holíč, Brestovec) and Austria (Laa an der Thaya).
-            if ! scripts/osm-extract.sh osm/brno.osm.pbf 15.3,48.5,17.9,49.85 czech-republic slovakia lower-austria; then
-              echo "::warning::OSM extract unavailable; route shapes stay as published"
-              exit 0
-            fi
-          fi
-          echo "SHAPES_OSM=$PWD/osm/brno.osm.pbf" >> "$GITHUB_ENV"
-
-      - name: Download and Process GTFS
-        run: node scripts/build-brno.ts
-        env:
-          OUT_DIR: ${{ github.workspace }}/out/brno
-
-      - name: Publish data
-        run: scripts/data-branch.sh publish brno
-
-      # Keeps the published build and tells the app why it stopped updating (the failure runBuild left).
-      - name: Publish failure
-        if: failure()
-        run: scripts/data-branch.sh fail brno
-
-      - name: Notify Discord
-        if: failure()
-        run: scripts/notify-discord.sh "Brno"
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+    uses: ./.github/workflows/build-dataset.yml
+    with:
+      dataset: brno
+      label: Brno
+      # IDS JMK and the lines it runs into Slovakia (Holíč, Brestovec) and Austria (Laa an der Thaya).
+      osm-extract: 15.3,48.5,17.9,49.85 czech-republic slovakia lower-austria
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
