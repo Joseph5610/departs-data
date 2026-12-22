@@ -1,13 +1,13 @@
 import fs from 'node:fs';
 import type AdmZip from 'adm-zip';
-import { nightFlag, type ContinuationRow, type ModeColors, type ParentChildMap, type RouteInfo, type StopFeature, type TripStop } from './lib/contract.ts';
+import { nightFlag, type ContinuationRow, type ModeColors, type RouteInfo, type TripStop } from './lib/contract.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays, timeToOffsetMs } from './lib/time.ts';
 import { clusterByDistance } from './lib/cluster.ts';
 import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, writeDepartures, writeTrips, type Call } from './lib/timetable.ts';
 import { round6 } from './lib/geo.ts';
-import { linesOf, outputDir, safetyCheck, writeCityFiles } from './lib/emit.ts';
-import { fanOutPlatforms, readStops } from './lib/stops.ts';
+import { outputDir, safetyCheck, writeCityFiles } from './lib/emit.ts';
+import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, readStops, type GtfsStop } from './lib/stops.ts';
 import { feedTripShapes, readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
 import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
 import { runBuild } from './lib/failure.ts';
@@ -112,7 +112,9 @@ function parseStopHeadsign(raw: string): StopHeadsign {
     return { headsign: m[1]!.trim() || null, continues: { line: m[2]!, headsign: m[3]!.trim() } };
 }
 
-interface Platform { stop_id: string; name: string; lat: number; lon: number; platform_code: string | null; zone_id: string | null }
+type LocatedStop = GtfsStop & { lat: number; lon: number };
+
+const isLocatedPlatform = (s: GtfsStop): s is LocatedStop => s.location_type === 0 && s.lat !== null && s.lon !== null;
 
 async function main(): Promise<void> {
     console.log(`[${CONFIG.CITY}] Starting GTFS preprocess...`);
@@ -164,75 +166,34 @@ async function main(): Promise<void> {
     }
 
     // --- STATIONS: synthesise parents, since the feed ships platforms only ---
-    const platforms: Platform[] = [];
-    for (const s of stops) {
-        if (s.location_type !== 0 || s.lat === null || s.lon === null) continue;
-        platforms.push({
-            stop_id: s.stop_id,
-            name: cleanStopName(s.stop_name),
-            lat: s.lat,
-            lon: s.lon,
-            platform_code: s.platform_code,
-            zone_id: s.zone_id,
-        });
-    }
+    const platforms = stops.filter(isLocatedPlatform).map((s): LocatedStop => ({ ...s, stop_name: cleanStopName(s.stop_name) }));
 
-    const byName = new Map<string, Platform[]>();
+    const byName = new Map<string, LocatedStop[]>();
     for (const p of platforms) {
-        const key = stationKey(p.name);
+        const key = stationKey(p.stop_name);
         let group = byName.get(key);
         if (!group) { group = []; byName.set(key, group); }
         group.push(p);
     }
 
-    const stations: { id: string; platforms: Platform[] }[] = [];
+    let stationCount = 0;
+    const stopRows: GtfsStop[] = [];
     for (const group of byName.values()) {
         group.sort((a, b) => a.stop_id.localeCompare(b.stop_id, undefined, { numeric: true }));
         for (const cluster of clusterByDistance(group, CONFIG.STATION_CLUSTER_RADIUS_M, p => p.stop_id)) {
             // The feed has no stations and names may change: a station is `U` and its lowest platform id.
-            stations.push({ id: `U${Math.min(...cluster.map(p => Number(p.stop_id)))}`, platforms: cluster });
+            const stationId = `U${Math.min(...cluster.map(p => Number(p.stop_id)))}`;
+            const lat = round6(cluster.reduce((sum, p) => sum + p.lat, 0) / cluster.length);
+            const lon = round6(cluster.reduce((sum, p) => sum + p.lon, 0) / cluster.length);
+            stopRows.push(
+                { ...cluster[0]!, stop_id: stationId, lat, lon, location_type: 1, parent_station: null, platform_code: null },
+                ...cluster.map(p => ({ ...p, parent_station: stationId })),
+            );
+            stationCount++;
         }
     }
 
-    const features: StopFeature[] = [];
-    const parentChildMap: ParentChildMap = {};
-    for (const station of stations) {
-        const lat = station.platforms.reduce((sum, p) => sum + p.lat, 0) / station.platforms.length;
-        const lon = station.platforms.reduce((sum, p) => sum + p.lon, 0) / station.platforms.length;
-        features.push({
-            type: 'Feature',
-            geometry: { type: 'Point', coordinates: [round6(lon), round6(lat)] },
-            properties: {
-                stop_id: station.id,
-                stop_name: station.platforms[0]!.name,
-                platform_code: null,
-                location_type: 1,
-                parent_station: null,
-                zone_id: station.platforms[0]!.zone_id,
-                lines: [],
-            },
-        });
-        parentChildMap[station.id] = [];
-        for (const p of station.platforms) {
-            const lines = linesOf(stopRoutes.get(p.stop_id), routes);
-            features.push({
-                type: 'Feature',
-                geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
-                properties: {
-                    stop_id: p.stop_id,
-                    stop_name: p.name,
-                    platform_code: p.platform_code,
-                    location_type: 0,
-                    parent_station: station.id,
-                    zone_id: p.zone_id,
-                    is_drop_off_only: lines.length === 0 || undefined,
-                    lines,
-                },
-            });
-            parentChildMap[station.id]!.push(p.stop_id);
-        }
-    }
-
+    const features = gtfsStopFeatures(stopRows, stopRoutes, routes);
     fanOutPlatforms(features, CONFIG.COLOCATED_OFFSET_DEG);
 
     // --- CONTINUATIONS: the feed has no block_id, so match the named line leaving the same stop ---
@@ -304,12 +265,12 @@ async function main(): Promise<void> {
     const { tripShapes, needed: neededShapes } = feedTripShapes(activeTrips);
 
     writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
-    console.log(`Wrote ${stations.length} stations over ${platforms.length} platforms`);
+    console.log(`Wrote ${stationCount} stations over ${platforms.length} platforms`);
 
-    writeDepartures(DATA_DIR, departuresByStop, parentChildMap);
+    writeDepartures(DATA_DIR, departuresByStop, parentChildMapOf(features));
 
     // --- TRIPS ---
-    const platformById = new Map(platforms.map(p => [p.stop_id, p]));
+    const platformById = new Map(platforms.map(p => [p.stop_id, { ...p, name: p.stop_name }]));
     const tripStops = new Map<string, TripStop[]>();
     for (const [tripId, calls] of tripsData) {
         const continues = continuationOf.get(tripId);
