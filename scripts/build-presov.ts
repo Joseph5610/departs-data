@@ -112,7 +112,7 @@ function parseStopHeadsign(raw: string): StopHeadsign {
     return { headsign: m[1]!.trim() || null, continues: { line: m[2]!, headsign: m[3]!.trim() } };
 }
 
-interface Platform { stop_id: string; name: string; lat: number; lon: number; zone_id: string | null }
+interface Platform { stop_id: string; name: string; lat: number; lon: number; platform_code: string | null; zone_id: string | null }
 
 async function main(): Promise<void> {
     console.log(`[${CONFIG.CITY}] Starting GTFS preprocess...`);
@@ -172,6 +172,7 @@ async function main(): Promise<void> {
             name: cleanStopName(s.stop_name),
             lat: s.lat,
             lon: s.lon,
+            platform_code: s.platform_code,
             zone_id: s.zone_id,
         });
     }
@@ -220,7 +221,7 @@ async function main(): Promise<void> {
                 properties: {
                     stop_id: p.stop_id,
                     stop_name: p.name,
-                    platform_code: null,
+                    platform_code: p.platform_code,
                     location_type: 0,
                     parent_station: station.id,
                     zone_id: p.zone_id,
