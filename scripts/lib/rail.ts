@@ -23,6 +23,18 @@ export interface TrainRun<C extends TrainCall = TrainCall> {
 export const railTripId = (numbers: readonly string[], variant: number): string =>
     `${numbers.join(RAIL_TRIP_NUMBER_SEPARATOR)}-${RAIL_TRIP_LINE}-${variant}`;
 
+const DAY_MINS = 1440;
+
+/**
+ * A train's calls with times that never go back: Spojenka starts over at `00:00` where a train passes midnight,
+ * for some calls only (`24:00:00/00:00:00`), so a time before the previous one is the next day's.
+ */
+export function acrossMidnight<C extends Pick<TrainCall, 'arrival' | 'departure'>>(calls: readonly C[]): C[] {
+    let previous = 0;
+    const after = (mins: number) => (previous = mins + Math.ceil(Math.max(0, previous - mins) / DAY_MINS) * DAY_MINS);
+    return calls.map(call => ({ ...call, arrival: after(call.arrival), departure: after(call.departure) }));
+}
+
 const runKey = (run: TrainRun) =>
     `${run.numbers.join(RAIL_TRIP_NUMBER_SEPARATOR)}|${run.calls.map(c => `${c.stationId}@${c.arrival}/${c.departure}`).join(',')}`;
 

@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { railLineName, railTripId, trainTrips, type TrainRun } from './rail.ts';
+import { acrossMidnight, railLineName, railTripId, trainTrips, type TrainRun } from './rail.ts';
 import type { ServiceDay } from './time.ts';
 
 const day = (str: string, midnight: number): ServiceDay => ({ str, midnight, weekday: 4, isHoliday: false });
@@ -17,6 +17,24 @@ describe('railTripId', () => {
     it('puts the train numbers where a CIS JŘ trip id has its spoj', () => {
         assert.equal(railTripId(['6414'], 1), '6414-rail-1');
         assert.equal(railTripId(['6414', '16414'], 2), '6414_16414-rail-2');
+    });
+});
+
+describe('acrossMidnight', () => {
+    const call = (arrival: number, departure: number) => ({ arrival, departure });
+
+    // Spojenka's U1 6842: `23:57`, `24:02/24:03`, then `24:24:00/00:24:00` at the terminus.
+    it('puts a call back at 00:00 on the next day', () => {
+        assert.deepEqual(acrossMidnight([call(1437, 1437), call(1442, 1443), call(1464, 24)]), [call(1437, 1437), call(1442, 1443), call(1464, 1464)]);
+    });
+
+    it('keeps every later call on the next day', () => {
+        assert.deepEqual(acrossMidnight([call(1430, 1430), call(5, 6), call(20, 20)]), [call(1430, 1430), call(1445, 1446), call(1460, 1460)]);
+    });
+
+    it('leaves a train that does not pass midnight as it is', () => {
+        const calls = [call(600, 601), call(630, 630)];
+        assert.deepEqual(acrossMidnight(calls), calls);
     });
 });
 

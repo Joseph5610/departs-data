@@ -10,7 +10,7 @@ import { readServiceDates } from './lib/calendar.ts';
 import { placedTripTables, writeDepartures, writeTrips, type PlacedCall, type PlacedTrip } from './lib/timetable.ts';
 import { linesOf, outputDir, safetyCheck, writeChunks, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
 import { buildTripTracks } from './lib/tracks.ts';
-import { railLineName, trainTrips, type TrainCall, type TrainRun } from './lib/rail.ts';
+import { acrossMidnight, railLineName, trainTrips, type TrainCall, type TrainRun } from './lib/rail.ts';
 import { writeDrawnShapes } from './lib/drawn-shapes.ts';
 import { DUK_POST, displayName, dukNameKey, preferredNodes, type DukNode, type NodePlatform, type PortaboPost } from './lib/duk-stops.ts';
 import type { NetworkMode } from './lib/network.ts';
@@ -340,14 +340,14 @@ function readTrains(zip: AdmZip, days: ServiceDay[], railPostAt: (station: Point
         const isFlagged = (r: string[], c: number) => c >= 0 && (r[c] === '2' || r[c] === '3');
         runs.push({
             ...train,
-            calls: rows.map((r, i) => ({
+            calls: acrossMidnight(rows.map((r, i) => ({
                 stationId: stations[i]!.stop_id,
                 station: { name: stations[i]!.stop_name, lat: Number(stations[i]!.stop_lat), lon: Number(stations[i]!.stop_lon) },
                 arrival: timeToMinutes(r[arrivalCol] || r[departureCol]!),
                 departure: timeToMinutes(r[departureCol] || r[arrivalCol]!),
                 isRequestStop: isFlagged(r, pickupCol) || isFlagged(r, dropOffCol),
                 alightOnly: pickupCol >= 0 && r[pickupCol] === '1',
-            })),
+            }))),
         });
     }
 
