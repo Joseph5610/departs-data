@@ -3,13 +3,13 @@ import path from 'node:path';
 import type AdmZip from 'adm-zip';
 import type { DepartureExtras, FeederRow, ModeColors, RouteInfo, TripConnection, TripStop } from './lib/contract.ts';
 import { modeColor } from './lib/route-types.ts';
-import { nightFlag, STOP_TIMES_DIR, toTripRuns, TRIP_ALIAS_GENERATIONS_FILE } from './lib/contract.ts';
+import { nightFlag, STOP_TIMES_DIR, STOP_TIMES_WINDOW, toTripRuns, TRIP_ALIAS_GENERATIONS_FILE } from './lib/contract.ts';
 import { aliasGenerations, type CourseGeneration } from './lib/trip-aliases.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays, timeToOffsetMs, type ServiceDay } from './lib/time.ts';
 import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, writeDepartures, writeTrips, type ActiveTrip, type Boarding } from './lib/timetable.ts';
 import { readHeldConnections, tripStopKey } from './lib/connections.ts';
-import { buildStopTimeSlices } from './lib/stop-times.ts';
+import { buildStopTimes } from './lib/stop-times.ts';
 import { outputDir, safetyCheck, writeChunks, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
 import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, readStops } from './lib/stops.ts';
 import { writeDrawnShapes } from './lib/drawn-shapes.ts';
@@ -252,9 +252,9 @@ async function main(): Promise<void> {
     writeTrips(DATA_DIR, tripStops, windowsFile, tripRoutes);
 
     // The realtime feed reports no delay; the app estimates it from these and the vehicle positions.
-    const stopTimeSlices = buildStopTimeSlices(tripStops, windowsFile);
-    const largestSlice = writeChunks(path.join(DATA_DIR, STOP_TIMES_DIR), stopTimeSlices);
-    console.log(`Wrote ${stopTimeSlices.size} stop time slices, largest ${(largestSlice / 1024).toFixed(0)}KB`);
+    const stopTimes = buildStopTimes(tripStops, windowsFile, { window: STOP_TIMES_WINDOW, asArrays: true });
+    const largestHour = writeChunks(path.join(DATA_DIR, STOP_TIMES_DIR), stopTimes);
+    console.log(`Wrote ${stopTimes.size} stop time files, largest ${(largestHour / 1024).toFixed(0)}KB`);
 
     // --- SHAPES: the feed ships none, so pfaedle draws them on OSM where the workflow provides it ---
     writeDrawnShapes(DATA_DIR, tripStops, routes, tripRoutes, {

@@ -401,22 +401,32 @@ export interface ScheduleFile {
 }
 
 /**
- * `stop_times/<HH>.json`: the timetable of every trip a vehicle may be running in that hour, for departs-app to
- * estimate delays the realtime feed does not report (`useStopTimeSlice`, `StopTimeSlice` in its
- * `src/types/vehicles.ts`). Hours past midnight fold onto the clock hour.
+ * `stop_times/<HH>.json`: when and where each trip a vehicle may be running in that hour calls. departs-app matches
+ * vehicles to trips by it (DÚK, Jihlava) and estimates delays the feed does not report (Brno); its reader is
+ * `shared/stopTimes.ts` there. Hours past midnight fold onto the clock hour.
  */
 export const STOP_TIMES_DIR = 'stop_times';
 
-/** A trip is in an hour's slice when it runs in it, starts up to `EARLY_MINS` after it, or ended up to `LATE_MINS` before it. */
-export const STOP_TIMES_WINDOW = { EARLY_MINS: 30, LATE_MINS: 90 } as const;
+/** A trip is in an hour's file when it runs in it, starts up to `EARLY_MINS` after it, or ended up to `LATE_MINS` before it. */
+export interface StopTimesWindow { EARLY_MINS: number; LATE_MINS: number }
 
-export interface StopTimeSliceFile {
-    /** Stop ids, referenced by index. */
+/** For delays: a vehicle keeps its trip however late it runs. */
+export const STOP_TIMES_WINDOW: StopTimesWindow = { EARLY_MINS: 30, LATE_MINS: 90 };
+
+/** For matching: departs-app reads the trips running now, and the few beyond these from their trip buckets. */
+export const STOP_TIMES_MATCH_WINDOW: StopTimesWindow = { EARLY_MINS: 15, LATE_MINS: 15 };
+
+export interface StopTimesFile {
+    /** Stop ids, referenced by index; an id is empty for a stop outside the network, and repeats when it is called at in several places. */
     stops: string[];
-    /** `[lon, lat]` of each stop in `stops`. */
+    /** `[lon, lat]` of each entry of `stops`. */
     coords: [number, number][];
-    /** Repeats `[stopIndex, arrMin, dwellMin]` per call; `arrMin` is service-day minutes for the first call and minutes since the previous departure after it. */
-    trips: Record<string, number[]>;
+    /**
+     * Each trip's located calls as `[stopIndex, arrMin, dwellMin]` repeated; `arrMin` is service-day minutes for the first
+     * call and minutes since the previous departure after it. Written as a JSON string: a reader needs a few of an
+     * hour's trips, and a string costs almost nothing to parse until its trip is asked for.
+     */
+    trips: Record<string, string | number[]>;
 }
 
 /** `tracks/<HH>.json`: where each trip running in that hour should be, for matching vehicles by schedule. */
