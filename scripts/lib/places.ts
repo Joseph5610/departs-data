@@ -38,29 +38,32 @@ export interface RegisterStop extends Point {
 }
 
 export interface PlatformPoint extends Point { id: string; aliases: readonly string[]; modes: ReadonlySet<string> }
-export interface StationPoint extends Point { id: string; name: string; platforms: PlatformPoint[]; modes: ReadonlySet<string> }
+/** `routes` are the ids of the lines boarded there. */
+export interface StationPoint extends Point { id: string; name: string; platforms: PlatformPoint[]; modes: ReadonlySet<string>; routes: ReadonlySet<string> }
 
 /** Two networks' stations at one place. */
 export type StationPair = [StationPoint, StationPoint];
 
 /** A network's boardable stations. */
-export interface Network { slug: string; stations: StationPoint[] }
+export interface Network { slug: string; stations: StationPoint[]; routes: Readonly<Record<string, RouteInfo>> }
 
 export function networkOf(slug: string, file: StopsFile, routes: Readonly<Record<string, RouteInfo>>): Network {
     const platformsOf = new Map<string, PlatformPoint[]>();
+    const routesOf = new Map<string, Set<string>>();
     for (const p of file.platforms) {
         if (p.alightOnly) continue;
         const modes = new Set(p.routes.flatMap(id => routes[id]?.type ?? []));
         const list = platformsOf.get(p.station) ?? [];
         list.push({ id: p.id, aliases: p.aliases ?? [], lon: p.pos[0], lat: p.pos[1], modes });
         platformsOf.set(p.station, list);
+        routesOf.set(p.station, new Set([...routesOf.get(p.station) ?? [], ...p.routes]));
     }
     const stations = file.stations.flatMap((s): StationPoint[] => {
         const platforms = platformsOf.get(s.id);
         if (!platforms) return [];
-        return [{ id: s.id, name: s.name, lon: s.pos[0], lat: s.pos[1], platforms, modes: new Set(platforms.flatMap(p => [...p.modes])) }];
+        return [{ id: s.id, name: s.name, lon: s.pos[0], lat: s.pos[1], platforms, modes: new Set(platforms.flatMap(p => [...p.modes])), routes: routesOf.get(s.id)! }];
     });
-    return { slug, stations };
+    return { slug, stations, routes };
 }
 
 /** Points on a grid, so those near one are in its nine cells. */
@@ -254,7 +257,7 @@ export function pairStations(a: Network, b: Network, numbersOf: (network: Networ
 }
 
 /** What the networks of `pairs` share, their platforms paired by the `trips` these share, else by position. */
-export function placeLinks(networks: [string, string], pairs: readonly StationPair[], trips: SharedTrips): PlaceLinks {
+export function placeLinks(networks: [string, string], pairs: readonly StationPair[], trips: SharedTrips): Omit<PlaceLinks, 'lines'> {
     const counts: TripCounts = new Map(trips.map(([a, b, count]) => [pairKey(a, b), count]));
     const platforms: Array<[string, string]> = [];
     const extras: Array<[string, string]> = [];

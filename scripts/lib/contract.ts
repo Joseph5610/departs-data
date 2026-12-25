@@ -542,6 +542,8 @@ export interface PlaceLinks {
     stations: Array<[string, string]>;
     /** Platforms standing on one spot, only of paired stations; a platform in several pairs is best matched by its first. */
     platforms: Array<[string, string]>;
+    /** Lines both run at a station they share: `[mode, name, name]` (`shared-lines.ts`). A line may pair with several of the other network's. */
+    lines: Array<[RouteInfo['type'], string, string]>;
 }
 
 /** `metro_exits.json` (Prague): the metro car nearest to the way out, keyed by platform stop id. */
