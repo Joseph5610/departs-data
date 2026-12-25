@@ -38,7 +38,7 @@ export type DepartureBucketFile = Record<string, DepartureRow[]> & { [BUCKET_STA
  * Outputs no reader uses any more, deleted from a city's directory on every build: the workflows seed
  * staging from the published data, so a file a build merely stops writing would be published forever.
  */
-export const RETIRED_OUTPUTS = ['feed_index/trip_alias_runs.json'] as const;
+export const RETIRED_OUTPUTS = ['feed_index/trip_alias_runs.json', 'tracks'] as const;
 export const TRIP_BUCKETS_DIR = 'trip_buckets';
 export const CONNECTION_BUCKETS_DIR = 'connection_buckets';
 /** Mirrors departs-app `TRIP_SHAPES_CONFIG` in `src/config/data.ts`. */
@@ -383,7 +383,7 @@ export interface TripBucketFile {
  * `schedule/<HH>.json`: every trip a vehicle may be matched to during that hour. Mirrors `GTFS_CONFIG.SCHEDULE_MATCH_WINDOW`
  * in departs-app `functions/_feeds/gtfs/config.ts`: a trip is a match from `BEFORE_MINS` before its start
  * until `AFTER_MINS` after its end, so it is written to every hour that span touches. Hours past midnight
- * fold onto the clock hour, as in `tracks/`.
+ * fold onto the clock hour, as in `stop_times/`.
  */
 export const SCHEDULE_DIR = 'schedule';
 
@@ -429,33 +429,7 @@ export interface StopTimesFile {
     trips: Record<string, string | number[]>;
 }
 
-/** `tracks/<HH>.json`: where each trip running in that hour should be, for matching vehicles by schedule. */
-export const TRACKS_DIR = 'tracks';
-
-/** Coordinates are stored as integers at this scale, so a track file holds no decimal points. */
-export const TRACK_COORD_SCALE = 1_000_000;
-
 export const HOURS_PER_DAY = 24;
-
-/** Trips are written a little either side of the hours they run in, so a reader near an hour boundary still finds them. */
-export const TRACK_HOUR_PADDING_MINS = 15;
-
-/**
- * One trip: `[arrival at its last stop in seconds, stop ids as indexes into the file's `stops`,
- * departure seconds, latitudes, longitudes]`. The four arrays run parallel, one entry per located
- * stop. Times and coordinates hold deltas: the first value is absolute, the rest are differences.
- */
-export type TripTrack = [number, number[], number[], number[], number[]];
-
-/**
- * Stop ids repeat across trips, so they are listed once and referenced by index. Each trip is its `TripTrack`
- * as a JSON string: departs-app reads a few of an hour's trips, and a string costs almost nothing to parse
- * until one is asked for (`decodeTrack` in its `functions/_feeds/gtfs/tripTracks.ts`).
- */
-export interface TripTracksFile {
-    stops: string[];
-    trips: Record<string, string>;
-}
 
 /**
  * `indoor/`: OpenStreetMap floor plans of metro and rail stations, one `<station>.json` FeatureCollection per

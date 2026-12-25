@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type AdmZip from 'adm-zip';
 import type { ModeColors, ParentChildMap, RouteInfo, StopFeature } from './lib/contract.ts';
-import { STATION_NAMES_FILE, STOP_TIMES_DIR, STOP_TIMES_MATCH_WINDOW, TRACKS_DIR } from './lib/contract.ts';
+import { STATION_NAMES_FILE, STOP_TIMES_DIR, STOP_TIMES_MATCH_WINDOW } from './lib/contract.ts';
 import { downloadLargeZip, fetchJson, parseCSV, readTable } from './lib/feed.ts';
 import { czechHolidays, getServiceDays, timeToMinutes, type ServiceDay } from './lib/time.ts';
 import { distanceM, fanOutColocated, round6, type Point } from './lib/geo.ts';
@@ -10,7 +10,6 @@ import { readServiceDates } from './lib/calendar.ts';
 import { placedTripTables, writeDepartures, writeTrips, type PlacedCall, type PlacedTrip } from './lib/timetable.ts';
 import { linesOf, outputDir, safetyCheck, writeChunks, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
 import { buildStopTimes } from './lib/stop-times.ts';
-import { buildTripTracks } from './lib/tracks.ts';
 import { acrossMidnight, railLineName, trainTrips, type TrainCall, type TrainRun } from './lib/rail.ts';
 import { writeDrawnShapes } from './lib/drawn-shapes.ts';
 import { DUK_POST, displayName, dukNameKey, preferredNodes, type DukNode, type NodePlatform, type PortaboPost } from './lib/duk-stops.ts';
@@ -734,11 +733,6 @@ async function main(): Promise<void> {
     const stopTimes = buildStopTimes(tripStops, windowsFile, { window: STOP_TIMES_MATCH_WINDOW });
     const largestHour = writeChunks(path.join(DATA_DIR, STOP_TIMES_DIR), stopTimes);
     console.log(`Wrote ${stopTimes.size} stop time files, largest ${(largestHour / 1024).toFixed(0)}KB`);
-
-    // Read by departs-app before 0.116.2; `stop_times/` replaces it.
-    const tracks = buildTripTracks(tripStops, windowsFile.trips);
-    const largestTrack = writeChunks(path.join(DATA_DIR, TRACKS_DIR), tracks);
-    console.log(`Wrote ${tracks.size} track files, largest ${(largestTrack / 1024).toFixed(0)}KB`);
     console.log('Done!');
 }
 
