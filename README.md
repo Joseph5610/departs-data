@@ -5,7 +5,7 @@ Static transit data for [departs.app](https://departs.app). GitHub Actions downl
 ## Branches
 
 - **`master`**: the build scripts (`scripts/`, run by Node without a build step; shared code in `scripts/lib/`) and the workflows (`.github/workflows/`): each city's own only sets when it runs and calls the shared `build-dataset.yml`.
-- **`data`**: the published output, one folder per dataset (each city, `indoor`, `platforms`). Never commit there by hand.
+- **`data`**: the published output, one folder per dataset (each city, `indoor`, `platforms`, `places`). Never commit there by hand.
 
 Each dataset is published one build at a time under `<dataset>/<build>/` (`<build>` is a hash of its content), and `<dataset>/current.json` names the current build. A build's files never change, so they can be cached for good; only `current.json` moves. The branch holds a single commit, which every workflow amends and force-pushes through `scripts/data-branch.sh`. When a timetable build fails, the published build stays and its `current.json` gains `failure: {code, detail, since}` (codes in `scripts/lib/failure.ts`), which the app shows riders until a build succeeds; builds report a known cause by throwing `BuildFailure`.
 
@@ -36,6 +36,10 @@ Each runs daily from `update-<city>.yml`.
 
 `build-indoor.ts` (weekly) takes station floor plans from OpenStreetMap: `indoor/<station>.json` per station with `indoor/index.json`, and street-level platforms per city in `platforms/<city>.json`.
 
+## Stops shared by networks
+
+`build-places.ts` (daily) writes `places/places.json`: which stations and platforms of two networks are one place, as pairs of their own ids. [Spojenka](https://www.spojenka.cz/jrdata)'s stop register, which relates several networks' ids, gives each station its national number, and stations of one number are paired; a station it does not know is paired by mode, name and position. Platforms are paired within paired stations by position. Pairs the data gets wrong are set by hand in `scripts/places-overrides.json` (`<network>:<station id>`).
+
 ## Local development
 
 ```bash
@@ -65,4 +69,5 @@ A build writes into the city's folder unless `OUT_DIR` points elsewhere. `GTFS_Z
 These parts carry their own terms and are **not** covered by CC BY 4.0 or CC BY-SA 4.0:
 
 - **Route shapes drawn on OpenStreetMap** (`/brno`, `/duk`, `/jihlava`, and the `/idzk` lines its feed ships no shape for, by [pfaedle](https://github.com/ad-freiburg/pfaedle)) and **indoor maps and platforms** (`/indoor`, `/platforms`, each folder with its `LICENSE.md`): © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- **Shared stops** (`/places`), derived from the stop register of [Spojenka](https://www.spojenka.cz/jrdata): free for non-commercial use only, as its publisher states.
 - **DÚK train timetables** (the `/duk` trips `<numbers>-rail-<variant>`) from [Spojenka](https://www.spojenka.cz/jrdata): free for non-commercial use only, as its publisher states.

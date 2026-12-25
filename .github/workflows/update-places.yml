@@ -1,0 +1,61 @@
+name: Update Shared Stops
+
+on:
+  schedule:
+    - cron: '41 10 * * *' # Every day at 10:41 UTC, after the last city build (IDZK, 09:53)
+  workflow_dispatch: # Allow manual trigger
+
+concurrency:
+  group: data-places
+  cancel-in-progress: false
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout scripts
+        uses: actions/checkout@v7
+
+      - name: Checkout published data
+        uses: actions/checkout@v7
+        with:
+          ref: data
+          path: data-branch
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      # The networks' stops, as each city's published build.
+      - name: Published stops
+        run: scripts/data-branch.sh view published
+
+      - name: Pair the networks' stops
+        run: node scripts/build-places.ts
+        env:
+          STOPS_DIR: ${{ github.workspace }}/published
+          OUT_DIR: ${{ github.workspace }}/out/places
+
+      - name: Publish data
+        run: scripts/data-branch.sh publish places
+
+      # The published pairs stay; stop ids are stable, so they keep working until the next build.
+      - name: Notify Discord
+        if: failure()
+        run: scripts/notify-discord.sh "Spoločné zastávky"
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

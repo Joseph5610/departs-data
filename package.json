@@ -12,6 +12,7 @@
     "build:prague": "node scripts/build-prague.ts",
     "build:prague-pos": "node scripts/build-prague-pos.ts",
     "build:indoor": "node scripts/build-indoor.ts",
+    "build:places": "node scripts/build-places.ts",
     "test": "node --test 'scripts/**/*.test.ts'"
   },
   "repository": {

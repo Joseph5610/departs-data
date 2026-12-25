@@ -518,6 +518,27 @@ export interface PlatformsIndexFile {
     cities: Record<string, { v: string }>;
 }
 
+/**
+ * `places/places.json`: the stops two networks share, which departs-app draws once and shows on one board.
+ * A stop id the app's copy of a network does not know is ignored, so the file may lag the networks' builds.
+ */
+export const PLACES_DIR = 'places';
+export const PLACES_FILE = 'places.json';
+export const PLACES_FILE_VERSION = 1;
+
+export interface PlacesFile {
+    version: typeof PLACES_FILE_VERSION;
+    links: PlaceLinks[];
+}
+
+/** What two networks share, each pair in `networks` order. A station may pair with several of the other network's. */
+export interface PlaceLinks {
+    networks: [string, string];
+    stations: Array<[string, string]>;
+    /** Platforms standing on one spot, only of paired stations; a platform in several pairs is best matched by its first. */
+    platforms: Array<[string, string]>;
+}
+
 /** `metro_exits.json` (Prague): the metro car nearest to the way out, keyed by platform stop id. */
 export const METRO_EXITS_FILE = 'metro_exits.json';
 export type MetroExitsFile = Record<string, MetroPlatformExits>;
