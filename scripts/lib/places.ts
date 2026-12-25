@@ -1,10 +1,12 @@
 /**
  * The stops networks share (`places.json`). Spojenka's national stop register names each stop once with the
  * ids several networks know it by, so two stations it gives one number are one place. A station it does not
- * know falls back on its modes, name and position.
+ * know falls back on its modes, name and position. Within a pair of stations, platforms are paired by the trips
+ * both networks list there (`shared-trips.ts`), and by position where they share none.
  */
 import type { PlaceLinks, RouteInfo, StopsFile } from './contract.ts';
 import { distanceM, type Point } from './geo.ts';
+import type { SharedTrips } from './shared-trips.ts';
 import { isSameStopName } from './stop-names.ts';
 
 export const PLACES = {
@@ -18,13 +20,13 @@ export const PLACES = {
     SAME_NAME_M: 250,
     /** Platforms this close stand on one spot. */
     SAME_SPOT_M: 15,
-    /** Platforms further apart are one only when nothing else comes close to being it: up to this distance, ... */
+    /** Platforms sharing no trip are one by position only up to this distance, ... */
     CLEAR_SPOT_M: 60,
-    /** ... and with every alternative at least this many times further. */
+    /** ... and with every alternative at least this many times further; a nearer one is the other direction's as often as not. */
     CLEAR_RATIO: 2,
 } as const;
 
-const RAIL = 'train';
+export const RAIL = 'train';
 
 /** One row of the register: a stop, or a post of one (`parent`). */
 export interface RegisterStop extends Point {
@@ -35,8 +37,11 @@ export interface RegisterStop extends Point {
     relations: string;
 }
 
-interface PlatformPoint extends Point { id: string; aliases: readonly string[]; modes: ReadonlySet<string> }
-interface StationPoint extends Point { id: string; name: string; platforms: PlatformPoint[]; modes: ReadonlySet<string> }
+export interface PlatformPoint extends Point { id: string; aliases: readonly string[]; modes: ReadonlySet<string> }
+export interface StationPoint extends Point { id: string; name: string; platforms: PlatformPoint[]; modes: ReadonlySet<string> }
+
+/** Two networks' stations at one place. */
+export type StationPair = [StationPoint, StationPoint];
 
 /** A network's boardable stations. */
 export interface Network { slug: string; stations: StationPoint[] }
@@ -152,50 +157,80 @@ const sharesMode = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean =>
 const spotDistance = (a: StationPoint, b: StationPoint): number =>
     Math.min(Infinity, ...a.platforms.flatMap(p => b.platforms.filter(q => sharesMode(p.modes, q.modes)).map(q => distanceM(p, q))));
 
-/**
- * The platforms of two stations at one place that are one platform: the nearest of a mode to each other, on one
- * spot, or further apart where no other could be meant; a mode's only platform on both sides is one wherever
- * the networks draw it. `extra` are further platforms on the spot of a paired one, where one network keeps
- * several for the other's single.
- */
-function pairPlatforms(a: StationPoint, b: StationPoint): { pairs: Array<[string, string]>; extra: Array<[string, string]> } {
-    const options = a.platforms.flatMap(p => b.platforms.filter(q => sharesMode(p.modes, q.modes)).map(q => ({ p, q, d: distanceM(p, q) }))).sort((x, y) => x.d - y.d);
+/** A pair of platforms, one of each station, that share a mode. */
+interface PlatformOption { p: PlatformPoint; q: PlatformPoint; d: number }
+
+const rivalsOf = (options: readonly PlatformOption[], { p, q }: PlatformOption) => options.filter(o => (o.p === p) !== (o.q === q));
+
+/** The options sorted by how sure they are, as one-to-one `pairs` and the `extra` ones naming a platform already paired. */
+function splitPairs(sorted: readonly PlatformOption[]): PlatformPairs {
     const taken = new Set<PlatformPoint>();
-    const pairs: Array<[string, string]> = [];
-    for (const { p, q, d } of options) {
-        if (taken.has(p) || taken.has(q)) continue;
-        const rivals = options.filter(o => (o.p === p) !== (o.q === q));
-        const isClear = d <= PLACES.CLEAR_SPOT_M && rivals.every(o => o.d >= d * PLACES.CLEAR_RATIO);
-        if (d > PLACES.SAME_SPOT_M && rivals.length > 0 && !isClear) continue;
+    const [pairs, extra]: [PlatformPair[], PlatformPair[]] = [[], []];
+    for (const { p, q } of sorted) {
+        (taken.has(p) || taken.has(q) ? extra : pairs).push([p.id, q.id]);
         taken.add(p).add(q);
-        pairs.push([p.id, q.id]);
-    }
-    const extra: Array<[string, string]> = [];
-    for (const { p, q, d } of options) {
-        if (d > PLACES.SAME_SPOT_M || (taken.has(p) && taken.has(q))) continue;
-        taken.add(p).add(q);
-        extra.push([p.id, q.id]);
     }
     return { pairs, extra };
+}
+
+type PlatformPair = [string, string];
+interface PlatformPairs { pairs: PlatformPair[]; extra: PlatformPair[] }
+
+/** How many trips two platforms share, by `pairKey`. */
+type TripCounts = ReadonlyMap<string, number>;
+const pairKey = (a: string, b: string): string => `${a} ${b}`;
+
+/** The platforms sharing trips: a pair with under half of the trips either platform shares with another is the feed's slip. */
+function provenPairs(options: readonly PlatformOption[], trips: TripCounts): PlatformOption[] {
+    const countOf = ({ p, q }: PlatformOption) => trips.get(pairKey(p.id, q.id)) ?? 0;
+    return options
+        .filter(o => countOf(o) > 0 && rivalsOf(options, o).every(rival => countOf(rival) <= countOf(o) * 2))
+        .sort((x, y) => countOf(y) - countOf(x) || x.d - y.d);
+}
+
+/**
+ * The platforms of two stations at one place that are one platform: those sharing trips, then of the rest those
+ * clearly nearest to each other; a mode's only platform on both sides is one wherever the networks draw it.
+ * Position gives a platform a second one only where the other network has a single platform for both directions.
+ * `extra` are the further platforms of a paired one.
+ */
+function pairPlatforms(a: StationPoint, b: StationPoint, trips: TripCounts): PlatformPairs {
+    const options = a.platforms.flatMap(p => b.platforms.filter(q => sharesMode(p.modes, q.modes)).map((q): PlatformOption => ({ p, q, d: distanceM(p, q) }))).sort((x, y) => x.d - y.d);
+    const proven = provenPairs(options, trips);
+    const taken = new Set(proven.flatMap(({ p, q }) => [p, q]));
+    const isOpen = ({ p, q }: PlatformOption) => !taken.has(p) && !taken.has(q);
+    const placed: PlatformOption[] = [];
+    for (const option of options) {
+        if (!isOpen(option)) continue;
+        const { p, q, d } = option;
+        const rivals = rivalsOf(options, option);
+        const isClear = d <= PLACES.CLEAR_SPOT_M && rivals.filter(isOpen).every(rival => rival.d >= d * PLACES.CLEAR_RATIO);
+        if (rivals.length > 0 && !isClear) continue;
+        taken.add(p).add(q);
+        placed.push(option);
+    }
+    const isOnly = (kept: 'p' | 'q', o: PlatformOption) => options.every(other => other[kept === 'p' ? 'q' : 'p'] !== o[kept === 'p' ? 'q' : 'p'] || other[kept] === o[kept]);
+    const onSingle = options.filter(o => o.d <= PLACES.SAME_SPOT_M && taken.has(o.p) !== taken.has(o.q) && isOnly(taken.has(o.p) ? 'p' : 'q', o));
+    return splitPairs([...proven, ...placed, ...onSingle]);
 }
 
 /** Pairs set by hand where the data misleads: `<network>:<station id>` of each. */
 export interface PlaceOverrides { join: Array<[string, string]>; apart: Array<[string, string]> }
 
-/** What networks `a` and `b` share; null when nothing. */
-export function linkNetworks(a: Network, b: Network, numbersOf: (network: Network) => Map<string, Set<string>>, overrides: PlaceOverrides): PlaceLinks | null {
-    const pairKey = (x: string, y: string) => [x, y].sort().join(' ');
-    const apart = new Set(overrides.apart.map(([x, y]) => pairKey(x, y)));
-    const joined = new Set(overrides.join.map(([x, y]) => pairKey(x, y)));
+/** The stations of networks `a` and `b` that are one place. */
+export function pairStations(a: Network, b: Network, numbersOf: (network: Network) => Map<string, Set<string>>, overrides: PlaceOverrides): StationPair[] {
+    const anyOrder = (x: string, y: string) => pairKey(...[x, y].sort() as [string, string]);
+    const apart = new Set(overrides.apart.map(([x, y]) => anyOrder(x, y)));
+    const joined = new Set(overrides.join.map(([x, y]) => anyOrder(x, y)));
     const [numbersA, numbersB] = [numbersOf(a), numbersOf(b)];
     const grid = new Grid(b.stations.flatMap(station => [station, ...station.platforms].map(({ lat, lon }) => ({ lat, lon, station }))), PLACES.SAME_NUMBER_M);
 
-    const pairs: Array<[StationPoint, StationPoint]> = [];
+    const pairs: StationPair[] = [];
     const paired = new Set<StationPoint>();
     const guesses: Array<{ x: StationPoint; y: StationPoint; d: number }> = [];
     for (const x of a.stations) {
         for (const y of new Set([x, ...x.platforms].flatMap(point => grid.around(point).map(near => near.station)))) {
-            const key = pairKey(`${a.slug}:${x.id}`, `${b.slug}:${y.id}`);
+            const key = anyOrder(`${a.slug}:${x.id}`, `${b.slug}:${y.id}`);
             if (apart.has(key)) continue;
             const [ofX, ofY] = [numbersA.get(x.id), numbersB.get(y.id)];
             const d = distanceM(x, y);
@@ -215,13 +250,17 @@ export function linkNetworks(a: Network, b: Network, numbersOf: (network: Networ
         pairs.push([x, y]);
         paired.add(x).add(y);
     }
-    if (pairs.length === 0) return null;
+    return pairs;
+}
 
+/** What the networks of `pairs` share, their platforms paired by the `trips` these share, else by position. */
+export function placeLinks(networks: [string, string], pairs: readonly StationPair[], trips: SharedTrips): PlaceLinks {
+    const counts: TripCounts = new Map(trips.map(([a, b, count]) => [pairKey(a, b), count]));
     const platforms: Array<[string, string]> = [];
     const extras: Array<[string, string]> = [];
     const taken = new Set<string>();
     for (const [x, y] of pairs) {
-        const found = pairPlatforms(x, y);
+        const found = pairPlatforms(x, y, counts);
         extras.push(...found.extra);
         for (const [p, q] of found.pairs) {
             if (taken.has(`a${p}`) || taken.has(`b${q}`)) continue;
@@ -230,5 +269,5 @@ export function linkNetworks(a: Network, b: Network, numbersOf: (network: Networ
         }
     }
     const byIds = (p: [string, string], q: [string, string]) => p[0].localeCompare(q[0]) || p[1].localeCompare(q[1]);
-    return { networks: [a.slug, b.slug], stations: pairs.map(([x, y]): [string, string] => [x.id, y.id]).sort(byIds), platforms: [...platforms.sort(byIds), ...extras.sort(byIds)] };
+    return { networks, stations: pairs.map(([x, y]): [string, string] => [x.id, y.id]).sort(byIds), platforms: [...platforms.sort(byIds), ...extras.sort(byIds)] };
 }

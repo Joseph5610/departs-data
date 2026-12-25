@@ -1,4 +1,5 @@
 import type { AppRouteType } from './route-types.ts';
+import type { SharedTrips } from './shared-trips.ts';
 
 /**
  * The chunk-addressing and output-format contract with departs-app.
@@ -530,6 +531,10 @@ export interface PlacesFile {
     version: typeof PLACES_FILE_VERSION;
     links: PlaceLinks[];
 }
+
+/** `places/shared_trips.json`: the trips each two networks' platforms were seen to share (`shared-trips.ts`); only the next build reads it. */
+export const SHARED_TRIPS_FILE = 'shared_trips.json';
+export type SharedTripsFile = Array<{ networks: [string, string]; trips: SharedTrips }>;
 
 /** What two networks share, each pair in `networks` order. A station may pair with several of the other network's. */
 export interface PlaceLinks {

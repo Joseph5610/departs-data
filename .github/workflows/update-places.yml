@@ -2,7 +2,8 @@ name: Update Shared Stops
 
 on:
   schedule:
-    - cron: '41 10 * * *' # Every day at 10:41 UTC, after the last city build (IDZK, 09:53)
+    # DÚK's live boards, which alone name its platforms, reach three hours ahead: the morning, midday (after the last city build, IDZK 09:53) and afternoon trips.
+    - cron: '41 3,10,14 * * *'
   workflow_dispatch: # Allow manual trigger
 
 concurrency:

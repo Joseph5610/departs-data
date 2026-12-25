@@ -38,7 +38,7 @@ Each runs daily from `update-<city>.yml`.
 
 ## Stops shared by networks
 
-`build-places.ts` (daily) writes `places/places.json`: which stations and platforms of two networks are one place, as pairs of their own ids. [Spojenka](https://www.spojenka.cz/jrdata)'s stop register, which relates several networks' ids, gives each station its national number, and stations of one number are paired; a station it does not know is paired by mode, name and position. Platforms are paired within paired stations by position. Pairs the data gets wrong are set by hand in `scripts/places-overrides.json` (`<network>:<station id>`).
+`build-places.ts` (three times a day) writes `places/places.json`: which stations and platforms of two networks are one place, as pairs of their own ids. [Spojenka](https://www.spojenka.cz/jrdata)'s stop register, which relates several networks' ids, gives each station its national number, and stations of one number are paired; a station it does not know is paired by mode, name and position. Platforms are paired within paired stations by the trips both networks list there: a line leaving both at one minute leaves from one platform. The trips come from the published departures, for PID from its GTFS and for DÚK, whose timetable names no platforms, from Portabo's live boards, so those seen are kept for 30 days in `places/shared_trips.json`. Platforms sharing no trip are paired by position where no other could be meant. Pairs the data gets wrong are set by hand in `scripts/places-overrides.json` (`<network>:<station id>`).
 
 ## Local development
 

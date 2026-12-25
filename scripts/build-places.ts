@@ -1,14 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { PLACES_DIR, PLACES_FILE, PLACES_FILE_VERSION, ROUTES_FILE, STOPS_FILE, type PlaceLinks, type PlacesFile, type RouteInfo, type StopsFile } from './lib/contract.ts';
+import { PLACES_DIR, PLACES_FILE, PLACES_FILE_VERSION, ROUTES_FILE, SHARED_TRIPS_FILE, STOPS_FILE, type PlaceLinks, type PlacesFile, type RouteInfo, type SharedTripsFile, type StopsFile } from './lib/contract.ts';
 import { outputDir, writeJson } from './lib/emit.ts';
 import { BuildFailure, runBuild } from './lib/failure.ts';
 import { downloadLargeZip, readTable } from './lib/feed.ts';
-import { linkNetworks, nationalNumbers, networkOf, type Network, type PlaceOverrides, type RegisterStop } from './lib/places.ts';
+import { dukBoardings, pidBoardings, publishedBoardings, type StationBoardings } from './lib/place-boardings.ts';
+import { nationalNumbers, networkOf, pairStations, placeLinks, type Network, type PlaceOverrides, type RegisterStop, type StationPoint } from './lib/places.ts';
+import { rememberTrips, sharedPlatforms, type SharedTrips } from './lib/shared-trips.ts';
+import { NOW } from './lib/time.ts';
 
 /**
  * The stops networks share, from each city's published `stops.json` and the ids Spojenka's national stop
- * register relates (non-commercial use only).
+ * register relates (non-commercial use only), their platforms from the trips both networks list there.
  */
 const CONFIG = {
     CITIES: ['prague', 'brno', 'presov', 'duk', 'idzk', 'jihlava'],
@@ -55,6 +58,22 @@ function checkOverrides(overrides: PlaceOverrides, networks: readonly Network[])
     for (const id of [...overrides.join, ...overrides.apart].flat()) if (!known.has(id)) console.warn(`[Places] Override names unknown station ${id}.`);
 }
 
+/** What leaves the shared stations of `city`. */
+const boardingsOf = (city: string, stations: ReadonlySet<StationPoint>): StationBoardings | Promise<StationBoardings> => {
+    if (city === 'prague') return pidBoardings(stations);
+    if (city === 'duk') return dukBoardings(stations);
+    return publishedBoardings(path.join(CONFIG.STOPS_DIR, city), stations);
+};
+
+const linkKey = (networks: readonly string[]) => networks.join('|');
+
+/** The trips earlier builds saw networks share; none before the first build that counts them. */
+function readKnownTrips(): Map<string, SharedTrips> {
+    const file = path.join(CONFIG.STOPS_DIR, PLACES_DIR, SHARED_TRIPS_FILE);
+    if (!fs.existsSync(file)) return new Map();
+    return new Map(readJson<SharedTripsFile>(file).map(({ networks, trips }) => [linkKey(networks), trips]));
+}
+
 async function main(): Promise<void> {
     const networks = readNetworks();
     const overrides = readJson<PlaceOverrides>(CONFIG.OVERRIDES_FILE);
@@ -63,8 +82,29 @@ async function main(): Promise<void> {
     const numbers = new Map(networks.map(network => [network, numbersOf(network)]));
     for (const [{ slug, stations }, found] of numbers) console.log(`[Places] ${slug}: ${found.size} of ${stations.length} stations have a national number`);
 
-    const links = networks.flatMap((a, i) => networks.slice(i + 1).flatMap(b => linkNetworks(a, b, n => numbers.get(n)!, overrides) ?? []));
-    for (const { networks: [a, b], stations, platforms } of links) console.log(`[Places] ${a} and ${b}: ${stations.length} station pairs, ${platforms.length} platform pairs`);
+    const shared = networks.flatMap((a, i) => networks.slice(i + 1).map(b => ({ a: a.slug, b: b.slug, pairs: pairStations(a, b, n => numbers.get(n)!, overrides) }))).filter(({ pairs }) => pairs.length > 0);
+    const stationsOf = new Map<string, Set<StationPoint>>();
+    for (const { a, b, pairs } of shared) {
+        for (const [city, side] of [[a, 0], [b, 1]] as const) {
+            const stations = stationsOf.get(city) ?? new Set();
+            for (const pair of pairs) stations.add(pair[side]);
+            stationsOf.set(city, stations);
+        }
+    }
+    const boardings = new Map(await Promise.all([...stationsOf].map(async ([city, stations]) => [city, await boardingsOf(city, stations)] as const)));
+    for (const [city, found] of boardings) console.log(`[Places] ${city}: departures at ${found.size} of ${stationsOf.get(city)!.size} shared stations`);
+
+    const known = readKnownTrips();
+    const links: PlaceLinks[] = [];
+    const sharedTrips: SharedTripsFile = [];
+    for (const { a, b, pairs } of shared) {
+        const seen = pairs.flatMap(([x, y]) => sharedPlatforms(boardings.get(a)!.get(x.id) ?? [], boardings.get(b)!.get(y.id) ?? []));
+        const trips = rememberTrips(known.get(linkKey([a, b])) ?? [], seen, NOW);
+        const link = placeLinks([a, b], pairs, trips);
+        links.push(link);
+        sharedTrips.push({ networks: [a, b], trips });
+        console.log(`[Places] ${a} and ${b}: ${link.stations.length} station pairs, ${link.platforms.length} platform pairs, ${trips.length} seen sharing trips`);
+    }
     const total = links.reduce((sum, link) => sum + link.stations.length, 0);
     if (total < CONFIG.MIN_STATION_PAIRS) throw new BuildFailure('suspicious_data', `Suspiciously few shared stations (${total}). Aborting.`);
 
@@ -72,6 +112,7 @@ async function main(): Promise<void> {
     fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
     const bytes = writeJson(dir, PLACES_FILE, { version: PLACES_FILE_VERSION, links } satisfies PlacesFile);
+    writeJson(dir, SHARED_TRIPS_FILE, sharedTrips);
     fs.writeFileSync(path.join(dir, 'LICENSE.md'), LICENSE);
     console.log(`[Places] Wrote ${total} station pairs, ${(bytes / 1024).toFixed(0)} kB.`);
 }
