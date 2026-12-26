@@ -34,7 +34,7 @@ Each runs daily from `update-<city>.yml`.
 
 ## Indoor maps
 
-`build-indoor.ts` (weekly) takes station floor plans from OpenStreetMap: `indoor/<station>.json` per station with `indoor/index.json`, and street-level platforms per city in `platforms/<city>.json`.
+`build-indoor.ts` (weekly) takes station floor plans from OpenStreetMap: `indoor/<station>.json` per station with `indoor/index.json`, and street-level platforms per city in `platforms/<city>.json`. A station networks share (`places/places.json`) gets one plan, under the first network's id.
 
 ## Stops shared by networks
 

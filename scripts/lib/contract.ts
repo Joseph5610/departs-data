@@ -433,7 +433,7 @@ export const HOURS_PER_DAY = 24;
 
 /**
  * `indoor/`: OpenStreetMap floor plans of metro and rail stations, one `<station>.json` FeatureCollection per
- * station listed in `index.json`. Published under ODbL, not CC BY.
+ * station listed in `index.json`; a station networks share has one, under the first network's id. Published under ODbL, not CC BY.
  */
 export const INDOOR_DIR = 'indoor';
 export const INDOOR_INDEX_FILE = 'index.json';

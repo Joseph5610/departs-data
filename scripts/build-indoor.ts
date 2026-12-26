@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
-import { INDOOR_DIR, INDOOR_INDEX_FILE, PLATFORMS_DIR, PLATFORMS_INDEX_FILE, ROUTES_FILE, STOPS_FILE, type IndoorFeature, type IndoorIndexFile, type PlatformsIndexFile, type RouteInfo, type StopsFile } from './lib/contract.ts';
+import { INDOOR_DIR, INDOOR_INDEX_FILE, PLACES_DIR, PLACES_FILE, PLATFORMS_DIR, PLATFORMS_INDEX_FILE, ROUTES_FILE, STOPS_FILE, type IndoorFeature, type IndoorIndexFile, type PlacesFile, type PlatformsIndexFile, type RouteInfo, type StopsFile } from './lib/contract.ts';
 import { outputDir, writeJson } from './lib/emit.ts';
 import { groupStations, isStreetPlatform, planBbox, planLevels, stationPlans, toIndoorFeature, type IndoorStation, type OsmFeature } from './lib/indoor.ts';
 import { BuildFailure, runBuild } from './lib/failure.ts';
@@ -40,8 +40,18 @@ ${contents}
 const INDOOR_LICENSE = licenseText('Station floor plans', 'Objects on floors (rooms, corridors, platforms, stairs, escalators, lifts, entrances, shops) within 300 m of\ndeparts.app metro and rail stations, re-tagged into a compact schema and grouped by station.');
 const PLATFORMS_LICENSE = licenseText('Street-level platforms', 'Platforms on street level (no level, or level 0) within 300 m of departs.app stops, re-tagged into a\ncompact schema and grouped by city.');
 
-/** The node of a station id: PID's `U142-301` and `U142-1` are both node `U142`. */
-const stationNode = (id: string): string => id.split('-')[0]!;
+/** The node of a network's station id: PID's `U142-301` and `U142-1` are both node `prague:U142`. */
+const stationNode = (city: string, id: string): string => `${city}:${id.split('-')[0]!}`;
+
+/** The nodes networks share (`places.json`): Praha hl. n. is one building to PID and IDZK. */
+function sharedNodes(): Array<[string, string]> {
+    const file = path.join(CONFIG.STOPS_DIR, PLACES_DIR, PLACES_FILE);
+    // Without it a shared station's plan would be split between its networks.
+    if (!fs.existsSync(file)) throw new BuildFailure('source_broken', `No published ${PLACES_DIR}/${PLACES_FILE}`);
+    const { links } = JSON.parse(fs.readFileSync(file, 'utf8')) as PlacesFile;
+    return links.flatMap(({ networks: [first, second], stations }) =>
+        stations.map(([a, b]): [string, string] => [stationNode(first, a), stationNode(second, b)]));
+}
 
 /** Every city's stops as one point set each, which street-level platforms are matched to. */
 function cityStops(): IndoorStation[] {
@@ -70,7 +80,7 @@ function railStations(): IndoorStation[] {
         const stops = JSON.parse(fs.readFileSync(stopsFile, 'utf8')) as StopsFile;
         const routes = JSON.parse(fs.readFileSync(routesFile, 'utf8')) as Record<string, RouteInfo>;
         const byId = new Map<string, IndoorStation>();
-        for (const station of stops.stations) byId.set(station.id, { id: station.id, name: station.name, node: `${city}:${stationNode(station.id)}`, points: [station.pos] });
+        for (const station of stops.stations) byId.set(station.id, { id: station.id, name: station.name, node: stationNode(city, station.id), points: [station.pos] });
         const served = new Set<string>();
         for (const platform of stops.platforms) {
             if (!platform.routes.some(id => CONFIG.STATION_ROUTE_TYPES.has(routes[id]?.type ?? ''))) continue;
@@ -110,7 +120,7 @@ async function main(): Promise<void> {
     const sources = process.argv.slice(2);
     if (sources.length === 0) throw new Error('Usage: build-indoor.ts <export.geojsonseq>...');
 
-    const stations = groupStations(railStations());
+    const stations = groupStations(railStations(), sharedNodes());
     const features = await readFeatures(sources);
     const plans = stationPlans(features.filter(feature => !isStreetPlatform(feature)), stations, CONFIG.STATION_RADIUS_M);
     const platforms = stationPlans(features.filter(isStreetPlatform), cityStops(), CONFIG.STATION_RADIUS_M, true);

@@ -100,6 +100,27 @@ describe('groupStations', () => {
         ];
         assert.deepEqual(groupStations(stations).map(g => [g.id, g.points.length]).sort(), [['U1072-101', 1], ['U142-1', 2]]);
     });
+
+    // Praha hl. n. is one building to PID and IDZK; two plans would each hold a part of it.
+    it('merges stations networks share under the first network\'s id, whatever the ids sort to', () => {
+        const stations: IndoorStation[] = [
+            { id: 'STCZ57076', name: 'Praha hl. n.', node: 'idzk:STCZ57076', points: [[14.4362, 50.0829]] },
+            { id: 'U142-301', name: 'Praha hlavní nádraží', node: 'prague:U142', points: [[14.4380, 50.0830]] },
+            { id: 'U142-1', name: 'Hlavní nádraží', node: 'prague:U142', points: [[14.4352, 50.0832]] },
+            { id: 'U400-1', name: 'Muzeum', node: 'prague:U400', points: [[14.4311, 50.0796]] },
+        ];
+        const groups = groupStations(stations, [['prague:U142', 'idzk:STCZ57076'], ['prague:U1', 'idzk:unknown']]);
+        assert.deepEqual(groups.map(g => [g.id, g.points.length]), [['U142-1', 3], ['U400-1', 1]]);
+        const plans = stationPlans([feature(14.4351, 50.0832, [-1]), feature(14.4363, 50.0829, [-1])], groups, 300);
+        assert.equal(plans.get('U142-1')?.length, 2);
+    });
+
+    it('merges a station paired with several of another network', () => {
+        const at = (id: string, node: string): IndoorStation => ({ id, name: id, node, points: [[14.43, 50.08]] });
+        const groups = groupStations([at('A', 'x:A'), at('B', 'x:B'), at('C', 'y:C')], [['x:A', 'y:C'], ['x:B', 'y:C']]);
+        assert.equal(groups.length, 1);
+        assert.equal(groups[0]!.points.length, 3);
+    });
 });
 
 describe('stationPlans', () => {

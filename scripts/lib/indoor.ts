@@ -154,15 +154,32 @@ export interface IndoorStation {
     points: IndoorPosition[];
 }
 
-/** Stations of one node merged into one, named by the lowest id. */
-export function groupStations(stations: readonly IndoorStation[]): IndoorStation[] {
-    const byNode = new Map<string, IndoorStation>();
-    for (const station of [...stations].sort((a, b) => a.id.localeCompare(b.id))) {
-        const group = byNode.get(station.node);
-        if (group) group.points.push(...station.points);
-        else byNode.set(station.node, { ...station, points: [...station.points] });
+/**
+ * Stations of one place merged into one: those of a node, and those of nodes `sameNode` pairs across networks,
+ * or each network would get only the part of a shared station nearest its own points. Named by the lowest id of
+ * the pair's first network.
+ */
+export function groupStations(stations: readonly IndoorStation[], sameNode: Iterable<readonly [string, string]> = []): IndoorStation[] {
+    const joined = new Map<string, string>();
+    const rootOf = (node: string): string => {
+        let root = node;
+        for (let next = joined.get(root); next !== undefined; next = joined.get(root)) root = next;
+        return root;
+    };
+    for (const [first, second] of sameNode) {
+        const [into, from] = [rootOf(first), rootOf(second)];
+        if (into !== from) joined.set(from, into);
     }
-    return [...byNode.values()];
+    const groups = new Map<string, IndoorStation>();
+    // A place's own node first, so the plan takes its id.
+    const isRoot = (station: IndoorStation) => rootOf(station.node) === station.node;
+    for (const station of [...stations].sort((a, b) => Number(isRoot(b)) - Number(isRoot(a)) || a.id.localeCompare(b.id))) {
+        const root = rootOf(station.node);
+        const group = groups.get(root);
+        if (group) group.points.push(...station.points);
+        else groups.set(root, { ...station, points: [...station.points] });
+    }
+    return [...groups.values()];
 }
 
 /** Grid size of the station point index in degrees (~360 m east-west here); `stationPlans` scans one cell around, so its radius must stay below it. */
