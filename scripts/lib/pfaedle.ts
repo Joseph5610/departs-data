@@ -16,7 +16,8 @@ import { appRouteType, type AppRouteType } from './route-types.ts';
  */
 
 const PFAEDLE = {
-    IMAGE: 'ghcr.io/ad-freiburg/pfaedle:latest',
+    /** Pinned (`latest` of December 2026), so a new release cannot redraw the shapes unnoticed. */
+    IMAGE: 'ghcr.io/ad-freiburg/pfaedle@sha256:e17a519f25b9ad9438b2fc9e4a82919dd46636802c6d32bb905709473d7986c3',
     /** The image's own configuration, which ours edits: a config passed with -c replaces it whole. */
     DEFAULT_CONFIG: '/usr/local/etc/pfaedle/pfaedle.cfg',
     BINARY: '/usr/local/bin/pfaedle',
@@ -184,9 +185,38 @@ export function shapesFromOsm(osmFile: string, patterns: ReadonlyMap<string, Sha
     }
 }
 
+/** Shapes by pattern id as earlier builds drew them; null for a pattern pfaedle returned none for. */
+type DrawnShapes = Record<string, ShapeGeometry | null>;
+
+/**
+ * The shape of every pattern: those `cacheFile` holds from earlier builds, and the rest from `draw`, which then join
+ * the file. The workflow keeps one file per OSM extract and version of this script, so a held shape is what `draw` would give.
+ */
+export function shapesOnce(
+    cacheFile: string | undefined,
+    patterns: ReadonlyMap<string, ShapePattern>,
+    draw: (missing: ReadonlyMap<string, ShapePattern>) => ReadonlyMap<string, ShapeGeometry>,
+): Map<string, ShapeGeometry> {
+    const held = new Map(Object.entries(cacheFile && fs.existsSync(cacheFile) ? JSON.parse(fs.readFileSync(cacheFile, 'utf8')) as DrawnShapes : {}));
+    const missing = new Map([...patterns].filter(([id]) => !held.has(id)));
+    console.log(`${patterns.size - missing.size} of ${patterns.size} stop runs drawn by earlier builds`);
+    if (missing.size > 0) {
+        const drawn = draw(missing);
+        for (const id of missing.keys()) held.set(id, drawn.get(id) ?? null);
+        if (cacheFile) {
+            fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
+            fs.writeFileSync(cacheFile, JSON.stringify(Object.fromEntries(held)));
+        }
+    }
+    return new Map([...patterns.keys()].flatMap(id => {
+        const shape = held.get(id);
+        return shape ? [[id, shape] as const] : [];
+    }));
+}
+
 /**
  * pfaedle's shapes for `tripStops` drawn on `osmFile`, and the shape of each trip it could draw one for;
- * `patterns` counts the distinct stop runs it was given.
+ * `patterns` counts the distinct stop runs they have.
  */
 export function drawTripShapes(
     osmFile: string,
@@ -194,7 +224,7 @@ export function drawTripShapes(
     routeOf: (tripId: string) => ShapeRoute,
 ): { shapes: Map<string, ShapeGeometry>; tripShapes: Record<string, string>; patterns: number } {
     const { patterns, tripShapes } = shapePatterns(tripStops, routeOf);
-    const shapes = shapesFromOsm(osmFile, patterns);
+    const shapes = shapesOnce(process.env.SHAPES_CACHE, patterns, missing => shapesFromOsm(osmFile, missing));
     const drawn = Object.fromEntries(Object.entries(tripShapes).filter(([, shapeId]) => shapes.has(shapeId)));
     return { shapes, tripShapes: drawn, patterns: patterns.size };
 }

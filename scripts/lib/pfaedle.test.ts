@@ -1,7 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import type { TripStop } from './contract.ts';
-import { pfaedleConfig, shapePatterns } from './pfaedle.ts';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import type { ShapeGeometry, TripStop } from './contract.ts';
+import { pfaedleConfig, shapePatterns, shapesOnce, type ShapePattern } from './pfaedle.ts';
 
 const stop = (lat?: number, lon?: number, name = ''): TripStop => ({ stop_id: '', name, arrival_time: '', departure_time: '', lat, lon, zone_id: null, is_request_stop: false });
 const bus = { type: '3', line: '1' };
@@ -78,5 +81,29 @@ describe('pfaedleConfig', () => {
 
     it('refuses a config without the road section rather than draw with the defaults', () => {
         assert.throws(() => pfaedleConfig('[rail]\nosm_filter_keep:\n'), /\[bus, coach\]/);
+    });
+});
+
+describe('shapesOnce', () => {
+    const pattern: ShapePattern = { mode: '3', line: '1', stops: [] };
+    const shape: ShapeGeometry = [[16.6, 49.2], [16.7, 49.3]];
+
+    // Drawing takes most of a build, and a run's shape stays the same until the map does.
+    it('draws a run once, one without a shape too, and keeps the order of the patterns', () => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shapes-'));
+        const file = path.join(dir, 'cache', 'drawn.json');
+        const asked: string[][] = [];
+        const run = (ids: string[]) => shapesOnce(file, new Map(ids.map(id => [id, pattern])), (missing) => {
+            asked.push([...missing.keys()]);
+            return new Map([...missing.keys()].filter(id => id !== 'undrawable').map(id => [id, shape]));
+        });
+        try {
+            assert.deepEqual([...run(['b', 'undrawable'])], [['b', shape]]);
+            assert.deepEqual([...run(['a', 'b', 'undrawable'])], [['a', shape], ['b', shape]]);
+            assert.deepEqual([...run(['b', 'a'])], [['b', shape], ['a', shape]]);
+            assert.deepEqual(asked, [['b', 'undrawable'], ['a']]);
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
     });
 });

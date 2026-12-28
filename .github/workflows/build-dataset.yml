@@ -109,11 +109,35 @@ jobs:
           fi
           echo "SHAPES_OSM=$PWD/osm/$DATASET.osm.pbf" >> "$GITHUB_ENV"
 
+      # The shapes earlier builds drew on this extract with this version of the code that draws them.
+      - name: Shapes drawn before
+        id: shapes-cache
+        if: env.SHAPES_OSM != ''
+        uses: actions/cache/restore@v6
+        with:
+          path: shapes-cache
+          key: shapes-${{ steps.osm-key.outputs.key }}-${{ hashFiles('scripts/lib/pfaedle.ts', 'scripts/lib/shapes.ts') }}-
+          restore-keys: shapes-${{ steps.osm-key.outputs.key }}-${{ hashFiles('scripts/lib/pfaedle.ts', 'scripts/lib/shapes.ts') }}-
+
       - name: Build
         run: node "scripts/$SCRIPT"
         env:
           SCRIPT: ${{ inputs.script || format('build-{0}.ts', inputs.dataset) }}
           OUT_DIR: ${{ github.workspace }}/out/${{ inputs.dataset }}
+          SHAPES_CACHE: ${{ github.workspace }}/shapes-cache/drawn.json
+
+      # Named by its content, so a build that drew nothing new saves nothing.
+      - name: Key of the drawn shapes
+        id: shapes-key
+        if: hashFiles('shapes-cache/drawn.json') != ''
+        run: echo "key=${{ steps.shapes-cache.outputs.cache-primary-key }}${{ hashFiles('shapes-cache/drawn.json') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the drawn shapes
+        if: steps.shapes-key.outputs.key != '' && steps.shapes-key.outputs.key != steps.shapes-cache.outputs.cache-matched-key
+        uses: actions/cache/save@v6
+        with:
+          path: shapes-cache
+          key: ${{ steps.shapes-key.outputs.key }}
 
       - name: Publish data
         run: scripts/data-branch.sh publish ${{ inputs.partial && '--keep-failure' || '' }} "$DATASET"
