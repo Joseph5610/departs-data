@@ -2,6 +2,7 @@ import path from 'node:path';
 import type AdmZip from 'adm-zip';
 import { readTable } from './feed.ts';
 import { chunkBy, writeChunks } from './emit.ts';
+import { roundCoord } from './geo.ts';
 import { SHAPE_BUCKETS_DIR, shapeBucketId, TRIP_SHAPE_BUCKETS_DIR, tripShapeBucketId, type ShapeGeometry, type ShapePoint } from './contract.ts';
 
 const SHAPES_TABLE = {
@@ -11,22 +12,19 @@ const SHAPES_TABLE = {
 } as const;
 
 export interface ShapeReadOptions {
-    /** Decimals kept on coordinates. */
-    coordDecimals: number;
     /** Decimals kept on `shape_dist_traveled`; omitted, distances are not written. */
     distDecimals?: number;
 }
 
 /** The feed's `shapes.txt` as one ordered segment per shape, limited to `needed`. */
-export function readGtfsShapes(zip: AdmZip, needed: ReadonlySet<string>, opts: ShapeReadOptions): Map<string, ShapeGeometry> {
+export function readGtfsShapes(zip: AdmZip, needed: ReadonlySet<string>, opts: ShapeReadOptions = {}): Map<string, ShapeGeometry> {
     const points = new Map<string, Array<{ seq: number; point: ShapePoint }>>();
-    const round = (x: number, decimals: number) => Number(x.toFixed(decimals));
     for (const pt of readTable(zip, 'shapes.txt', SHAPES_TABLE)) {
         if (!needed.has(pt.shape_id)) continue;
-        const lon = round(Number(pt.shape_pt_lon), opts.coordDecimals);
-        const lat = round(Number(pt.shape_pt_lat), opts.coordDecimals);
+        const lon = roundCoord(Number(pt.shape_pt_lon));
+        const lat = roundCoord(Number(pt.shape_pt_lat));
         const point: ShapePoint = opts.distDecimals !== undefined && pt.shape_dist_traveled
-            ? [lon, lat, round(Number(pt.shape_dist_traveled), opts.distDecimals)]
+            ? [lon, lat, Number(Number(pt.shape_dist_traveled).toFixed(opts.distDecimals))]
             : [lon, lat];
         let list = points.get(pt.shape_id);
         if (!list) { list = []; points.set(pt.shape_id, list); }

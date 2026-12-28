@@ -88,6 +88,9 @@ export function timeToMinutes(time: string): number {
     return parseInt(h, 10) * 60 + parseInt(m, 10);
 }
 
+/** A feed's time as published, `HH:MM:SS`: KORDIS writes `9:05:00`. */
+export const padTime = (time: string): string => (time ? time.padStart(8, '0') : time);
+
 /** Minutes past midnight to `HH:MM:SS`. */
 export function formatTime(mins: number): string {
     return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}:00`;

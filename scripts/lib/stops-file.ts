@@ -1,4 +1,5 @@
 import { STOPS_FILE, STOPS_FILE_VERSION, type Entrance, type Platform, type Position, type RouteInfo, type Station, type StopFeature, type StopsFile } from './contract.ts';
+import { roundCoord } from './geo.ts';
 
 /** Route ids as `routes.json` keys them, with their branding. */
 export type RouteLookup = ReadonlyMap<string, RouteInfo> | Readonly<Record<string, RouteInfo>>;
@@ -7,9 +8,7 @@ export function routeOf(routes: RouteLookup, id: string): RouteInfo | undefined 
     return routes instanceof Map ? routes.get(id) : (routes as Readonly<Record<string, RouteInfo>>)[id];
 }
 
-const round5 = (n: number) => Math.round(n * 1e5) / 1e5;
-
-export const toPosition = (lon: number, lat: number): Position => [round5(lon), round5(lat)];
+export const toPosition = (lon: number, lat: number): Position => [roundCoord(lon), roundCoord(lat)];
 
 /** The ids `routes.json` knows, deduplicated and sorted by line name as the UI lists them. */
 export function sortRouteIds(ids: Iterable<string>, routes: RouteLookup): string[] {

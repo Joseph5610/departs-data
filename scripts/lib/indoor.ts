@@ -1,5 +1,5 @@
 import type { IndoorFeature, IndoorGeometry, IndoorKind, IndoorPosition } from './contract.ts';
-import { distanceM, round6 } from './geo.ts';
+import { distanceM, roundCoord } from './geo.ts';
 
 /** OSM tags of one exported object. */
 type OsmTags = Readonly<Record<string, string | undefined>>;
@@ -80,7 +80,7 @@ export function indoorKind(tags: OsmTags, geometryType: string): IndoorKind | nu
 
 function roundPositions(value: unknown): unknown {
     if (!Array.isArray(value)) return value;
-    if (typeof value[0] === 'number') return [round6(value[0]), round6(value[1] as number)];
+    if (typeof value[0] === 'number') return [roundCoord(value[0]), roundCoord(value[1] as number)];
     return value.map(roundPositions);
 }
 
@@ -238,7 +238,7 @@ export function planLevels(features: readonly IndoorFeature[]): number[] {
 export function planBbox(features: readonly IndoorFeature[]): Bbox {
     const bbox: Bbox = [Infinity, Infinity, -Infinity, -Infinity];
     for (const feature of features) bboxOf(feature.geometry.coordinates, bbox);
-    return bbox.map(round6) as Bbox;
+    return bbox.map(roundCoord) as Bbox;
 }
 
 /** A platform on street level (no level in OSM, or 0): drawn on the map without floors, not in a floor plan. */

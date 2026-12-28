@@ -12,6 +12,8 @@
     "exactOptionalPropertyTypes": false,
 
     "noEmit": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,

@@ -2,14 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type AdmZip from 'adm-zip';
 import type { ModeColors, ParentChildMap, RouteInfo, StopFeature } from './lib/contract.ts';
-import { STATION_NAMES_FILE, STOP_TIMES_DIR, STOP_TIMES_MATCH_WINDOW } from './lib/contract.ts';
+import { STATION_NAMES_FILE, STOP_TIMES_MATCH_WINDOW } from './lib/contract.ts';
 import { downloadLargeZip, fetchJson, parseCSV, readTable } from './lib/feed.ts';
 import { czechHolidays, getServiceDays, timeToMinutes, type ServiceDay } from './lib/time.ts';
-import { distanceM, fanOutColocated, round6, type Point } from './lib/geo.ts';
+import { distanceM, fanOutColocated, roundCoord, type Point } from './lib/geo.ts';
 import { readServiceDates } from './lib/calendar.ts';
 import { placedTripTables, writeDepartures, writeTrips, type PlacedCall, type PlacedTrip } from './lib/timetable.ts';
-import { linesOf, outputDir, safetyCheck, writeChunks, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
-import { buildStopTimes } from './lib/stop-times.ts';
+import { linesOf, outputDir, safetyCheck, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
+import { writeStopTimes } from './lib/stop-times.ts';
 import { acrossMidnight, railLineName, trainTrips, type TrainCall, type TrainRun } from './lib/rail.ts';
 import { writeDrawnShapes } from './lib/drawn-shapes.ts';
 import { DUK_POST, displayName, dukNameKey, preferredNodes, type DukNode, type NodePlatform, type PortaboPost } from './lib/duk-stops.ts';
@@ -126,9 +126,6 @@ const CONFIG = {
         TOURIST_LINES: ['LD', '20', '21'],
         COLORS: { bus: '#4AB280', night: '#D10C15', tourist: '#F7C914' },
     },
-
-    /** Decimals kept on shape coordinates, as for the other cities (about a metre). */
-    SHAPE_COORD_DECIMALS: 5,
 
     /** Abort thresholds guarding against an empty or truncated upstream export. */
     MIN_DEPARTURE_STOPS: 1500,
@@ -684,7 +681,7 @@ async function main(): Promise<void> {
         const parentId = node.id;
         features.push({
             type: 'Feature',
-            geometry: { type: 'Point', coordinates: [round6(node.lon), round6(node.lat)] },
+            geometry: { type: 'Point', coordinates: [roundCoord(node.lon), roundCoord(node.lat)] },
             properties: { stop_id: parentId, stop_name: node.name, platform_code: null, location_type: 1, parent_station: null, zone_id: node.zone_id, lines: [] },
         });
         parentChildMap[parentId] = [];
@@ -697,7 +694,7 @@ async function main(): Promise<void> {
             const lines = linesOf(served, routes);
             features.push({
                 type: 'Feature',
-                geometry: { type: 'Point', coordinates: [round6(at.lon), round6(at.lat)] },
+                geometry: { type: 'Point', coordinates: [roundCoord(at.lon), roundCoord(at.lat)] },
                 properties: { stop_id: id, stop_name: node.name, platform_code: code, location_type: 0, parent_station: parentId, zone_id: node.zone_id, is_drop_off_only: lines.length === 0 || undefined, lines },
             });
             parentChildMap[parentId]!.push(id);
@@ -724,15 +721,12 @@ async function main(): Promise<void> {
     // --- SHAPES: JDF and Spojenka carry none, so pfaedle draws them on OSM where the workflow provides it ---
     writeDrawnShapes(DATA_DIR, tripStops, routes, tripRoutes, {
         defaultRouteType: CIS_JR.DEFAULT_ROUTE_TYPE,
-        coordDecimals: CONFIG.SHAPE_COORD_DECIMALS,
         networkModes: CONFIG.NETWORK_MODES,
         networkMaxHopM: CONFIG.NETWORK_MAX_HOP_M,
     });
 
     // Vehicles the feed names no trip, or a wrong one, are matched by where these put each trip.
-    const stopTimes = buildStopTimes(tripStops, windowsFile, { window: STOP_TIMES_MATCH_WINDOW });
-    const largestHour = writeChunks(path.join(DATA_DIR, STOP_TIMES_DIR), stopTimes);
-    console.log(`Wrote ${stopTimes.size} stop time files, largest ${(largestHour / 1024).toFixed(0)}KB`);
+    writeStopTimes(DATA_DIR, tripStops, windowsFile, STOP_TIMES_MATCH_WINDOW);
     console.log('Done!');
 }
 

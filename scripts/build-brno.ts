@@ -3,14 +3,15 @@ import path from 'node:path';
 import type AdmZip from 'adm-zip';
 import type { DepartureExtras, FeederRow, ModeColors, RouteInfo, TripConnection, TripStop } from './lib/contract.ts';
 import { modeColor } from './lib/route-types.ts';
-import { nightFlag, STOP_TIMES_DIR, STOP_TIMES_WINDOW, toTripRuns, TRIP_ALIAS_GENERATIONS_FILE } from './lib/contract.ts';
+import { nightFlag, STOP_TIMES_WINDOW, toTripRuns, TRIP_ALIAS_GENERATIONS_FILE } from './lib/contract.ts';
 import { aliasGenerations, type CourseGeneration } from './lib/trip-aliases.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
-import { getServiceDays, timeToOffsetMs, type ServiceDay } from './lib/time.ts';
+import { getServiceDays, padTime, timeToOffsetMs, type ServiceDay } from './lib/time.ts';
 import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, writeDepartures, writeTrips, type ActiveTrip, type Boarding } from './lib/timetable.ts';
 import { readHeldConnections, tripStopKey } from './lib/connections.ts';
-import { buildStopTimes } from './lib/stop-times.ts';
-import { outputDir, safetyCheck, writeChunks, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
+import { writeStopTimes } from './lib/stop-times.ts';
+import { readBuildState, writeBuildState } from './lib/build-state.ts';
+import { outputDir, safetyCheck, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
 import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, readStops } from './lib/stops.ts';
 import { writeDrawnShapes } from './lib/drawn-shapes.ts';
 import type { NetworkMode } from './lib/network.ts';
@@ -38,8 +39,6 @@ const CONFIG = {
     COLOCATED_OFFSET_DEG: 0.00012,
     /** Route type of a trip whose route is unknown, for pfaedle. */
     DEFAULT_ROUTE_TYPE: '3',
-    /** Decimals kept on pfaedle's shape coordinates. */
-    SHAPE_COORD_DECIMALS: 5,
     /** A pfaedle shape hop longer than this is its straight line where it found no road, cut out of the network. */
     NETWORK_MAX_HOP_M: 600,
     /** Drawn on the map at all times: the tram tracks as one network, about 70 km. */
@@ -53,8 +52,7 @@ const CONFIG = {
     COURSE_FILE: 'trip_courses.json',
     /**
      * Exports kept in that file, the current one included, so the feed can lag several publishes behind
-     * without losing the mapping. Build state only - the Worker never fetches it, it is read by the next
-     * build from the published data.
+     * without losing the mapping. Build state (`build-state.ts`), read only by the next build.
      */
     COURSE_GENERATIONS: 5,
 
@@ -107,8 +105,7 @@ function generateAliases(
     activeTrips: ReadonlyMap<string, ActiveTrip>,
     todayStr: string,
 ): void {
-    const coursePath = path.join(dataDir, CONFIG.COURSE_FILE);
-    const previousGenerations: CourseGeneration[] = fs.existsSync(coursePath) ? JSON.parse(fs.readFileSync(coursePath, 'utf8')) : [];
+    const previousGenerations = readBuildState<CourseGeneration[]>(dataDir, CONFIG.COURSE_FILE) ?? [];
 
     // The file also holds the generation this build is reproducing; decoding with it would map every
     // id onto itself and leave a lagging feed pointing at the wrong trip.
@@ -129,7 +126,7 @@ function generateAliases(
 
     const generations = aliasGenerations(olderGenerations, currentByCourse);
     writeFeedIndex(dataDir, TRIP_ALIAS_GENERATIONS_FILE, generations.map(toTripRuns));
-    fs.writeFileSync(coursePath, JSON.stringify([current, ...olderGenerations]));
+    writeBuildState(dataDir, CONFIG.COURSE_FILE, [current, ...olderGenerations]);
     const counts = generations.map(g => Object.keys(g).length).join(', ');
     console.log(`Mapped legacy trip ids onto current trips via ${currentByCourse.size} runs, per older export newest first: ${counts || 'none'}.`);
 
@@ -163,7 +160,7 @@ async function main(): Promise<void> {
         onStopTime: (tripId, st) => {
             const key = tripStopKey(tripId, st.stop_id);
             if (connections && (connections.outgoing.has(key) || connections.incoming.has(key))) {
-                connectionTimes.set(key, { arrival: st.arrival_time || st.departure_time, departure: st.departure_time || st.arrival_time });
+                connectionTimes.set(key, { arrival: padTime(st.arrival_time || st.departure_time), departure: padTime(st.departure_time || st.arrival_time) });
             }
         },
         beforeStopTimes: (active) => { connections = readHeldConnections(zip, tripId => active.has(tripId), CONFIG.MIN_CONNECTION_WAIT_S); },
@@ -252,14 +249,11 @@ async function main(): Promise<void> {
     writeTrips(DATA_DIR, tripStops, windowsFile, tripRoutes);
 
     // The realtime feed reports no delay; the app estimates it from these and the vehicle positions.
-    const stopTimes = buildStopTimes(tripStops, windowsFile, { window: STOP_TIMES_WINDOW, asArrays: true });
-    const largestHour = writeChunks(path.join(DATA_DIR, STOP_TIMES_DIR), stopTimes);
-    console.log(`Wrote ${stopTimes.size} stop time files, largest ${(largestHour / 1024).toFixed(0)}KB`);
+    writeStopTimes(DATA_DIR, tripStops, windowsFile, STOP_TIMES_WINDOW);
 
     // --- SHAPES: the feed ships none, so pfaedle draws them on OSM where the workflow provides it ---
     writeDrawnShapes(DATA_DIR, tripStops, routes, tripRoutes, {
         defaultRouteType: CONFIG.DEFAULT_ROUTE_TYPE,
-        coordDecimals: CONFIG.SHAPE_COORD_DECIMALS,
         networkModes: CONFIG.NETWORK_MODES,
         networkMaxHopM: CONFIG.NETWORK_MAX_HOP_M,
     });

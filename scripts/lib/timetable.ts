@@ -4,8 +4,8 @@ import type { DepartureBucketFile, DepartureExtras, DepartureRow, ParentChildMap
 import { BUCKET_STATIONS_KEY, DEPARTURE_BUCKETS_DIR, departuresBucketId, parentIndex, TRIP_BUCKETS_DIR } from './contract.ts';
 import { readTable } from './feed.ts';
 import { readServiceDates } from './calendar.ts';
-import { formatTime, timeToMinutes, timeToOffsetMs, type ServiceDay } from './time.ts';
-import { round6 } from './geo.ts';
+import { formatTime, padTime, timeToMinutes, timeToOffsetMs, type ServiceDay } from './time.ts';
+import { roundCoord } from './geo.ts';
 import { buildTripBuckets } from './trip-buckets.ts';
 import { chunkBy, sortDepartures, writeChunks } from './emit.ts';
 
@@ -127,8 +127,8 @@ export function readGtfsTimetable(zip: AdmZip, days: readonly ServiceDay[], opts
         const call: Call = {
             tripId,
             stopId: st.stop_id,
-            arrival: st.arrival_time,
-            departure: st.departure_time,
+            arrival: padTime(st.arrival_time),
+            departure: padTime(st.departure_time),
             sequence: Number(st.stop_sequence),
             isRequestStop: !!opts.isRequestStop?.(st.stop_id)
                 || st.pickup_type === '2' || st.pickup_type === '3' || st.drop_off_type === '2' || st.drop_off_type === '3',
@@ -273,8 +273,8 @@ export const gtfsTripStop = (call: Call, place: StopPlace | undefined, extra: Pa
     name: place?.name || call.stopId,
     arrival_time: call.arrival,
     departure_time: call.departure,
-    lat: place?.lat,
-    lon: place?.lon,
+    lat: place?.lat === undefined ? undefined : roundCoord(place.lat),
+    lon: place?.lon === undefined ? undefined : roundCoord(place.lon),
     zone_id: place?.zone_id || null,
     is_request_stop: call.isRequestStop,
     ...extra,
@@ -341,7 +341,7 @@ export function placedTripTables(trips: ReadonlyMap<string, PlacedTrip>, days: r
             name: call.name,
             arrival_time: formatTime(call.arrival),
             departure_time: formatTime(call.departure),
-            ...(call.at ? { lat: round6(call.at.lat), lon: round6(call.at.lon) } : {}),
+            ...(call.at ? { lat: roundCoord(call.at.lat), lon: roundCoord(call.at.lon) } : {}),
             zone_id: call.zoneId,
             is_request_stop: call.isRequestStop,
         })));

@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ServiceDay } from './time.ts';
-import { buildDepartures, gtfsWindow, tripWindows, type ActiveTrip, type Call } from './timetable.ts';
+import { buildDepartures, gtfsTripStop, gtfsWindow, tripWindows, type ActiveTrip, type Call } from './timetable.ts';
 
 const MON: ServiceDay = { str: '20261019', midnight: Date.parse('2026-10-18T22:00:00Z'), weekday: 1, isHoliday: false };
 const TUE: ServiceDay = { str: '20261020', midnight: Date.parse('2026-10-19T22:00:00Z'), weekday: 2, isHoliday: false };
@@ -40,5 +40,16 @@ describe('buildDepartures', () => {
             ['t1', 'L1', 'Nádraží', TUE.midnight + 60_000, 1, 1],
             ['t2', 'L1', 'Centrum', MON.midnight + 60_000, 1, 0, { feeders: [['f', 'L2', MON.midnight, 60, 120]] }],
         ]);
+    });
+});
+
+describe('gtfsTripStop', () => {
+    // Every network's coordinates are published to 6 decimals, however many its feed has.
+    it('rounds the position, and leaves a stop without one unplaced', () => {
+        const place = { name: 'Zlín, nám. Míru', lat: 49.22653412345678, lon: 17.66712987654321, zone_id: null };
+        const { lat, lon } = gtfsTripStop(call('A', '06:33:00', '06:33:00', 1), place);
+        assert.deepEqual([lat, lon], [49.226534, 17.66713]);
+        const unplaced = gtfsTripStop(call('A', '06:33:00', '06:33:00', 1), undefined);
+        assert.deepEqual([unplaced.lat, unplaced.lon], [undefined, undefined]);
     });
 });

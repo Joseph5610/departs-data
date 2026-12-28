@@ -149,7 +149,7 @@ function writePatternFeed(file: string, patterns: ReadonlyMap<string, ShapePatte
  * Each pattern's shape, by pfaedle map-matching it on `osmFile` (OSM PBF or XML). A pattern pfaedle
  * returns no shape for is left out.
  */
-export function shapesFromOsm(osmFile: string, patterns: ReadonlyMap<string, ShapePattern>, coordDecimals: number): Map<string, ShapeGeometry> {
+export function shapesFromOsm(osmFile: string, patterns: ReadonlyMap<string, ShapePattern>): Map<string, ShapeGeometry> {
     const work = fs.mkdtempSync(path.join(os.tmpdir(), 'pfaedle-'));
     try {
         fs.mkdirSync(path.join(work, 'in'));
@@ -172,7 +172,7 @@ export function shapesFromOsm(osmFile: string, patterns: ReadonlyMap<string, Sha
         const out = new AdmZip();
         out.addLocalFolder(path.join(work, 'out'));
         const shapeOf = new Map(readTable(out, 'trips.txt', { required: ['trip_id', 'shape_id'] }).map(t => [t.trip_id, t.shape_id]));
-        const geometry = readGtfsShapes(out, new Set(shapeOf.values()), { coordDecimals });
+        const geometry = readGtfsShapes(out, new Set(shapeOf.values()));
         const shapes = new Map<string, ShapeGeometry>();
         for (const id of patterns.keys()) {
             const shape = geometry.get(shapeOf.get(id) ?? '');
@@ -192,10 +192,9 @@ export function drawTripShapes(
     osmFile: string,
     tripStops: ReadonlyMap<string, readonly TripStop[]>,
     routeOf: (tripId: string) => ShapeRoute,
-    coordDecimals: number,
 ): { shapes: Map<string, ShapeGeometry>; tripShapes: Record<string, string>; patterns: number } {
     const { patterns, tripShapes } = shapePatterns(tripStops, routeOf);
-    const shapes = shapesFromOsm(osmFile, patterns, coordDecimals);
+    const shapes = shapesFromOsm(osmFile, patterns);
     const drawn = Object.fromEntries(Object.entries(tripShapes).filter(([, shapeId]) => shapes.has(shapeId)));
     return { shapes, tripShapes: drawn, patterns: patterns.size };
 }

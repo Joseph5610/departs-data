@@ -8,7 +8,6 @@ import { routeOf, type RouteLookup } from './stops-file.ts';
 export interface DrawnShapesOptions {
     /** Route type of a trip whose route is unknown, as a GTFS code. */
     defaultRouteType: string;
-    coordDecimals: number;
     /** Modes drawn on the map at all times as one network each. */
     networkModes: NetworkMode[];
     /** A shape hop longer than this is pfaedle's straight line where it found no track, cut out of the network. */
@@ -35,7 +34,7 @@ export function writeDrawnShapes(
         const route = routeOf(routes, tripRoutes[tripId]!);
         return { type: route?.type ?? options.defaultRouteType, line: route?.name ?? '' };
     };
-    const { shapes, tripShapes: shaped, patterns } = drawTripShapes(osmFile, tripStops, shapeRoute, options.coordDecimals);
+    const { shapes, tripShapes: shaped, patterns } = drawTripShapes(osmFile, tripStops, shapeRoute);
     const largest = writeShapeBuckets(dataDir, shaped, shapes);
     console.log(`Wrote shapes for ${Object.keys(shaped).length} of ${tripStops.size} trips (${shapes.size} of ${patterns} stop runs), largest ${(largest / 1024).toFixed(0)}KB`);
     const shapedTrips = Object.entries(shaped).map(([tripId, shapeId]) => ({ routeId: tripRoutes[tripId]!, shapeId }));

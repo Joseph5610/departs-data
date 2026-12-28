@@ -214,7 +214,7 @@ export function buildPragueStops(
         if (group !== undefined) platformIdsOf[group]!.push(...g.ids);
     }
 
-    const stationIds = groups.map((group, i) => stationIdOf(platformIdsOf[i]!));
+    const stationIds = groups.map((_, i) => stationIdOf(platformIdsOf[i]!));
     for (const [feature, group] of stationGroup) feature.properties.parent_station = (group !== undefined && stationIds[group]) || null;
     // A station without platforms has no id; `gtfsStopsFile` leaves such stations out anyway.
     const stations = groups.flatMap((group, i): StopFeature[] => {

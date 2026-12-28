@@ -31,8 +31,6 @@ const CONFIG = {
     MIN_SHAPED_TRIPS: 10000,
     /** Abort threshold for routes, currently about 900. */
     MIN_ROUTES: 500,
-    /** ~1m; the map line gains nothing finer. */
-    SHAPE_COORD_DECIMALS: 5,
     /** Kilometres to the metre, the resolution Golemio reports a vehicle's progress in. */
     SHAPE_DIST_DECIMALS: 3,
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
@@ -220,7 +218,7 @@ function writePragueShapes(zip: AdmZip, dataDir: string, routes: Readonly<Record
         throw new BuildFailure('suspicious_data', `Suspiciously low number of trips with a shape (${tripCount}). Aborting save to protect existing data.`);
     }
 
-    const shapes = readGtfsShapes(zip, needed, { coordDecimals: CONFIG.SHAPE_COORD_DECIMALS, distDecimals: CONFIG.SHAPE_DIST_DECIMALS });
+    const shapes = readGtfsShapes(zip, needed, { distDecimals: CONFIG.SHAPE_DIST_DECIMALS });
     const largest = writeShapeBuckets(dataDir, tripShapes, shapes);
     console.log(`[SYNC] SUCCESS: Saved ${shapes.size} shapes for ${tripCount} trips (largest file ${(largest / 1024).toFixed(0)}KB)`);
     writeNetwork(dataDir, buildNetwork(shapedTrips, routes, shapes, CONFIG.NETWORK_MODES));

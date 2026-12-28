@@ -38,7 +38,7 @@ export type DepartureBucketFile = Record<string, DepartureRow[]> & { [BUCKET_STA
  * Outputs no reader uses any more, deleted from a city's directory on every build: the workflows seed
  * staging from the published data, so a file a build merely stops writing would be published forever.
  */
-export const RETIRED_OUTPUTS = ['feed_index/trip_alias_runs.json', 'tracks'] as const;
+export const RETIRED_OUTPUTS: readonly string[] = [];
 export const TRIP_BUCKETS_DIR = 'trip_buckets';
 export const CONNECTION_BUCKETS_DIR = 'connection_buckets';
 /** Mirrors departs-app `TRIP_SHAPES_CONFIG` in `src/config/data.ts`. */
@@ -245,7 +245,10 @@ export type ParentChildMap = Record<string, string[]>;
 export const STOPS_FILE = 'stops.json';
 export const STOPS_FILE_VERSION = 1;
 
-/** `[lon, lat]`, rounded to 5 decimals. */
+/** Decimals of every published coordinate, about ten centimetres (`roundCoord`); a metre would bend the walls of floor plans. */
+export const COORD_DECIMALS = 6;
+
+/** `[lon, lat]`, rounded to `COORD_DECIMALS`. */
 export type Position = [number, number];
 
 export interface Station {
@@ -426,7 +429,7 @@ export interface StopTimesFile {
      * call and minutes since the previous departure after it. Written as a JSON string: a reader needs a few of an
      * hour's trips, and a string costs almost nothing to parse until its trip is asked for.
      */
-    trips: Record<string, string | number[]>;
+    trips: Record<string, string>;
 }
 
 export const HOURS_PER_DAY = 24;
@@ -463,11 +466,6 @@ export interface IndoorFeature {
     properties: IndoorProperties;
 }
 
-export interface IndoorStationFile {
-    type: 'FeatureCollection';
-    features: IndoorFeature[];
-}
-
 export interface IndoorStationSummary {
     name: string;
     /** Every floor of the plan's features, ascending. */
@@ -492,11 +490,6 @@ export interface IndoorIndexFile {
 export const PLATFORMS_DIR = 'platforms';
 export const PLATFORMS_INDEX_FILE = 'index.json';
 
-export interface PlatformsFile {
-    type: 'FeatureCollection';
-    features: IndoorFeature[];
-}
-
 export interface PlatformsIndexFile {
     version: 1;
     /** A hash of each city's file, which departs-app adds to its URL so a CDN never serves an older copy. */
@@ -516,7 +509,7 @@ export interface PlacesFile {
     links: PlaceLinks[];
 }
 
-/** `places/shared_trips.json`: the trips each two networks' platforms were seen to share (`shared-trips.ts`); only the next build reads it. */
+/** `places/shared_trips.json.gz` (`build-state.ts`): the trips each two networks' platforms were seen to share (`shared-trips.ts`); only the next build reads it. */
 export const SHARED_TRIPS_FILE = 'shared_trips.json';
 export type SharedTripsFile = Array<{ networks: [string, string]; trips: SharedTrips }>;
 

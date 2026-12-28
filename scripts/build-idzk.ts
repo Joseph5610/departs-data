@@ -38,7 +38,6 @@ const CONFIG = {
     STATION_COINCIDENT_M: 10,
     /** Radial separation for platforms sharing exact coordinates (~12 m). */
     COLOCATED_OFFSET_DEG: 0.00012,
-    SHAPE_COORD_DECIMALS: 5,
     /** Drawn on the map at all times: the Zlín-Otrokovice trolleybus wires as one network. */
     NETWORK_MODES: [{ routeTypes: ['11'], style: 'merged', minKm: 25 }] satisfies NetworkMode[],
     /** The type pfaedle draws a trip of an unknown route as: only trains lack feed shapes. */
@@ -152,14 +151,14 @@ async function main(): Promise<void> {
 
     // --- SHAPES: the feed's own, and pfaedle's on OSM for the trains it ships none for ---
     const { tripShapes, needed } = feedTripShapes(activeTrips);
-    const shapes: Map<string, ShapeGeometry> = readGtfsShapes(zip, needed, { coordDecimals: CONFIG.SHAPE_COORD_DECIMALS });
+    const shapes: Map<string, ShapeGeometry> = readGtfsShapes(zip, needed);
     const unshaped = new Map([...tripStops].filter(([tripId]) => !tripShapes[tripId]));
     const osmFile = process.env.SHAPES_OSM;
     if (osmFile && unshaped.size > 0) {
         const drawn = drawTripShapes(osmFile, unshaped, tripId => {
             const route = routes.get(tripRoutes[tripId]!);
             return { type: route?.type ?? CONFIG.RAIL_ROUTE_TYPE, line: route?.name ?? '' };
-        }, CONFIG.SHAPE_COORD_DECIMALS);
+        });
         for (const [shapeId, geometry] of drawn.shapes) shapes.set(shapeId, geometry);
         Object.assign(tripShapes, drawn.tripShapes);
         console.log(`pfaedle drew ${drawn.shapes.size} of ${drawn.patterns} stop runs, shaping ${Object.keys(drawn.tripShapes).length} of ${unshaped.size} trips without a feed shape`);

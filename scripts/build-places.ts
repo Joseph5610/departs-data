@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PLACES_DIR, PLACES_FILE, PLACES_FILE_VERSION, ROUTES_FILE, SHARED_TRIPS_FILE, STOPS_FILE, type PlaceLinks, type PlacesFile, type RouteInfo, type SharedTripsFile, type StopsFile } from './lib/contract.ts';
+import { readBuildState, writeBuildState } from './lib/build-state.ts';
 import { outputDir, writeJson } from './lib/emit.ts';
 import { BuildFailure, runBuild } from './lib/failure.ts';
 import { downloadLargeZip, readTable } from './lib/feed.ts';
@@ -75,9 +76,8 @@ const linkKey = (networks: readonly string[]) => networks.join('|');
 
 /** The trips earlier builds saw networks share; none before the first build that counts them. */
 function readKnownTrips(): Map<string, SharedTrips> {
-    const file = path.join(CONFIG.STOPS_DIR, PLACES_DIR, SHARED_TRIPS_FILE);
-    if (!fs.existsSync(file)) return new Map();
-    return new Map(readJson<SharedTripsFile>(file).map(({ networks, trips }) => [linkKey(networks), trips]));
+    const known = readBuildState<SharedTripsFile>(path.join(CONFIG.STOPS_DIR, PLACES_DIR), SHARED_TRIPS_FILE) ?? [];
+    return new Map(known.map(({ networks, trips }) => [linkKey(networks), trips]));
 }
 
 async function main(): Promise<void> {
@@ -122,7 +122,7 @@ async function main(): Promise<void> {
     fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
     const bytes = writeJson(dir, PLACES_FILE, { version: PLACES_FILE_VERSION, links } satisfies PlacesFile);
-    writeJson(dir, SHARED_TRIPS_FILE, sharedTrips);
+    writeBuildState(dir, SHARED_TRIPS_FILE, sharedTrips);
     fs.writeFileSync(path.join(dir, 'LICENSE.md'), LICENSE);
     console.log(`[Places] Wrote ${total} station pairs, ${(bytes / 1024).toFixed(0)} kB.`);
 }

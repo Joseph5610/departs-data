@@ -1,17 +1,15 @@
+import path from 'node:path';
 import type { StopTimesFile, StopTimesWindow, TripStop, TripWindowsFile } from './contract.ts';
-import { HOURS_PER_DAY } from './contract.ts';
+import { HOURS_PER_DAY, STOP_TIMES_DIR } from './contract.ts';
+import { writeChunks } from './emit.ts';
+import { roundCoord } from './geo.ts';
 import { timeToMinutes } from './time.ts';
-
-const COORD_DECIMALS = 5;
-
-/** `asArrays` writes trips as plain arrays, the only form departs-app before 0.116.2 reads. */
-export interface StopTimesOptions { window: StopTimesWindow; asArrays?: boolean }
 
 /**
  * `stop_times/<HH>.json` files: every trip running on one of the published service days, written to each hour
  * from `EARLY_MINS` before its start until `LATE_MINS` after its end, with its located calls.
  */
-export function buildStopTimes(tripStops: ReadonlyMap<string, readonly TripStop[]>, windows: TripWindowsFile, { window: { EARLY_MINS, LATE_MINS }, asArrays = false }: StopTimesOptions): Map<string, StopTimesFile> {
+export function buildStopTimes(tripStops: ReadonlyMap<string, readonly TripStop[]>, windows: TripWindowsFile, { EARLY_MINS, LATE_MINS }: StopTimesWindow): Map<string, StopTimesFile> {
     const hours = new Map<string, { file: StopTimesFile; stopIndex: Map<string, number> }>();
     const hourOf = (hour: number) => {
         const key = String(hour % HOURS_PER_DAY).padStart(2, '0');
@@ -46,17 +44,24 @@ export function buildStopTimes(tripStops: ReadonlyMap<string, readonly TripStop[
                 row.push(index, arrival - previousDeparture, departure - arrival);
                 previousDeparture = departure;
             }
-            file.trips[tripId] = asArrays ? row : JSON.stringify(row);
+            file.trips[tripId] = JSON.stringify(row);
         }
     }
     return new Map([...hours].map(([key, { file }]) => [key, file]));
+}
+
+/** Writes `stop_times/`. */
+export function writeStopTimes(dir: string, tripStops: ReadonlyMap<string, readonly TripStop[]>, windows: TripWindowsFile, window: StopTimesWindow): void {
+    const files = buildStopTimes(tripStops, windows, window);
+    const largest = writeChunks(path.join(dir, STOP_TIMES_DIR), files);
+    console.log(`Wrote ${files.size} stop time files, largest ${(largest / 1024).toFixed(0)}KB`);
 }
 
 interface LocatedCall { id: string; position: [number, number]; arrival: number; departure: number }
 
 const locatedCalls = (stops: readonly TripStop[]): LocatedCall[] => stops.flatMap(stop => stop.lat === undefined || stop.lon === undefined ? [] : [{
     id: stop.stop_id,
-    position: [Number(stop.lon.toFixed(COORD_DECIMALS)), Number(stop.lat.toFixed(COORD_DECIMALS))],
+    position: [roundCoord(stop.lon), roundCoord(stop.lat)],
     arrival: timeToMinutes(stop.arrival_time || stop.departure_time),
     departure: timeToMinutes(stop.departure_time || stop.arrival_time),
 }]);

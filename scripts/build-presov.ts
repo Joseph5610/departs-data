@@ -5,7 +5,7 @@ import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays, timeToOffsetMs } from './lib/time.ts';
 import { clusterByDistance } from './lib/cluster.ts';
 import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, writeDepartures, writeTrips, type Call } from './lib/timetable.ts';
-import { round6 } from './lib/geo.ts';
+import { roundCoord } from './lib/geo.ts';
 import { outputDir, safetyCheck, writeCityFiles } from './lib/emit.ts';
 import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, readStops, type GtfsStop } from './lib/stops.ts';
 import { feedTripShapes, readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
@@ -32,7 +32,6 @@ const CONFIG = {
     STATION_CLUSTER_RADIUS_M: 300,
     /** Radial separation for platforms sharing exact coordinates (~12 m). */
     COLOCATED_OFFSET_DEG: 0.00012,
-    SHAPE_COORD_DECIMALS: 5,
     /** Drawn on the map at all times: the trolleybus wires as one network, about 26 km. */
     NETWORK_MODES: [{ routeTypes: ['11', '800'], style: 'merged', minKm: 15 }] satisfies NetworkMode[],
 
@@ -183,8 +182,8 @@ async function main(): Promise<void> {
         for (const cluster of clusterByDistance(group, CONFIG.STATION_CLUSTER_RADIUS_M, p => p.stop_id)) {
             // The feed has no stations and names may change: a station is `U` and its lowest platform id.
             const stationId = `U${Math.min(...cluster.map(p => Number(p.stop_id)))}`;
-            const lat = round6(cluster.reduce((sum, p) => sum + p.lat, 0) / cluster.length);
-            const lon = round6(cluster.reduce((sum, p) => sum + p.lon, 0) / cluster.length);
+            const lat = roundCoord(cluster.reduce((sum, p) => sum + p.lat, 0) / cluster.length);
+            const lon = roundCoord(cluster.reduce((sum, p) => sum + p.lon, 0) / cluster.length);
             stopRows.push(
                 { ...cluster[0]!, stop_id: stationId, lat, lon, location_type: 1, parent_station: null, platform_code: null },
                 ...cluster.map(p => ({ ...p, parent_station: stationId })),
@@ -281,7 +280,7 @@ async function main(): Promise<void> {
     writeTrips(DATA_DIR, tripStops, windowsFile, tripRoutes);
 
     // --- SHAPE GEOMETRY ---
-    const shapeGeometry = readGtfsShapes(zip, neededShapes, { coordDecimals: CONFIG.SHAPE_COORD_DECIMALS });
+    const shapeGeometry = readGtfsShapes(zip, neededShapes);
     const largestShapeFile = writeShapeBuckets(DATA_DIR, tripShapes, shapeGeometry);
     console.log(`Wrote ${shapeGeometry.size} shapes into hashed buckets (largest ${(largestShapeFile / 1024).toFixed(0)}KB)`);
     const shapedTrips = Object.entries(tripShapes).map(([tripId, shapeId]) => ({ routeId: activeTrips.get(tripId)!.routeId, shapeId }));

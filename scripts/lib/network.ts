@@ -1,5 +1,5 @@
 import { NETWORK_FILE, type NetworkFeature, type NetworkFile, type RouteInfo, type ShapeGeometry } from './contract.ts';
-import { localXY, type Point } from './geo.ts';
+import { localXY, roundCoord, type Point } from './geo.ts';
 import { writeJson } from './emit.ts';
 import { routeOf, type RouteLookup } from './stops-file.ts';
 import { appRouteType, type AppRouteType } from './route-types.ts';
@@ -22,7 +22,6 @@ const CONFIG = {
     SAMPLE_M: 3,
     /** Every nth sampled point is kept in the output. */
     KEEP_EVERY: 3,
-    COORD_DECIMALS: 5,
 } as const;
 
 type Coord = [number, number];
@@ -200,4 +199,4 @@ function lengthM(line: readonly Coord[]): number {
     return sum;
 }
 
-const round = (p: Coord): Coord => [Number(p[0].toFixed(CONFIG.COORD_DECIMALS)), Number(p[1].toFixed(CONFIG.COORD_DECIMALS))];
+const round = (p: Coord): Coord => [roundCoord(p[0]), roundCoord(p[1])];

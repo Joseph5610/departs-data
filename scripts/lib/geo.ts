@@ -1,6 +1,9 @@
+import { COORD_DECIMALS } from './contract.ts';
+
 export interface Point { lat: number; lon: number }
 
-export const round6 = (x: number): number => Number(x.toFixed(6));
+/** A coordinate as every dataset publishes it. Rounded only when written, so nothing is matched on rounded positions. */
+export const roundCoord = (x: number): number => Number(x.toFixed(COORD_DECIMALS));
 
 /** Great-circle distance in metres. */
 export function distanceM(a: Point, b: Point): number {
@@ -37,29 +40,8 @@ export function fanOutColocated(points: readonly Point[], offsetDeg: number): [n
         stack.forEach((pointIndex, idx) => {
             const p = points[pointIndex]!;
             const angle = (2 * Math.PI * idx) / stack.length;
-            out[pointIndex] = [
-                round6(p.lon + offsetDeg * Math.cos(angle)),
-                round6(p.lat + offsetDeg * Math.sin(angle)),
-            ];
+            out[pointIndex] = [p.lon + offsetDeg * Math.cos(angle), p.lat + offsetDeg * Math.sin(angle)];
         });
     }
     return out;
-}
-
-/** Shortest distance in metres from `point` to any segment of `lines` (each a run of `[lon, lat]`). */
-export function distanceToLinesM(point: Point, lines: readonly (readonly [number, number])[][]): number {
-    let best = Infinity;
-    for (const line of lines) {
-        for (let i = 0; i < line.length; i++) {
-            const a = localXY(point, { lon: line[i]![0], lat: line[i]![1] });
-            const next = line[Math.min(i + 1, line.length - 1)]!;
-            const b = localXY(point, { lon: next[0], lat: next[1] });
-            const dx = b.x - a.x, dy = b.y - a.y;
-            const len2 = dx * dx + dy * dy;
-            const u = len2 === 0 ? 0 : Math.max(0, Math.min(1, -(a.x * dx + a.y * dy) / len2));
-            const d = Math.hypot(a.x + u * dx, a.y + u * dy);
-            if (d < best) best = d;
-        }
-    }
-    return best;
 }
