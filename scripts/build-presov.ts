@@ -8,8 +8,8 @@ import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfs
 import { roundCoord } from './lib/geo.ts';
 import { outputDir, safetyCheck, writeCityFiles } from './lib/emit.ts';
 import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, readStops, type GtfsStop } from './lib/stops.ts';
-import { feedTripShapes, readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
-import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
+import { feedTripShapes, readGtfsShapes } from './lib/shapes.ts';
+import { writeShapesAndNetwork, type NetworkMode } from './lib/network.ts';
 import { runBuild } from './lib/failure.ts';
 
 /**
@@ -26,7 +26,7 @@ const CONFIG = {
     ARCGIS_ITEM_URL: 'https://www.arcgis.com/sharing/rest/content/items/f1033ca6c2f4461d9aba285e1c7cb079',
 
     /** Yesterday, today and tomorrow. */
-    DAY_OFFSETS: [-1, 0, 1],
+    DAY_OFFSETS: [-1, 0, 1, 2],
 
     /** Same-named platforms further apart than this become separate stations. */
     STATION_CLUSTER_RADIUS_M: 300,
@@ -245,6 +245,7 @@ async function main(): Promise<void> {
     const departuresByStop = buildDepartures(
         gtfsBoardings(timetable, call => stopHeadsignOf(call).headsign),
         tripId => activeTrips.get(tripId)!,
+        days,
         (b) => {
             const continues = b.call && stopHeadsignOf(b.call).continues ? continuationOf.get(b.tripId) : undefined;
             return continues ? { continues } : undefined;
@@ -266,7 +267,7 @@ async function main(): Promise<void> {
     writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
     console.log(`Wrote ${stationCount} stations over ${platforms.length} platforms`);
 
-    writeDepartures(DATA_DIR, departuresByStop, parentChildMapOf(features));
+    writeDepartures(DATA_DIR, departuresByStop, parentChildMapOf(features), days);
 
     // --- TRIPS ---
     const platformById = new Map(platforms.map(p => [p.stop_id, { ...p, name: p.stop_name }]));
@@ -281,10 +282,7 @@ async function main(): Promise<void> {
 
     // --- SHAPE GEOMETRY ---
     const shapeGeometry = readGtfsShapes(zip, neededShapes);
-    const largestShapeFile = writeShapeBuckets(DATA_DIR, tripShapes, shapeGeometry);
-    console.log(`Wrote ${shapeGeometry.size} shapes into hashed buckets (largest ${(largestShapeFile / 1024).toFixed(0)}KB)`);
-    const shapedTrips = Object.entries(tripShapes).map(([tripId, shapeId]) => ({ routeId: activeTrips.get(tripId)!.routeId, shapeId }));
-    writeNetwork(DATA_DIR, buildNetwork(shapedTrips, routes, shapeGeometry, CONFIG.NETWORK_MODES));
+    writeShapesAndNetwork(DATA_DIR, tripShapes, shapeGeometry, tripRoutes, routes, CONFIG.NETWORK_MODES);
 
     console.log('Done!');
 }

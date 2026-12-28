@@ -28,17 +28,19 @@ describe('tripWindows', () => {
 });
 
 describe('buildDepartures', () => {
-    // A board lists every day a trip runs; same-minute departures keep the order they were given in.
-    it('writes one row per boarding and day, with its stop headsign and extras', () => {
+    // A held connection may run on one of the days only, so that day's departure is listed on its own.
+    it('lists a boarding once for the days it has the same extras on, with its stop headsign', () => {
         const rows = buildDepartures(
             [{ tripId: 't1', stopId: 'A', offsetMs: 60_000, isRequestStop: true, headsign: 'Nádraží' }, { tripId: 't2', stopId: 'A', offsetMs: 60_000, isRequestStop: false }],
-            id => (id === 't1' ? trip([MON, TUE]) : trip()),
-            (b, day) => (b.tripId === 't2' ? { feeders: [['f', 'L2', day.midnight, 60, 120]] } : undefined),
+            () => trip([MON, TUE]),
+            [MON, TUE],
+            (b, day) => (b.tripId === 't2' && day === TUE ? { feeders: [['f', 'L2', 30_000, 60, 120]] } : undefined),
         );
+        const t2 = { tripId: 't2', routeId: 'L1', headsign: 'Centrum', offsetMs: 60_000, wheelchair: 1, isRequestStop: false };
         assert.deepEqual(rows.get('A'), [
-            ['t1', 'L1', 'Nádraží', MON.midnight + 60_000, 1, 1],
-            ['t1', 'L1', 'Nádraží', TUE.midnight + 60_000, 1, 1],
-            ['t2', 'L1', 'Centrum', MON.midnight + 60_000, 1, 0, { feeders: [['f', 'L2', MON.midnight, 60, 120]] }],
+            { ...t2, tripId: 't1', headsign: 'Nádraží', dayFlags: 0b11, isRequestStop: true },
+            { ...t2, dayFlags: 0b01 },
+            { ...t2, dayFlags: 0b10, extras: { feeders: [['f', 'L2', 30_000, 60, 120]] } },
         ]);
     });
 });

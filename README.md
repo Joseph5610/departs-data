@@ -15,8 +15,8 @@ Every city writes `stops.json` (stations, platforms, entrances), `routes.json`, 
 
 Cities built from a timetable also write, through `scripts/lib/timetable.ts`:
 
-- `departure_buckets/`: each stop's departures, grouped by station;
-- `trip_buckets/`: each trip's stops, days and route;
+- `departure_buckets/`: each stop's departures, grouped by station (`DepartureBucketFile`);
+- `trip_buckets/`: each trip's stops, days and route (`TripBucketFile`);
 - `schedule/<HH>.json`: the trips running in each hour, for matching live vehicles.
 
 ## Cities

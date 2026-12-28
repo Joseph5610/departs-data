@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout } from 'node:timers/promises';
-import { BUCKET_STATIONS_KEY, DEPARTURE_BUCKETS_DIR, ROUTES_FILE, type DepartureBucketFile, type RouteInfo } from './contract.ts';
+import { DEPARTURE_BUCKETS_DIR, ROUTES_FILE, type DepartureBucketFile, type RouteInfo } from './contract.ts';
+import { bucketDepartures } from './departure-buckets.ts';
 import { DUK_POST } from './duk-stops.ts';
 import { fetchZip } from './feed.ts';
 import { RAIL, type StationPoint } from './places.ts';
@@ -61,18 +62,23 @@ function collect(stations: Iterable<StationPoint>, rows: Iterable<DepartureRow>)
     return { boardings, times };
 }
 
+/** A bucket of a city not built since `DepartureBucketFile` had its own days: `[, routeId, , atMs]` rows by stop id. */
+type OldDepartureBucket = Record<string, [string, string, string, number][]>;
+
+function* oldBucketDepartures({ $stations: _stations, ...stops }: OldDepartureBucket): ReturnType<typeof bucketDepartures> {
+    for (const [stopId, rows] of Object.entries(stops)) for (const [, routeId, , atMs] of rows) yield { stopId, routeId, atMs };
+}
+
 /** From the departures a city publishes (`departure_buckets/`). */
 export function publishedDepartures(cityDir: string, stations: Iterable<StationPoint>): CityDepartures {
     const routes = JSON.parse(fs.readFileSync(path.join(cityDir, ROUTES_FILE), 'utf8')) as Record<string, RouteInfo>;
     const dir = path.join(cityDir, DEPARTURE_BUCKETS_DIR);
     function* rows() {
         for (const name of fs.readdirSync(dir)) {
-            const { [BUCKET_STATIONS_KEY]: _stations, ...stops } = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')) as DepartureBucketFile;
-            for (const [stopId, departures] of Object.entries(stops)) {
-                for (const [, routeId, , atMs] of departures) {
-                    const route = routes[routeId];
-                    if (route) yield { stopId, name: route.name, type: route.type, atMs };
-                }
+            const bucket = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')) as DepartureBucketFile | OldDepartureBucket;
+            for (const { stopId, routeId, atMs } of 'days' in bucket ? bucketDepartures(bucket as DepartureBucketFile) : oldBucketDepartures(bucket as OldDepartureBucket)) {
+                const route = routes[routeId];
+                if (route) yield { stopId, name: route.name, type: route.type, atMs };
             }
         }
     }

@@ -25,14 +25,28 @@ export const CHUNKING = {
 
 export const DEPARTURE_BUCKETS_DIR = 'departure_buckets';
 
-/** The key of a departure bucket's station list, which no stop id can take. */
-export const BUCKET_STATIONS_KEY = '$stations';
+/**
+ * One `departure_buckets/` file. `stations` lists the platforms of every station hashed into it, so a request naming
+ * a station needs nothing but this file. Each stop's `StopRows` are a JSON string, parsed only when that stop is asked for.
+ */
+export interface DepartureBucketFile {
+    /** Midnight each service day's times count from, in epoch ms; `dayFlags` are a bitmask over them. */
+    days: number[];
+    routes: string[];
+    headsigns: string[];
+    stations: Record<string, string[]>;
+    stops: Record<string, string>;
+}
 
 /**
- * One `departure_buckets/` file: each stop's departure rows by stop id, and `$stations`, the platforms of every
- * station hashed into it, so a request naming a station needs nothing but this file.
+ * A stop's departures in time order: their trip ids joined by commas; five numbers for each, its indexes into `routes`
+ * and `headsigns`, minutes after midnight, `dayFlags` and `wheelchair * 2 + isRequestStop`; and the extras of those
+ * that have any, by their position. A feeder's route is an index and its arrival minutes after the same midnight.
+ * Minutes carry `MINUTE_DECIMALS`, enough to round back to the second.
  */
-export type DepartureBucketFile = Record<string, DepartureRow[]> & { [BUCKET_STATIONS_KEY]?: Record<string, string[]> };
+export type StopRows = [string, number[]] | [string, number[], Record<string, PackedExtras>];
+export interface PackedExtras { feeders?: [string, number, number, number, number][]; continues?: ContinuationRow }
+export const MINUTE_DECIMALS = 3;
 
 /**
  * Outputs no reader uses any more, deleted from a city's directory on every build: the workflows seed
@@ -126,8 +140,16 @@ export function shapeBucketId(shapeId: string): string {
 /** `[lon, lat]`, or `[lon, lat, shape_dist_traveled]` for networks whose vehicles report progress along the shape (Prague). */
 export type ShapePoint = [number, number] | [number, number, number];
 
-/** A shape as line segments; most have one. */
-export type ShapeGeometry = ShapePoint[][];
+export type ShapeGeometry = ShapePoint[];
+
+/** Decimals of `shape_dist_traveled`. */
+export const SHAPE_DIST_DECIMALS = 3;
+
+/**
+ * One `shape_buckets/` file: each shape as an encoded polyline (`polyline.ts`) of its `lon, lat` pairs in
+ * `COORD_DECIMALS`, and where every point has one, of its distances in `SHAPE_DIST_DECIMALS`.
+ */
+export type ShapeBucketFile = Record<string, [string] | [string, string]>;
 
 /** `<city>/network.json`: the backbone lines the app draws on the map at all times. */
 export const NETWORK_FILE = 'network.json';
@@ -149,8 +171,9 @@ export interface NetworkFile {
 }
 
 /**
- * A trip that this departure waits for: `[feeder_trip_id, feeder_route_id, feeder_arrival_ms,
- * min_transfer_s, max_wait_s]`. The variant running on the departure's day is resolved at build time.
+ * A trip that a departure waits for: `[feeder_trip_id, feeder_route_id, feeder_arrival_ms, min_transfer_s,
+ * max_wait_s]`, the arrival counted from midnight of the departure's service day. The variant running on that day is
+ * resolved at build time.
  */
 export type FeederRow = [string, string, number, number, number];
 
@@ -166,16 +189,24 @@ export interface DepartureExtras {
     continues?: ContinuationRow;
 }
 
-/**
- * One row of a departures chunk: `[trip_id, route_id, headsign, timestamp_ms, wheelchair, is_request_stop, extras?]`.
- * `extras` is only present when at least one of its keys is set.
- */
-export type DepartureRow = [string, string, string, number, number, 0 | 1] | [string, string, string, number, number, 0 | 1, DepartureExtras];
+/** A trip's departure from a stop, on every service day it leaves with the same extras. */
+export interface StopDeparture {
+    tripId: string;
+    routeId: string;
+    headsign: string;
+    /** From the service day's midnight. */
+    offsetMs: number;
+    /** Bitmask over the published service days. */
+    dayFlags: number;
+    wheelchair: number;
+    isRequestStop: boolean;
+    extras?: DepartureExtras;
+}
 
 /**
  * An onward trip that waits for this trip at this stop: `[to_trip_id, to_route_id, headsign,
  * departure_time, min_transfer_s, max_wait_s]`, plus the onward trip's `dayFlags` over the bucket's
- * `$days` once written (`buildTripBuckets`). Every calendar variant is listed; readers keep the one
+ * `days` once written (`buildTripBuckets`). Every calendar variant is listed; readers keep the one
  * operating on the viewed trip's service day.
  */
 export type TripConnection = [string, string, string, string, number, number] | [string, string, string, string, number, number, number];
@@ -205,7 +236,7 @@ export interface RouteInfo {
 /** The night flag for a `RouteInfo`, spread in so a day line carries no key. */
 export const nightFlag = (isNight: boolean): { night?: true } => (isNight ? { night: true } : {});
 
-/** A stop entry inside a trips chunk. */
+/** A call of a trip. */
 export interface TripStop {
     stop_id: string;
     name: string;
@@ -371,16 +402,25 @@ export const RAIL_TRIP_LINE = 'rail';
 export const RAIL_TRIP_NUMBER_SEPARATOR = '_';
 
 /**
- * One `trip_buckets/` file: each trip's stops by trip id, plus `$days` and `$trips`, so a detail needs
- * no whole-network table. Mirrors `RawTripBucket` in departs-app `functions/_feeds/gtfs/trip-stops.ts`.
+ * One `trip_buckets/` file, so a detail needs no whole-network table. Each trip's `TripCalls` are a JSON string,
+ * parsed only when that trip is asked for.
  */
 export interface TripBucketFile {
     /** YYYYMMDD service days the `dayFlags` bitmasks refer to. */
-    $days: string[];
-    /** `[start_mins, end_mins, dayFlags, route_id]` per trip in the bucket; route_id is empty when unknown. */
-    $trips: Record<string, [number, number, number, string]>;
-    [tripId: string]: TripStop[] | string[] | Record<string, [number, number, number, string]>;
+    days: string[];
+    /** `[stop_id, name, zone_id, lon, lat]` of the bucket's calls, the position left out for a stop without one. */
+    stops: PackedStop[];
+    trips: Record<string, string>;
 }
+export type PackedStop = [string, string, string | null] | [string, string, string | null, number, number];
+
+/**
+ * `[start_mins, end_mins, dayFlags, route_id, calls, request_stops?, extras?]`. `route_id` is empty when unknown.
+ * `calls` repeats `[stopIndex, arrMin, dwellMin]` as `StopTimesFile` does, in `MINUTE_DECIMALS`, each rounded back
+ * to the second before the next is added. `request_stops` are positions in `calls`, and `extras` are by position.
+ */
+export type TripCalls = [number, number, number, string, number[], number[]?, Record<string, CallExtras>?];
+export type CallExtras = Pick<TripStop, 'connections' | 'continues_as'>;
 
 /**
  * `schedule/<HH>.json`: every trip a vehicle may be matched to during that hour. Mirrors `GTFS_CONFIG.SCHEDULE_MATCH_WINDOW`

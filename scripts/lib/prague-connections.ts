@@ -1,5 +1,5 @@
 import type AdmZip from 'adm-zip';
-import { CHUNKING, CONNECTION_BUCKETS_DIR, connectionBucketId, type ContinuationRow, type DepartureRow, type FeederRow, type LiveConnectionsFile, type LiveContinuationRow, type LiveTripConnections, type ParentChildMap } from './contract.ts';
+import { CHUNKING, CONNECTION_BUCKETS_DIR, connectionBucketId, type ContinuationRow, type FeederRow, type LiveConnectionsFile, type LiveContinuationRow, type LiveTripConnections, type ParentChildMap, type StopDeparture } from './contract.ts';
 import { readTable } from './feed.ts';
 import { getServiceDays, timeToOffsetMs } from './time.ts';
 import { readServiceDates } from './calendar.ts';
@@ -37,7 +37,7 @@ const TABLES = {
 
 interface Trip { route_id: string; service_id: string; headsign: string; block_id: string }
 
-/** `[from_trip_id, line, arrival_ms, min_transfer_s, max_wait_s]`: one run of a feeder, on one day it runs. */
+/** `[from_trip_id, line, arrival_ms, min_transfer_s, max_wait_s]`, the arrival in epoch ms: one run of a feeder, on one day it runs. */
 type FeederRun = [string, string, number, number, number];
 
 /** Writes `connection_buckets/` and `departure_buckets/` into `dir` from the PID GTFS `build-prague.ts` already downloaded. */
@@ -142,7 +142,7 @@ export function writePragueConnections(zip: AdmZip, dir: string, parentChildMap:
         }
     }
 
-    writeDepartures(dir, boardRows(boardCalls, feederRuns, out, days, flagsOf, (tripId) => trips.get(tripId)), parentChildMap);
+    writeDepartures(dir, boardRows(boardCalls, feederRuns, out, days, flagsOf, (tripId) => trips.get(tripId)), parentChildMap, days);
 
     const file: LiveConnectionsFile = { days: days.map(d => d.str), trips: out };
     console.log(`Built connections for ${Object.keys(out).length} trips, ${continuations} continuations`);
@@ -155,7 +155,7 @@ export function writePragueConnections(zip: AdmZip, dir: string, parentChildMap:
 }
 
 /**
- * The departure rows of the calls a board shows with connections, one per day the trip runs: the feeders it waits
+ * The departures of the calls a board shows with connections, by the days they have the same: the feeders it waits
  * for there (per line, the run arriving closest to it) and the trip it continues as. Rows without either are left out.
  */
 function boardRows(
@@ -165,8 +165,8 @@ function boardRows(
     days: readonly { midnight: number }[],
     flagsOf: (tripId: string) => number,
     tripOf: (tripId: string) => Trip | undefined,
-): Map<string, DepartureRow[]> {
-    const rows = new Map<string, DepartureRow[]>();
+): Map<string, StopDeparture[]> {
+    const rows = new Map<string, StopDeparture[]>();
     for (const { tripId, stopId, departure } of calls) {
         const gtfsTrip = tripOf(tripId);
         if (!gtfsTrip) continue;
@@ -175,22 +175,29 @@ function boardRows(
         const continuation = continues && continuationRow(continues, tripOf);
         if (!runs && !continuation) continue;
         const flags = flagsOf(tripId);
+        const offsetMs = timeToOffsetMs(departure);
+        const byExtras = new Map<string, StopDeparture>();
         for (let i = 0; i < days.length; i++) {
             if (!(flags & (1 << i))) continue;
-            const timestamp = days[i]!.midnight + timeToOffsetMs(departure);
-            const feeders = runs ? feedersAt(runs, timestamp, tripOf) : [];
+            const feeders = runs ? feedersAt(runs, days[i]!.midnight, offsetMs, tripOf) : [];
             if (feeders.length === 0 && !continuation) continue;
             const extras = { ...(feeders.length > 0 ? { feeders } : {}), ...(continuation ? { continues: continuation } : {}) };
+            const key = JSON.stringify(extras);
+            const same = byExtras.get(key);
+            if (same) { same.dayFlags |= 1 << i; continue; }
             let list = rows.get(stopId);
             if (!list) { list = []; rows.set(stopId, list); }
-            list.push([tripId, gtfsTrip.route_id, gtfsTrip.headsign, timestamp, 0, 0, extras]);
+            const row: StopDeparture = { tripId, routeId: gtfsTrip.route_id, headsign: gtfsTrip.headsign, offsetMs, dayFlags: 1 << i, wheelchair: 0, isRequestStop: false, extras };
+            byExtras.set(key, row);
+            list.push(row);
         }
     }
     return rows;
 }
 
 /** Per feeder line, the run arriving closest to the departure, in arrival order. */
-function feedersAt(runs: readonly FeederRun[], timestamp: number, tripOf: (tripId: string) => Trip | undefined): FeederRow[] {
+function feedersAt(runs: readonly FeederRun[], midnight: number, offsetMs: number, tripOf: (tripId: string) => Trip | undefined): FeederRow[] {
+    const timestamp = midnight + offsetMs;
     const byLine = new Map<string, FeederRun>();
     for (const run of runs) {
         const known = byLine.get(run[1]);
@@ -198,7 +205,7 @@ function feedersAt(runs: readonly FeederRun[], timestamp: number, tripOf: (tripI
     }
     return [...byLine.values()]
         .sort((a, b) => a[2] - b[2])
-        .map(([fromTrip, line, arrivalMs, minTransferS, maxWaitS]): FeederRow => [fromTrip, tripOf(fromTrip)?.route_id ?? line, arrivalMs, minTransferS, maxWaitS]);
+        .map(([fromTrip, line, arrivalMs, minTransferS, maxWaitS]): FeederRow => [fromTrip, tripOf(fromTrip)?.route_id ?? line, arrivalMs - midnight, minTransferS, maxWaitS]);
 }
 
 /** A continuation in the other networks' shape, its time on the clock (`24:40` reads `00:40`). */

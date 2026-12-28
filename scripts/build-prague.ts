@@ -5,8 +5,8 @@ import { nightFlag, type ModeColors, type RouteInfo } from './lib/contract.ts';
 import { modeColor } from './lib/route-types.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
 import { parentChildMapOf, readStops, type GtfsStop } from './lib/stops.ts';
-import { readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
-import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
+import { readGtfsShapes } from './lib/shapes.ts';
+import { writeShapesAndNetwork, type NetworkMode } from './lib/network.ts';
 import { buildPragueStops, type GtfsStopFeature, type PidEnrichment } from './lib/pid-stops.ts';
 import { gtfsStopsFile } from './lib/stops-file.ts';
 import { writePragueConnections } from './lib/prague-connections.ts';
@@ -31,8 +31,6 @@ const CONFIG = {
     MIN_SHAPED_TRIPS: 10000,
     /** Abort threshold for routes, currently about 900. */
     MIN_ROUTES: 500,
-    /** Kilometres to the metre, the resolution Golemio reports a vehicle's progress in. */
-    SHAPE_DIST_DECIMALS: 3,
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
     MODE_COLORS: { train: '#251E62', tram: '#7A0603', trolleybus: '#80166F', bus: '#007DA8', ferry: '#00B3CB', funicular: '#B2B943' } satisfies ModeColors,
     /** PID's static feed populates `route_color` for every route (verified); this only guards a future gap. */
@@ -206,22 +204,20 @@ const TRIPS_TABLE = { required: ['trip_id', 'route_id', 'shape_id'] } as const;
 function writePragueShapes(zip: AdmZip, dataDir: string, routes: Readonly<Record<string, RouteInfo>>): void {
     const tripShapes: Record<string, string> = {};
     const needed = new Set<string>();
-    const shapedTrips: { routeId: string; shapeId: string }[] = [];
+    const tripRoutes: Record<string, string> = {};
     for (const t of readTable(zip, 'trips.txt', TRIPS_TABLE)) {
         if (!t.shape_id) continue;
         tripShapes[t.trip_id] = t.shape_id;
         needed.add(t.shape_id);
-        shapedTrips.push({ routeId: t.route_id, shapeId: t.shape_id });
+        tripRoutes[t.trip_id] = t.route_id;
     }
     const tripCount = Object.keys(tripShapes).length;
     if (tripCount < CONFIG.MIN_SHAPED_TRIPS) {
         throw new BuildFailure('suspicious_data', `Suspiciously low number of trips with a shape (${tripCount}). Aborting save to protect existing data.`);
     }
 
-    const shapes = readGtfsShapes(zip, needed, { distDecimals: CONFIG.SHAPE_DIST_DECIMALS });
-    const largest = writeShapeBuckets(dataDir, tripShapes, shapes);
-    console.log(`[SYNC] SUCCESS: Saved ${shapes.size} shapes for ${tripCount} trips (largest file ${(largest / 1024).toFixed(0)}KB)`);
-    writeNetwork(dataDir, buildNetwork(shapedTrips, routes, shapes, CONFIG.NETWORK_MODES));
+    const shapes = readGtfsShapes(zip, needed, { withDistances: true });
+    writeShapesAndNetwork(dataDir, tripShapes, shapes, tripRoutes, routes, CONFIG.NETWORK_MODES);
 }
 
 runBuild(main, '[SYNC]');

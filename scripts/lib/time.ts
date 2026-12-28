@@ -1,3 +1,5 @@
+import { MINUTE_DECIMALS } from './contract.ts';
+
 const DAY_MS = 86_400_000;
 
 /** Pinned by `BUILD_NOW` so a build can be reproduced and diffed; otherwise the wall clock. */
@@ -90,6 +92,9 @@ export function timeToMinutes(time: string): number {
 
 /** A feed's time as published, `HH:MM:SS`: KORDIS writes `9:05:00`. */
 export const padTime = (time: string): string => (time ? time.padStart(8, '0') : time);
+
+/** Milliseconds as published minutes, precise enough to round back to the second. */
+export const toMinutes = (ms: number): number => Number((ms / 60_000).toFixed(MINUTE_DECIMALS));
 
 /** Minutes past midnight to `HH:MM:SS`. */
 export function formatTime(mins: number): string {

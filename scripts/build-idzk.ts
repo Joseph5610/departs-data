@@ -4,12 +4,12 @@ import type { ModeColors, RouteInfo, ShapeGeometry, TripStop } from './lib/contr
 import { modeColor } from './lib/route-types.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays } from './lib/time.ts';
-import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, writeDepartures, writeTrips } from './lib/timetable.ts';
+import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, stopPlaces, tripRoutesOf, writeDepartures, writeTrips } from './lib/timetable.ts';
 import { outputDir, safetyCheck, writeCityFiles } from './lib/emit.ts';
 import { fanOutPlatforms, foldTwinPlatforms, gtfsStopFeatures, parentChildMapOf, readStops, twinPlatforms } from './lib/stops.ts';
-import { feedTripShapes, readGtfsShapes, writeShapeBuckets } from './lib/shapes.ts';
+import { feedTripShapes, readGtfsShapes } from './lib/shapes.ts';
 import { drawTripShapes } from './lib/pfaedle.ts';
-import { buildNetwork, writeNetwork, type NetworkMode } from './lib/network.ts';
+import { writeShapesAndNetwork, type NetworkMode } from './lib/network.ts';
 import { cisSameStop, cisStopName } from './lib/cis-names.ts';
 import { attachStations } from './lib/station-merge.ts';
 import { runBuild } from './lib/failure.ts';
@@ -28,7 +28,7 @@ const CONFIG = {
     GTFS_URL: 'https://datahub.idzk.cz/IDZK_GTFS.zip',
 
     /** Yesterday, today and tomorrow: trips run past midnight (`24:…`). */
-    DAY_OFFSETS: [-1, 0, 1],
+    DAY_OFFSETS: [-1, 0, 1, 2],
 
     /** City-line stations, listed apart from the regional station at the same place. */
     CITY_STATION_PREFIX: 'mhd_',
@@ -126,7 +126,7 @@ async function main(): Promise<void> {
     const platformFeatures = features.filter(f => f.properties.location_type === 0);
 
     // --- DEPARTURES ---
-    const departuresByStop = buildDepartures(gtfsBoardings(timetable), tripId => activeTrips.get(tripId)!);
+    const departuresByStop = buildDepartures(gtfsBoardings(timetable), tripId => activeTrips.get(tripId)!, days);
     safetyCheck(departuresByStop.size, tripsData.size, CONFIG.MIN_DEPARTURE_STOPS, CONFIG.MIN_ACTIVE_TRIPS, feedValidity);
 
     const tripRoutes = tripRoutesOf(activeTrips);
@@ -135,15 +135,10 @@ async function main(): Promise<void> {
     writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
     console.log(`Wrote ${features.length - platformFeatures.length} stations over ${platformFeatures.length} platforms`);
 
-    writeDepartures(DATA_DIR, departuresByStop, parentChildMapOf(features));
+    writeDepartures(DATA_DIR, departuresByStop, parentChildMapOf(features), days);
 
     // --- TRIPS ---
-    const platformById = new Map(platformFeatures.map(f => [f.properties.stop_id, {
-        name: f.properties.stop_name,
-        lon: f.geometry.coordinates[0],
-        lat: f.geometry.coordinates[1],
-        zone_id: f.properties.zone_id,
-    }]));
+    const platformById = stopPlaces(platformFeatures);
     const tripStops = new Map<string, TripStop[]>();
     const placeOf = (stopId: string) => platformById.get(primaryOf.get(stopId) ?? stopId);
     for (const [tripId, calls] of tripsData) tripStops.set(tripId, calls.map(call => gtfsTripStop(call, placeOf(call.stopId))));
@@ -166,10 +161,7 @@ async function main(): Promise<void> {
         console.log(`SHAPES_OSM unset: ${unshaped.size} trips without a feed shape stay straight`);
     }
 
-    const largestShapeFile = writeShapeBuckets(DATA_DIR, tripShapes, shapes);
-    console.log(`Wrote ${shapes.size} shapes for ${Object.keys(tripShapes).length} trips (largest bucket ${(largestShapeFile / 1024).toFixed(0)}KB)`);
-    const shapedTrips = Object.entries(tripShapes).map(([tripId, shapeId]) => ({ routeId: activeTrips.get(tripId)!.routeId, shapeId }));
-    writeNetwork(DATA_DIR, buildNetwork(shapedTrips, routes, shapes, CONFIG.NETWORK_MODES));
+    writeShapesAndNetwork(DATA_DIR, tripShapes, shapes, tripRoutes, routes, CONFIG.NETWORK_MODES);
 
     console.log('Done!');
 }

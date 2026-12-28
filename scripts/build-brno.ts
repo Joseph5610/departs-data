@@ -7,7 +7,7 @@ import { nightFlag, STOP_TIMES_WINDOW, toTripRuns, TRIP_ALIAS_GENERATIONS_FILE }
 import { aliasGenerations, type CourseGeneration } from './lib/trip-aliases.ts';
 import { fetchZip, readTable } from './lib/feed.ts';
 import { getServiceDays, padTime, timeToOffsetMs, type ServiceDay } from './lib/time.ts';
-import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, writeDepartures, writeTrips, type ActiveTrip, type Boarding } from './lib/timetable.ts';
+import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, stopPlaces, tripRoutesOf, writeDepartures, writeTrips, type ActiveTrip, type Boarding } from './lib/timetable.ts';
 import { readHeldConnections, tripStopKey } from './lib/connections.ts';
 import { writeStopTimes } from './lib/stop-times.ts';
 import { readBuildState, writeBuildState } from './lib/build-state.ts';
@@ -33,7 +33,7 @@ const CONFIG = {
     GTFS_URL: 'https://kordis-jmk.cz/gtfs/gtfs.zip',
 
     /** Today and tomorrow: the rolling 48h window of departures the app serves. */
-    DAY_OFFSETS: [0, 1],
+    DAY_OFFSETS: [0, 1, 2],
 
     /** Radial separation for platforms sharing exact coordinates (~12 m). */
     COLOCATED_OFFSET_DEG: 0.00012,
@@ -167,7 +167,7 @@ async function main(): Promise<void> {
     });
     const { activeTrips, calls: tripsData, stopRoutes } = timetable;
     const { outgoing, incoming } = connections!;
-    console.log(`Found ${activeTrips.size} active trips for next 48h`);
+    console.log(`Found ${activeTrips.size} active trips across ${days.map(d => d.str).join(', ')}`);
 
     const courseOf = readCourses(zip);
 
@@ -196,13 +196,13 @@ async function main(): Promise<void> {
             const run = courseOf.get(c.fromTrip) ?? c.fromTrip;
             if (seenRuns.has(run)) continue;
             seenRuns.add(run);
-            feeders.push([c.fromTrip, feeder.routeId, day.midnight + timeToOffsetMs(arrival), c.minTransferS, c.maxWaitS]);
+            feeders.push([c.fromTrip, feeder.routeId, timeToOffsetMs(arrival), c.minTransferS, c.maxWaitS]);
         }
         if (feeders.length === 0) return undefined;
         feeders.sort((x, y) => x[2] - y[2]);
         return { feeders };
     };
-    const departuresByStop = buildDepartures(gtfsBoardings(timetable), tripId => activeTrips.get(tripId)!, feedersOf);
+    const departuresByStop = buildDepartures(gtfsBoardings(timetable), tripId => activeTrips.get(tripId)!, days, feedersOf);
 
     safetyCheck(departuresByStop.size, tripsData.size, CONFIG.MIN_DEPARTURE_STOPS, CONFIG.MIN_ACTIVE_TRIPS);
 
@@ -213,15 +213,10 @@ async function main(): Promise<void> {
 
     generateAliases(DATA_DIR, courseOf, activeTrips, days[0]!.str);
 
-    writeDepartures(DATA_DIR, departuresByStop, servedParentChildMap);
+    writeDepartures(DATA_DIR, departuresByStop, servedParentChildMap, days);
 
     // --- TRIPS ---
-    const stopNodes = new Map(features.map(f => [f.properties.stop_id, {
-        name: f.properties.stop_name,
-        lon: f.geometry.coordinates[0],
-        lat: f.geometry.coordinates[1],
-        zone_id: f.properties.zone_id,
-    }]));
+    const stopNodes = stopPlaces(features);
 
     const connectionsAt = (tripId: string, stopId: string): TripConnection[] | undefined => {
         const list = outgoing.get(tripStopKey(tripId, stopId));

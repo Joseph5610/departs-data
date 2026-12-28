@@ -58,7 +58,7 @@ const CONFIG = {
     RAIL_CACHE_MAX_AGE_MS: 12 * 3_600_000,
 
     /** Yesterday, today and tomorrow. */
-    DAY_OFFSETS: [-1, 0, 1],
+    DAY_OFFSETS: [-1, 0, 1, 2],
 
     /** Licensing-office prefixes of the kraj's line numbers: Děčín, Chomutov, Litoměřice, Louny, Most, Teplice, Ústí n.L. */
     LINE_PREFIXES: ['51', '52', '55', '56', '57', '58', '59'],
@@ -715,7 +715,7 @@ async function main(): Promise<void> {
     writeFeedIndex(DATA_DIR, STATION_NAMES_FILE, index.names);
     console.log(`Wrote ${servedNodes.size} stations and ${Object.keys(routes).length} routes`);
 
-    writeDepartures(DATA_DIR, departuresByStop, parentChildMap);
+    writeDepartures(DATA_DIR, departuresByStop, parentChildMap, days);
     writeTrips(DATA_DIR, tripStops, windowsFile, tripRoutes);
 
     // --- SHAPES: JDF and Spojenka carry none, so pfaedle draws them on OSM where the workflow provides it ---

@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COVERAGE_CELL_DEG, COVERAGE_FILE, FEED_INDEX_DIR, RETIRED_OUTPUTS, ROUTES_FILE, SCHEDULE_DIR, STOPS_FILE, type CoverageFile, type ModeColors, type StopsFile, type DepartureRow, type RouteInfo, type StopFeature, type TripWindowsFile } from './contract.ts';
+import { COVERAGE_CELL_DEG, COVERAGE_FILE, FEED_INDEX_DIR, RETIRED_OUTPUTS, ROUTES_FILE, SCHEDULE_DIR, STOPS_FILE, type CoverageFile, type ModeColors, type StopsFile, type RouteInfo, type StopFeature, type TripWindowsFile } from './contract.ts';
 import { writeStopSearch, type StopSearchOptions } from './stop-search.ts';
 import { publishedRoutes } from './route-types.ts';
 import { buildScheduleFiles } from './schedule.ts';
@@ -40,22 +40,10 @@ export function chunkBy<T>(entries: Iterable<readonly [string, T]>, chunkIdOf: (
     return chunks;
 }
 
-/**
- * Writes a chunk directory. `prune: 'all'` recreates it from scratch; `prune: 'stale'` keeps the
- * directory and removes only files no longer backed by a chunk, for sets rebuilt incrementally.
- */
-export function writeChunks(dir: string, chunks: Map<string, unknown>, prune: 'all' | 'stale' = 'all'): number {
-    if (prune === 'all') {
-        fs.rmSync(dir, { recursive: true, force: true });
-        fs.mkdirSync(dir, { recursive: true });
-    } else {
-        fs.mkdirSync(dir, { recursive: true });
-        for (const existing of fs.readdirSync(dir)) {
-            if (existing.endsWith('.json') && !chunks.has(existing.replace('.json', ''))) {
-                fs.unlinkSync(path.join(dir, existing));
-            }
-        }
-    }
+/** Writes a chunk directory from scratch and returns the size of its largest file. */
+export function writeChunks(dir: string, chunks: ReadonlyMap<string, unknown>): number {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
     let largest = 0;
     for (const [chunkId, data] of chunks) {
         const payload = JSON.stringify(data);
@@ -73,11 +61,6 @@ export function linesOf(routeIds: Iterable<string> | undefined, routes: RouteLoo
         if (route && !seen.has(route.name)) seen.set(route.name, route);
     }
     return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-}
-
-/** Sorts each stop's departures by timestamp, in place. */
-export function sortDepartures(departuresByStop: Map<string, DepartureRow[]>): void {
-    for (const deps of departuresByStop.values()) deps.sort((a, b) => a[3] - b[3]);
 }
 
 /**

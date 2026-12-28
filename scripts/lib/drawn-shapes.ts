@@ -1,8 +1,6 @@
-import type { ShapeGeometry, TripStop } from './contract.ts';
-import { distanceM } from './geo.ts';
+import type { TripStop } from './contract.ts';
 import { drawTripShapes } from './pfaedle.ts';
-import { writeShapeBuckets } from './shapes.ts';
-import { buildNetwork, writeNetwork, type NetworkMode } from './network.ts';
+import { writeShapesAndNetwork, type NetworkMode } from './network.ts';
 import { routeOf, type RouteLookup } from './stops-file.ts';
 
 export interface DrawnShapesOptions {
@@ -35,22 +33,6 @@ export function writeDrawnShapes(
         return { type: route?.type ?? options.defaultRouteType, line: route?.name ?? '' };
     };
     const { shapes, tripShapes: shaped, patterns } = drawTripShapes(osmFile, tripStops, shapeRoute);
-    const largest = writeShapeBuckets(dataDir, shaped, shapes);
-    console.log(`Wrote shapes for ${Object.keys(shaped).length} of ${tripStops.size} trips (${shapes.size} of ${patterns} stop runs), largest ${(largest / 1024).toFixed(0)}KB`);
-    const shapedTrips = Object.entries(shaped).map(([tripId, shapeId]) => ({ routeId: tripRoutes[tripId]!, shapeId }));
-    const onTrack = new Map([...shapes].map(([id, shape]) => [id, withoutLongHops(shape, options.networkMaxHopM)]));
-    writeNetwork(dataDir, buildNetwork(shapedTrips, routes, onTrack, options.networkModes));
-}
-
-/** `shape` split at every hop between its points longer than `maxHopM`, the hops left out. */
-function withoutLongHops(shape: ShapeGeometry, maxHopM: number): ShapeGeometry {
-    return shape.flatMap(line => {
-        const pieces: (typeof line)[] = [[]];
-        line.forEach((p, i) => {
-            const prev = line[i - 1];
-            if (prev && distanceM({ lat: prev[1], lon: prev[0] }, { lat: p[1], lon: p[0] }) > maxHopM) pieces.push([]);
-            pieces.at(-1)!.push(p);
-        });
-        return pieces.filter(piece => piece.length >= 2);
-    });
+    console.log(`pfaedle drew ${shapes.size} of ${patterns} stop runs, shaping ${Object.keys(shaped).length} of ${tripStops.size} trips`);
+    writeShapesAndNetwork(dataDir, shaped, shapes, tripRoutes, routes, options.networkModes, options.networkMaxHopM);
 }

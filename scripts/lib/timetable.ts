@@ -1,13 +1,14 @@
 import path from 'node:path';
 import type AdmZip from 'adm-zip';
-import type { DepartureBucketFile, DepartureExtras, DepartureRow, ParentChildMap, TripStop, TripWindow, TripWindowsFile } from './contract.ts';
-import { BUCKET_STATIONS_KEY, DEPARTURE_BUCKETS_DIR, departuresBucketId, parentIndex, TRIP_BUCKETS_DIR } from './contract.ts';
+import type { DepartureExtras, ParentChildMap, StopDeparture, StopFeature, TripStop, TripWindow, TripWindowsFile } from './contract.ts';
+import { DEPARTURE_BUCKETS_DIR, TRIP_BUCKETS_DIR } from './contract.ts';
 import { readTable } from './feed.ts';
 import { readServiceDates } from './calendar.ts';
 import { formatTime, padTime, timeToMinutes, timeToOffsetMs, type ServiceDay } from './time.ts';
 import { roundCoord } from './geo.ts';
 import { buildTripBuckets } from './trip-buckets.ts';
-import { chunkBy, sortDepartures, writeChunks } from './emit.ts';
+import { buildDepartureBuckets } from './departure-buckets.ts';
+import { writeChunks } from './emit.ts';
 
 /*
  * One timetable pipeline for every city that publishes departures and trips (Brno, Prešov, DÚK):
@@ -145,7 +146,7 @@ export function readGtfsTimetable(zip: AdmZip, days: readonly ServiceDay[], opts
     return { trips, activeTrips, calls, callsInFeedOrder, stopRoutes };
 }
 
-/** A boarding at one stop, as `buildDepartures` turns it into one row per service day. */
+/** A boarding at one stop, on every day its trip runs. */
 export interface Boarding {
     tripId: string;
     stopId: string;
@@ -167,23 +168,34 @@ export interface DepartingTrip {
 }
 
 /**
- * Each stop's departure rows, one per boarding and service day, in the order given. `extrasOf` adds a row's
- * optional data (held connections, continuations) for its day.
+ * Each stop's departures in the order given, a boarding once for all of `days` it has the same extras on.
+ * `extrasOf` gives a boarding's optional data (held connections, continuations) for a day.
  */
 export function buildDepartures(
     boardings: Iterable<Boarding>,
     tripOf: (tripId: string) => DepartingTrip,
+    days: readonly ServiceDay[],
     extrasOf?: (boarding: Boarding, day: ServiceDay) => DepartureExtras | undefined,
-): Map<string, DepartureRow[]> {
-    const departuresByStop = new Map<string, DepartureRow[]>();
+): Map<string, StopDeparture[]> {
+    const departuresByStop = new Map<string, StopDeparture[]>();
     for (const b of boardings) {
         const trip = tripOf(b.tripId);
         let deps = departuresByStop.get(b.stopId);
         if (!deps) { deps = []; departuresByStop.set(b.stopId, deps); }
+        const byExtras = new Map<string | undefined, StopDeparture>();
         for (const day of trip.dates) {
-            const row: DepartureRow = [b.tripId, trip.routeId, b.headsign ?? trip.headsign, day.midnight + b.offsetMs, trip.wheelchair, b.isRequestStop ? 1 : 0];
             const extras = extrasOf?.(b, day);
-            deps.push(extras ? [...row, extras] : row);
+            const key = extras && JSON.stringify(extras);
+            let departure = byExtras.get(key);
+            if (!departure) {
+                departure = {
+                    tripId: b.tripId, routeId: trip.routeId, headsign: b.headsign ?? trip.headsign, offsetMs: b.offsetMs, dayFlags: 0,
+                    wheelchair: trip.wheelchair, isRequestStop: b.isRequestStop, ...(extras ? { extras } : {}),
+                };
+                byExtras.set(key, departure);
+                deps.push(departure);
+            }
+            departure.dayFlags |= 1 << days.indexOf(day);
         }
     }
     return departuresByStop;
@@ -234,29 +246,18 @@ export function gtfsWindow(trip: ActiveTrip, calls: readonly Call[]): WindowedTr
     return { dates: trip.dates, startMin: timeToMinutes(calls[0]!.departure), endMin: timeToMinutes(calls[calls.length - 1]!.departure) };
 }
 
-/**
- * Writes `departure_buckets/`: each stop's rows in time order, a station's platforms in their station's bucket,
- * and in each bucket the platforms of its stations (`$stations`).
- */
-export function writeDepartures(dir: string, departuresByStop: Map<string, DepartureRow[]>, parentChildMap: ParentChildMap): void {
-    sortDepartures(departuresByStop);
-    const parentOf = parentIndex(parentChildMap);
-    const buckets: Map<string, DepartureBucketFile> = chunkBy(departuresByStop, (id) => departuresBucketId(id, parentOf));
-    for (const [station, platforms] of Object.entries(parentChildMap)) {
-        const bucketId = departuresBucketId(station, parentOf);
-        let bucket = buckets.get(bucketId);
-        if (!bucket) { bucket = {}; buckets.set(bucketId, bucket); }
-        (bucket[BUCKET_STATIONS_KEY] ??= {})[station] = platforms;
-    }
-    writeChunks(path.join(dir, DEPARTURE_BUCKETS_DIR), buckets);
-    console.log(`Wrote ${buckets.size} departure buckets for ${departuresByStop.size} stops`);
+/** Writes `departure_buckets/`. */
+export function writeDepartures(dir: string, departuresByStop: ReadonlyMap<string, readonly StopDeparture[]>, parentChildMap: ParentChildMap, days: readonly ServiceDay[]): void {
+    const buckets = buildDepartureBuckets(departuresByStop, parentChildMap, days);
+    const largest = writeChunks(path.join(dir, DEPARTURE_BUCKETS_DIR), buckets);
+    console.log(`Wrote ${buckets.size} departure buckets for ${departuresByStop.size} stops, largest ${(largest / 1024).toFixed(0)}KB`);
 }
 
 /** Writes `trip_buckets/`: each trip's stops with its window, days and route. */
 export function writeTrips(dir: string, tripStops: Map<string, TripStop[]>, windows: TripWindowsFile, tripRoutes: Record<string, string>): void {
     const buckets = buildTripBuckets(tripStops, windows, tripRoutes);
-    writeChunks(path.join(dir, TRIP_BUCKETS_DIR), buckets);
-    console.log(`Wrote ${buckets.size} trip buckets for ${tripStops.size} trips`);
+    const largest = writeChunks(path.join(dir, TRIP_BUCKETS_DIR), buckets);
+    console.log(`Wrote ${buckets.size} trip buckets for ${tripStops.size} trips, largest ${(largest / 1024).toFixed(0)}KB`);
 }
 
 /** Where a trip's stop is and what it is called, for its `TripStop`. */
@@ -266,6 +267,13 @@ export interface StopPlace {
     lon?: number;
     zone_id: string | null;
 }
+
+/** The place of each stop, by id. */
+export const stopPlaces = (features: readonly StopFeature[]): Map<string, StopPlace> =>
+    new Map(features.map(({ properties, geometry }) => {
+        const [lon, lat] = geometry.coordinates;
+        return [properties.stop_id, { name: properties.stop_name, lon, lat, zone_id: properties.zone_id }];
+    }));
 
 /** A GTFS call as a published trip stop, at `place` when the stop list knows it. */
 export const gtfsTripStop = (call: Call, place: StopPlace | undefined, extra: Partial<TripStop> = {}): TripStop => ({
@@ -316,7 +324,7 @@ export interface PlacedTrip extends DepartingTrip {
  * last and the alight-only ones; its window runs from leaving its first stop until leaving its last.
  */
 export function placedTripTables(trips: ReadonlyMap<string, PlacedTrip>, days: readonly ServiceDay[]): {
-    departuresByStop: Map<string, DepartureRow[]>;
+    departuresByStop: Map<string, StopDeparture[]>;
     stopRoutes: Map<string, Set<string>>;
     tripStops: Map<string, TripStop[]>;
     tripRoutes: Record<string, string>;
@@ -347,7 +355,7 @@ export function placedTripTables(trips: ReadonlyMap<string, PlacedTrip>, days: r
         })));
     }
 
-    const departuresByStop = buildDepartures(boardings, tripId => trips.get(tripId)!);
+    const departuresByStop = buildDepartures(boardings, tripId => trips.get(tripId)!, days);
     const windows = tripWindows([...trips].map(([tripId, t]) => [tripId, {
         dates: t.dates,
         startMin: t.calls[0]!.departure,

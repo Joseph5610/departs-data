@@ -32,7 +32,7 @@ const CONFIG = {
     OPERATOR_ID: '25512897',
 
     /** Yesterday, today and tomorrow. */
-    DAY_OFFSETS: [-1, 0, 1],
+    DAY_OFFSETS: [-1, 0, 1, 2],
     /** JDF stop names the ArcGIS layer spells otherwise. */
     STOP_ALIASES: { 'Velký Beranov,Obec': 'V.Beranov,Obec', 'Vysoká škola polytechnická': 'VŠPJ' } as Record<string, string>,
     /** Platforms on the exact same point are fanned out on a circle this wide, as elsewhere. */
@@ -193,7 +193,7 @@ async function main(): Promise<void> {
 
     writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, routes, tripRoutes, tripWindows: windows, stopRoutes: platformRoutes, tripCalls: [...tripStops.values()].map(stops => stops.map(stop => stop.stop_id)) });
     console.log(`Wrote ${served.length} stations and ${Object.keys(routes).length} routes`);
-    writeDepartures(DATA_DIR, departuresByStop, parentChildMapOf(features));
+    writeDepartures(DATA_DIR, departuresByStop, parentChildMapOf(features), days);
     writeTrips(DATA_DIR, tripStops, windows, tripRoutes);
     writeFeedIndex(DATA_DIR, ELP_STATIONS_FILE, elpStationIds(served));
 
