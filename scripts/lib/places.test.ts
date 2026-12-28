@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { RouteInfo, StopsFile } from './contract.ts';
-import { nationalNumbers, networkOf, pairStations, placeLinks, type PlaceOverrides, type RegisterStop } from './places.ts';
+import { coverageCell } from './coverage.ts';
+import { coveredCells, nationalNumbers, networkOf, pairStations, placeLinks, type PlaceOverrides, type RegisterStop } from './places.ts';
 
 const ROUTES: Record<string, RouteInfo> = {
     R: { name: 'R18', type: 'train', route_color: '#000000' },
@@ -116,4 +117,25 @@ test('a pair seen far less than its rival is a slip of the feed', () => {
     const b = network('duk', [{ id: 'B', name: 'Náves', platforms: [['B1', 0, 'B'], ['B2', 20, 'B']] }]);
 
     assert.deepEqual(link(a, b, { trips: [['A1', 'B1', 5], ['A1', 'B2', 1], ['A2', 'B2', 5]] }).platforms, [['A1', 'B1'], ['A2', 'B2']]);
+});
+
+test('a cell is covered where the other network has all its stops, for platforms only without entrances', () => {
+    const CELL_M = 4_000;
+    const file: StopsFile = {
+        version: 1,
+        stations: [{ id: 'shared', name: 'A', pos: at(0) }, { id: 'half', name: 'B', pos: at(CELL_M) }, { id: 'own', name: 'C', pos: at(2 * CELL_M) }],
+        platforms: [
+            { id: 'shared1', station: 'shared', pos: at(0), routes: ['B'] },
+            { id: 'half1', station: 'half', pos: at(CELL_M), routes: ['B'] },
+            { id: 'half2', station: 'half', pos: at(CELL_M), routes: ['B'] },
+            { id: 'own1', station: 'own', pos: at(2 * CELL_M), routes: ['B'] },
+        ],
+        entrances: [],
+    };
+    const ids = { stations: ['shared', 'half'], platforms: ['shared1', 'half1'] };
+    const [first, second] = [coverageCell(...at(0)), coverageCell(...at(CELL_M))];
+
+    assert.deepEqual(coveredCells(networkOf('duk', file, ROUTES), ids), { stations: { [first]: 1, [second]: 2 }, platforms: { [first]: 1 } });
+    const withEntrance = { ...file, entrances: [{ id: 'E1', station: 'shared', name: '1', pos: at(0) }] };
+    assert.deepEqual(coveredCells(networkOf('duk', withEntrance, ROUTES), ids), { stations: { [first]: 1, [second]: 2 }, platforms: {} });
 });

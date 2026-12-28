@@ -561,6 +561,18 @@ export interface PlaceLinks {
     platforms: Array<[string, string]>;
     /** Lines both run at a station they share: `[mode, name, name]` (`shared-lines.ts`). A line may pair with several of the other network's. */
     lines: Array<[RouteInfo['type'], string, string]>;
+    /** Where each network has nothing the other lacks, so departs-app, showing the other, need not load it for the map. */
+    covered: [CoveredCells, CoveredCells];
+}
+
+/**
+ * Cells of a network's coverage grid (`COVERAGE_CELL_DEG`) in which all its stations, and all its platforms, are the
+ * other network's too, each with its count in the `coverage.json` this was told from: another count there means the
+ * network has been rebuilt since and the cell may hold more.
+ */
+export interface CoveredCells {
+    stations: Record<string, number>;
+    platforms: Record<string, number>;
 }
 
 /** `metro_exits.json` (Prague): the metro car nearest to the way out, keyed by platform stop id. */

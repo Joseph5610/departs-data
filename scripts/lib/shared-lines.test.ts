@@ -10,7 +10,7 @@ type Lines = Record<string, [name: string, type: RouteInfo['type']]>;
 const network = (slug: string, lines: Lines, elsewhere: Lines = {}): Network => {
     const routes = Object.fromEntries(Object.entries({ ...lines, ...elsewhere }).map(([id, [name, type]]): [string, RouteInfo] => [id, { name, type, route_color: '#000000' }]));
     const station: StationPoint = { id: 'S', name: 'Náves', lon: 14, lat: 50, platforms: [], modes: new Set(), routes: new Set(Object.keys(lines)) };
-    return { slug, stations: [station], routes };
+    return { slug, stations: [station], routes, entrances: [], cells: {} };
 };
 /** Every line leaves the station at `minute`. */
 const timesOf = ({ stations: [station], routes }: Network, minute: number): StationTimes =>

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COVERAGE_CELL_DEG, COVERAGE_FILE, FEED_INDEX_DIR, RETIRED_OUTPUTS, ROUTES_FILE, SCHEDULE_DIR, STOPS_FILE, type CoverageFile, type ModeColors, type StopsFile, type RouteInfo, type StopFeature, type TripWindowsFile } from './contract.ts';
+import { coverageCells } from './coverage.ts';
 import { writeStopSearch, type StopSearchOptions } from './stop-search.ts';
 import { publishedRoutes } from './route-types.ts';
 import { buildScheduleFiles } from './schedule.ts';
@@ -100,11 +101,7 @@ function writeStopsFile(dir: string, file: StopsFile, routes: RouteLookup): void
 
 /** Writes the grid of where the network has stops, counting each platform, with the network's mode colours. */
 function writeCoverage(dir: string, file: StopsFile, modeColors: ModeColors): void {
-    const cells: Record<string, number> = {};
-    for (const { pos: [lng, lat] } of file.platforms) {
-        const key = `${Math.floor(lng / COVERAGE_CELL_DEG)}|${Math.floor(lat / COVERAGE_CELL_DEG)}`;
-        cells[key] = (cells[key] ?? 0) + 1;
-    }
+    const cells = coverageCells(file.platforms);
     const coverage: CoverageFile = { cell: COVERAGE_CELL_DEG, cells, mode_colors: modeColors };
     const bytes = writeJson(dir, COVERAGE_FILE, coverage);
     console.log(`Wrote ${COVERAGE_FILE}: ${Object.keys(cells).length} cells, ${(bytes / 1024).toFixed(0)}KB`);

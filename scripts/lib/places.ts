@@ -4,7 +4,8 @@
  * know falls back on its modes, name and position. Within a pair of stations, platforms are paired by the trips
  * both networks list there (`shared-trips.ts`), and by position where they share none.
  */
-import type { PlaceLinks, RouteInfo, StopsFile } from './contract.ts';
+import type { CoveredCells, PlaceLinks, RouteInfo, StopsFile } from './contract.ts';
+import { coverageCell, coverageCells } from './coverage.ts';
 import { distanceM, type Point } from './geo.ts';
 import type { SharedTrips } from './shared-trips.ts';
 import { isSameStopName } from './stop-names.ts';
@@ -44,8 +45,8 @@ export interface StationPoint extends Point { id: string; name: string; platform
 /** Two networks' stations at one place. */
 export type StationPair = [StationPoint, StationPoint];
 
-/** A network's boardable stations. */
-export interface Network { slug: string; stations: StationPoint[]; routes: Readonly<Record<string, RouteInfo>> }
+/** A network's boardable stations; `cells` counts all its platforms (`coverageCells`). */
+export interface Network { slug: string; stations: StationPoint[]; routes: Readonly<Record<string, RouteInfo>>; entrances: Point[]; cells: Readonly<Record<string, number>> }
 
 export function networkOf(slug: string, file: StopsFile, routes: Readonly<Record<string, RouteInfo>>): Network {
     const platformsOf = new Map<string, PlatformPoint[]>();
@@ -63,7 +64,7 @@ export function networkOf(slug: string, file: StopsFile, routes: Readonly<Record
         if (!platforms) return [];
         return [{ id: s.id, name: s.name, lon: s.pos[0], lat: s.pos[1], platforms, modes: new Set(platforms.flatMap(p => [...p.modes])), routes: routesOf.get(s.id)! }];
     });
-    return { slug, stations, routes };
+    return { slug, stations, routes, entrances: file.entrances.map(({ pos: [lon, lat] }) => ({ lon, lat })), cells: coverageCells(file.platforms) };
 }
 
 /** Points on a grid, so those near one are in its nine cells. */
@@ -257,7 +258,7 @@ export function pairStations(a: Network, b: Network, numbersOf: (network: Networ
 }
 
 /** What the networks of `pairs` share, their platforms paired by the `trips` these share, else by position. */
-export function placeLinks(networks: [string, string], pairs: readonly StationPair[], trips: SharedTrips): Omit<PlaceLinks, 'lines'> {
+export function placeLinks(networks: [string, string], pairs: readonly StationPair[], trips: SharedTrips): Omit<PlaceLinks, 'lines' | 'covered'> {
     const counts: TripCounts = new Map(trips.map(([a, b, count]) => [pairKey(a, b), count]));
     const platforms: Array<[string, string]> = [];
     const extras: Array<[string, string]> = [];
@@ -273,4 +274,24 @@ export function placeLinks(networks: [string, string], pairs: readonly StationPa
     }
     const byIds = (p: [string, string], q: [string, string]) => p[0].localeCompare(q[0]) || p[1].localeCompare(q[1]);
     return { networks, stations: pairs.map(([x, y]): [string, string] => [x.id, y.id]).sort(byIds), platforms: [...platforms.sort(byIds), ...extras.sort(byIds)] };
+}
+
+/** The cells of `network`'s grid with nothing but stations, and nothing but platforms, whose ids are `shared`. */
+export function coveredCells(network: Network, shared: { stations: Iterable<string>; platforms: Iterable<string> }): CoveredCells {
+    const [stations, platforms] = [new Set(shared.stations), new Set(shared.platforms)];
+    const cells = { stations: new Set<string>(), platforms: new Set<string>() };
+    const own = { stations: new Set<string>(), platforms: new Set<string>() };
+    for (const station of network.stations) {
+        const isShared = stations.has(station.id);
+        // A station counts in its platforms' cells too: the grid has those, not always its own.
+        for (const { lon, lat } of [station, ...station.platforms]) (isShared ? cells : own).stations.add(coverageCell(lon, lat));
+        for (const { id, lon, lat } of station.platforms) (platforms.has(id) ? cells : own).platforms.add(coverageCell(lon, lat));
+    }
+    // The map draws a network's entrances whoever else has their station.
+    for (const { lon, lat } of network.entrances) own.platforms.add(coverageCell(lon, lat));
+    const covered = (kind: 'stations' | 'platforms') => Object.fromEntries([...cells[kind]].sort().flatMap((cell) => {
+        const count = network.cells[cell];
+        return count === undefined || own[kind].has(cell) ? [] : [[cell, count]];
+    }));
+    return { stations: covered('stations'), platforms: covered('platforms') };
 }
