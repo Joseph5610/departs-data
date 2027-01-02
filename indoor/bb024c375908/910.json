@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"LineString","coordinates":[[14.129535,50.541609],[14.129484,50.541501]]},"properties":{"k":"steps","lv":[0]}},{"type":"Feature","geometry":{"type":"LineString","coordinates":[[14.135306,50.542149],[14.135325,50.542186]]},"properties":{"k":"steps","lv":[0],"name":"Sokolovská"}}]}

@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[17.961095,49.474251]},"properties":{"k":"shop","lv":[0]}},{"type":"Feature","geometry":{"type":"LineString","coordinates":[[17.96167,49.474213],[17.961752,49.47419]]},"properties":{"k":"steps","lv":[0]}}]}

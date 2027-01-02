@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"LineString","coordinates":[[14.124096,50.678673],[14.124375,50.678675]]},"properties":{"k":"steps","lv":[0]}},{"type":"Feature","geometry":{"type":"LineString","coordinates":[[14.124028,50.678906],[14.124165,50.678859],[14.1244,50.678827]]},"properties":{"k":"steps","lv":[0]}}]}
