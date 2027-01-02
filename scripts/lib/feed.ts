@@ -6,13 +6,6 @@ import AdmZip from 'adm-zip';
 import { parse } from 'csv-parse/sync';
 import { BuildFailure } from './failure.ts';
 
-export type CsvRow = Record<string, string>;
-
-/** Both line endings within one file: IDZK appends LF-ended train rows to CRLF-ended tables. */
-export function parseCSV(buffer: Buffer): CsvRow[] {
-    return parse(buffer, { columns: true, skip_empty_lines: true, bom: true, trim: false, record_delimiter: ['\r\n', '\n'] }) as CsvRow[];
-}
-
 /** A row whose declared-required columns are known present, and whose optional ones may be absent. */
 export type Row<R extends string, O extends string> = Record<R, string> & Partial<Record<O, string>>;
 
@@ -26,23 +19,29 @@ export interface TableSpec<R extends string, O extends string> {
 
 /**
  * Reads a GTFS table and checks its header once, so a feed that drops a column fails here with the
- * column named, instead of silently producing `undefined` keys hundreds of lines downstream.
+ * column named, instead of silently producing `undefined` keys hundreds of lines downstream. `keep` drops
+ * rows as they are read, for a table too large to hold whole.
  */
-export function readTable<R extends string, O extends string = never>(zip: AdmZip, name: string, spec: TableSpec<R, O>): Row<R, O>[] {
+export function readTable<R extends string, O extends string = never>(zip: AdmZip, name: string, spec: TableSpec<R, O>, keep?: (row: Row<R, O>) => boolean): Row<R, O>[] {
     const entry = zip.getEntry(name);
     if (!entry) {
         if (spec.fileOptional) return [];
         throw new BuildFailure('source_broken', `${name} missing from GTFS zip`);
     }
-    const rows = parseCSV(entry.getData());
-    const first = rows[0];
-    if (first) {
-        const missing = spec.required.filter(c => !(c in first));
-        if (missing.length > 0) {
-            throw new BuildFailure('source_broken', `${name} is missing required column(s): ${missing.join(', ')}. Found: ${Object.keys(first).join(', ')}`);
-        }
-    }
-    return rows as Row<R, O>[];
+    return parse(entry.getData(), {
+        columns: (header: string[]) => {
+            const missing = spec.required.filter(c => !header.includes(c));
+            if (missing.length > 0) {
+                throw new BuildFailure('source_broken', `${name} is missing required column(s): ${missing.join(', ')}. Found: ${header.join(', ')}`);
+            }
+            return header;
+        },
+        skip_empty_lines: true,
+        bom: true,
+        // Both line endings within one file: IDZK appends LF-ended train rows to CRLF-ended tables.
+        record_delimiter: ['\r\n', '\n'],
+        ...(keep ? { on_record: (row: Row<R, O>) => (keep(row) ? row : null) } : {}),
+    }) as unknown as Row<R, O>[];
 }
 
 export async function fetchJson<T>(url: string): Promise<T> {

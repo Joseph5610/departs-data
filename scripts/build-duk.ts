@@ -3,7 +3,7 @@ import path from 'node:path';
 import type AdmZip from 'adm-zip';
 import type { ModeColors, RouteInfo } from './lib/contract.ts';
 import { STATION_NAMES_FILE, STOP_TIMES_MATCH_WINDOW } from './lib/contract.ts';
-import { downloadSpojenka, fetchJson, fetchOrSnapshot, parseCSV, readTable } from './lib/feed.ts';
+import { downloadSpojenka, fetchJson, fetchOrSnapshot, readTable } from './lib/feed.ts';
 import { czechHolidays, getServiceDays, timeToMinutes, type ServiceDay } from './lib/time.ts';
 import { distanceM, fanOutColocated, type Point } from './lib/geo.ts';
 import { readServiceDates } from './lib/calendar.ts';
@@ -251,8 +251,7 @@ interface StationCall extends TrainCall { station: { name: string; lat: number; 
 
 /**
  * Trains calling at a DÚK tariff stop or station on `days`, as timetable trips with their routes, boarded
- * at the Portabo rail post of each station. stop_times is too large to parse whole, so only the rows of
- * the trains kept are; Spojenka puts trip_id first.
+ * at the Portabo rail post of each station.
  */
 function readTrains(zip: AdmZip, days: ServiceDay[], railPostAt: (station: Point) => RailPost | null): { trips: Map<string, PlacedTrip>; routes: Record<string, RouteInfo> } {
     const railRoutes = new Map(readTable(zip, 'routes.txt', { required: ['route_id', 'route_type', 'route_short_name'] })
@@ -278,32 +277,10 @@ function readTrains(zip: AdmZip, days: ServiceDay[], railPostAt: (station: Point
     };
     const isDukStop = (stopId: string) => (stopById.get(stopId)?.zone_id ?? '').split(',').some(z => CONFIG.RAIL_DUK_ZONE.test(z));
 
-    const entry = zip.getEntry('stop_times.txt');
-    if (!entry) throw new BuildFailure('source_broken', 'stop_times.txt missing from rail GTFS');
-    const data = entry.getData();
-    let pos = data.indexOf(0x0a) + 1;
-    const header = data.toString('utf8', 0, pos).replace(/^\uFEFF/, '').trim().split(',');
-    if (header[0] !== 'trip_id') throw new BuildFailure('source_broken', `stop_times.txt must start with trip_id, found ${header.join(',')}`);
-    const col = (name: string) => {
-        const i = header.indexOf(name);
-        if (i < 0) throw new BuildFailure('source_broken', `stop_times.txt is missing ${name}`);
-        return i;
-    };
-    const [stopCol, arrivalCol, departureCol, sequenceCol] = ['stop_id', 'arrival_time', 'departure_time', 'stop_sequence'].map(col) as [number, number, number, number];
-    const pickupCol = header.indexOf('pickup_type');
-    const dropOffCol = header.indexOf('drop_off_type');
-    const rowsOf = new Map<string, string[][]>();
-    while (pos < data.length) {
-        let end = data.indexOf(0x0a, pos);
-        if (end < 0) end = data.length;
-        const comma = data.indexOf(0x2c, pos);
-        if (comma > pos && comma < end && trains.has(data.toString('utf8', pos, comma))) {
-            const line = data.toString('utf8', pos, end).trim();
-            const fields = line.includes('"') ? Object.values(parseCSV(Buffer.from(`${header.join(',')}\n${line}`))[0] ?? {}) : line.split(',');
-            rowsOf.getOrInsertComputed(fields[0]!, () => []).push(fields);
-        }
-        pos = end + 1;
-    }
+    const stopTimes = readTable(zip, 'stop_times.txt', {
+        required: ['trip_id', 'stop_id', 'stop_sequence', 'arrival_time', 'departure_time'], optional: ['pickup_type', 'drop_off_type'],
+    }, row => trains.has(row.trip_id));
+    const rowsOf = Map.groupBy(stopTimes, row => row.trip_id);
 
     const postOf = new Map<string, RailPost | null>();
     const railPostOf = (station: { stop_id: string; stop_lat: string; stop_lon: string }) =>
@@ -311,20 +288,20 @@ function readTrains(zip: AdmZip, days: ServiceDay[], railPostAt: (station: Point
 
     const runs: (TrainRun<StationCall> & { line: string; headsign: string; wheelchair: number })[] = [];
     for (const [tripId, train] of trains) {
-        const rows = (rowsOf.get(tripId) ?? []).sort((a, b) => Number(a[sequenceCol]) - Number(b[sequenceCol]));
-        const stations = rows.map(r => stationOf(r[stopCol]!));
+        const rows = (rowsOf.get(tripId) ?? []).sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));
+        const stations = rows.map(r => stationOf(r.stop_id));
         if (rows.length < 2 || stations.some(s => !s)) continue;
-        if (!rows.some((r, i) => isDukStop(r[stopCol]!) || railPostOf(stations[i]!))) continue;
-        const isFlagged = (r: string[], c: number) => c >= 0 && (r[c] === '2' || r[c] === '3');
+        if (!rows.some((r, i) => isDukStop(r.stop_id) || railPostOf(stations[i]!))) continue;
+        const isOnRequest = (type: string | undefined) => type === '2' || type === '3';
         runs.push({
             ...train,
             calls: acrossMidnight(rows.map((r, i) => ({
                 stationId: stations[i]!.stop_id,
                 station: { name: stations[i]!.stop_name, lat: Number(stations[i]!.stop_lat), lon: Number(stations[i]!.stop_lon) },
-                arrival: timeToMinutes(r[arrivalCol] || r[departureCol]!),
-                departure: timeToMinutes(r[departureCol] || r[arrivalCol]!),
-                isRequestStop: isFlagged(r, pickupCol) || isFlagged(r, dropOffCol),
-                alightOnly: pickupCol >= 0 && r[pickupCol] === '1',
+                arrival: timeToMinutes(r.arrival_time || r.departure_time),
+                departure: timeToMinutes(r.departure_time || r.arrival_time),
+                isRequestStop: isOnRequest(r.pickup_type) || isOnRequest(r.drop_off_type),
+                alightOnly: r.pickup_type === '1',
             }))),
         });
     }
