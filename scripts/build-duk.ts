@@ -35,6 +35,8 @@ const CONFIG = {
     CITY: 'duk',
     TIMEZONE: 'Europe/Prague',
     STATIONS_URL: 'https://tabule.portabo.cz/api/v1-tabule/cis/GetStations',
+    /** The stations as last fetched; Portabo refuses connections from abroad, so CI builds from this. A local build that reaches it refreshes the file. */
+    STATIONS_SNAPSHOT_FILE: path.join(import.meta.dirname, 'duk-stations.json'),
     /** Spojenka's merged national timetable; republished daily around 04:35 local time. */
     RAIL_GTFS_URL: 'https://www.spojenka.cz/jrdata/jizdnirady-gtfs.zip',
     RAIL_ROUTE_TYPE: '2',
@@ -162,10 +164,22 @@ interface NodeIndex {
     names: Record<string, string>;
 }
 
+async function fetchPosts(): Promise<PortaboPost[]> {
+    try {
+        const payload = await fetchJson<{ ItemList?: PortaboPost[] }>(CONFIG.STATIONS_URL, 'STATIONS_JSON');
+        if (!Array.isArray(payload.ItemList) || payload.ItemList.length === 0) throw new BuildFailure('source_broken', 'Portabo answered without stations');
+        fs.writeFileSync(CONFIG.STATIONS_SNAPSHOT_FILE, JSON.stringify({ ItemList: payload.ItemList }) + '\n');
+        return payload.ItemList;
+    } catch (err) {
+        if (!fs.existsSync(CONFIG.STATIONS_SNAPSHOT_FILE)) throw err;
+        console.log(`::warning::Portabo stations unreachable (${err instanceof Error ? err.message : String(err)}); building from ${path.basename(CONFIG.STATIONS_SNAPSHOT_FILE)}`);
+        return (JSON.parse(fs.readFileSync(CONFIG.STATIONS_SNAPSHOT_FILE, 'utf8')) as { ItemList: PortaboPost[] }).ItemList;
+    }
+}
+
 /** Portabo nodes with a usable position, plus exact-name, alternate-name and town-less-suffix indexes over them. */
 async function fetchNodes(): Promise<NodeIndex> {
-    const payload = await fetchJson<{ ItemList?: PortaboPost[] }>(CONFIG.STATIONS_URL, 'STATIONS_JSON');
-    const posts = payload.ItemList ?? [];
+    const posts = await fetchPosts();
 
     const [west, south, east, north] = CONFIG.POST_BOUNDS;
     const postsByNode = new Map<string | number, PortaboPost[]>();
