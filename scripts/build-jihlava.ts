@@ -2,16 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ELP_STATIONS_FILE, STOP_TIMES_MATCH_WINDOW, type ModeColors, type RouteInfo } from './lib/contract.ts';
 import { fetchJson, fetchOrSnapshot } from './lib/feed.ts';
-import { czechHolidays, getServiceDays, type ServiceDay } from './lib/time.ts';
-import { placedTripTables, type PlacedCall, type PlacedTrip } from './lib/timetable.ts';
+import { czechHolidays, getServiceDays } from './lib/time.ts';
+import { placedTripTables } from './lib/timetable.ts';
 import { writeCity } from './lib/city.ts';
 import { outputDir, safetyCheck, writeFeedIndex } from './lib/emit.ts';
 import { writeDrawnShapes } from './lib/drawn-shapes.ts';
 import type { NetworkMode } from './lib/network.ts';
 import { fanOutPlatforms, gtfsStopFeatures, type GtfsStop } from './lib/stops.ts';
 import { modeColor } from './lib/route-types.ts';
-import { SYMBOL } from './lib/jdf.ts';
-import { forEachRunningTrip, isReversed, jdfTripId, loadCisTimetables, regularTimetable, tripStopTimes, type Timetable } from './lib/jdf-timetable.ts';
+import { jdfLineName, loadCisTimetables, placeTrips, regularTimetable } from './lib/jdf-timetable.ts';
 import { callPlatform, elpPlatformCodes, elpStationIds, elpStations, stationLines, stationNamed, type ElpStation, type ElpStopRow } from './lib/jihlava-stops.ts';
 import { BuildFailure, runBuild } from './lib/failure.ts';
 
@@ -33,7 +32,6 @@ const CONFIG = {
 
     /** JDF stop names the ArcGIS layer spells otherwise. */
     STOP_ALIASES: { 'Velký Beranov,Obec': 'V.Beranov,Obec', 'Vysoká škola polytechnická': 'VŠPJ' } as Record<string, string>,
-    UNMATCHED_REPORT_COUNT: 15,
 
     /** The network's mode colours (`ModeColors`), as departs-app draws them: the app's own, as for Prešov. */
     MODE_COLORS: { trolleybus: '#13856B', bus: '#1C7CC0' } satisfies ModeColors,
@@ -96,7 +94,7 @@ async function main(): Promise<void> {
     const dropped: string[] = [];
     for (const [line, timetables] of timetablesByLine) {
         const { routeType } = regularTimetable(timetables);
-        const name = (timetables.find(t => t.designation)?.designation ?? String(Number(line.slice(-3)))).toUpperCase();
+        const name = jdfLineName(line, timetables).toUpperCase();
         // A layer that lists no lines at all says nothing about which run, so then every line is kept.
         if (cityLines.size > 0 && !cityLines.has(name)) {
             timetablesByLine.delete(line);
@@ -110,52 +108,14 @@ async function main(): Promise<void> {
 
     // --- ACTIVE TRIPS ---
     const days = getServiceDays(CONFIG.TIMEZONE, czechHolidays);
-    const stationsOf = new Map<Timetable, Map<string, ElpStation | null>>();
-    const activeTrips = new Map<string, PlacedTrip & { dates: ServiceDay[] }>();
-    const unmatched = new Map<string, number>();
-    forEachRunningTrip(timetablesByLine, days, ({ line, timetable, timetableIdx, spoj, trip, day }) => {
-        const stationOf = stationsOf.getOrInsertComputed(timetable, () =>
-            new Map([...timetable.stops].map(([id, stop]) => [id, stationNamed(CONFIG.STOP_ALIASES[stop.name] ?? stop.name, stations)])));
-
-        const tripId = jdfTripId(spoj, line, timetableIdx);
-        const existing = activeTrips.get(tripId);
-        if (existing) {
-            existing.dates.push(day);
-            return;
-        }
-
-        // A stop the layer does not list stays in the timeline; it only has no map point or board.
-        const stopTimes = tripStopTimes(trip, isReversed(spoj));
-        const callStations = stopTimes.map(st => stationOf.get(st.stopId) ?? null);
-        const lineName = routes[line]!.name;
-        const calls = stopTimes.map((st, i): PlacedCall => {
-            const station = callStations[i]!;
-            const name = station?.name ?? timetable.stops.get(st.stopId)?.name ?? '';
-            if (!station) unmatched.set(name, (unmatched.get(name) ?? 0) + 1);
-            const later = new Set(callStations.slice(i + 1).flatMap(s => (s ? [s.id] : [])));
-            const platform = station ? callPlatform(station, lineName, later, callStations.slice(i + 1).find(s => s !== null) ?? null) : null;
-            return {
-                arrival: st.arrival,
-                departure: st.departure,
-                boardAt: platform?.id ?? null,
-                stopId: platform?.id ?? '',
-                name,
-                at: platform,
-                zoneId: null,
-                isRequestStop: st.symbols.has(SYMBOL.REQUEST_STOP),
-            };
-        });
-        if (calls.length < 2) return;
-        activeTrips.set(tripId, {
-            routeId: line,
-            headsign: calls[calls.length - 1]!.name,
-            wheelchair: trip.symbols.has(SYMBOL.WHEELCHAIR) ? 1 : 0,
-            dates: [day],
-            calls,
-        });
+    const activeTrips = placeTrips<ElpStation>(timetablesByLine, days, {
+        stationsOf: timetable => new Map([...timetable.stops].map(([id, stop]) => [id, stationNamed(CONFIG.STOP_ALIASES[stop.name] ?? stop.name, stations)])),
+        callAt: (station, line, later) => {
+            const placedLater = later.filter(s => s !== null);
+            const platform = callPlatform(station, routes[line]!.name, new Set(placedLater.map(s => s.id)), placedLater[0] ?? null);
+            return { boardAt: platform?.id ?? null, stopId: platform?.id ?? '', at: platform, zoneId: null };
+        },
     });
-    const topUnmatched = [...unmatched].sort((a, b) => b[1] - a[1]).slice(0, CONFIG.UNMATCHED_REPORT_COUNT);
-    console.log(`Found ${activeTrips.size} active trips across ${days.map(d => d.str).join(', ')}; stops the layer lacks: ${topUnmatched.map(([name, n]) => `${name} ×${n}`).join(', ') || 'none'}`);
 
     const { departuresByStop, stopRoutes, tripStops, tripRoutes, windows } = placedTripTables(activeTrips, days);
     safetyCheck(departuresByStop.size, activeTrips.size, CONFIG.MIN_DEPARTURE_STOPS, CONFIG.MIN_ACTIVE_TRIPS);

@@ -2,6 +2,7 @@ import path from 'node:path';
 import AdmZip from 'adm-zip';
 import { downloadLargeZip } from './feed.ts';
 import type { ServiceDay } from './time.ts';
+import type { PlacedCall, PlacedTrip } from './timetable.ts';
 import {
     CALENDAR, LAYOUTS, NOT_VIA, PASSES, SYMBOL, TRIP_CODE_FIELDS, WEEKDAY_SYMBOLS,
     decodeJdf, jdfDate, jdfTime, parseRows,
@@ -167,7 +168,11 @@ const byPrecedence = (a: Timetable, b: Timetable) => Number(b.isDetour) - Number
 /** A line's regular timetable: the first that is no detour, since a detour may substitute buses for rail. */
 export const regularTimetable = (timetables: readonly Timetable[]): Timetable => timetables.find(t => !t.isDetour) ?? timetables[0]!;
 
-export interface RunningTrip {
+/** A line's name as riders know it: LinExt's, else the number its last three digits make. */
+export const jdfLineName = (line: string, timetables: readonly Timetable[]): string =>
+    timetables.find(t => t.designation)?.designation ?? String(Number(line.slice(-3)));
+
+interface RunningTrip {
     line: string;
     timetable: Timetable;
     /** Position of `timetable` among its line's, in precedence order: the trip id's `<timetable>` part less one. */
@@ -178,14 +183,14 @@ export interface RunningTrip {
 }
 
 /** A JDF trip's static id, `<spoj>-<line>-<timetable>`, which departs-app parses to match live vehicles by line. */
-export const jdfTripId = (spoj: string, line: string, timetableIdx: number): string => `${spoj}-${line}-${timetableIdx + 1}`;
+const jdfTripId = (spoj: string, line: string, timetableIdx: number): string => `${spoj}-${line}-${timetableIdx + 1}`;
 
 /**
  * Every trip that runs on one of `days`, once per day it runs. Of a line's timetables only the most
  * recently started valid ones apply on a day, and a trip number the first of them claims is not taken
  * from a later one, even where the first does not run it that day.
  */
-export function forEachRunningTrip(timetablesByLine: Map<string, Timetable[]>, days: readonly ServiceDay[], visit: (run: RunningTrip) => void): void {
+function forEachRunningTrip(timetablesByLine: Map<string, Timetable[]>, days: readonly ServiceDay[], visit: (run: RunningTrip) => void): void {
     for (const [line, timetables] of timetablesByLine) {
         for (const day of days) {
             const isValid = (t: Timetable) => t.validFrom <= day.str && (!t.validTo || day.str <= t.validTo);
@@ -255,4 +260,63 @@ export function tripStopTimes(trip: JdfTrip, reversed: boolean): JdfStopTime[] {
         out.push({ stopId: s.stopId, arrival: arr, departure: dep, symbols: s.symbols });
     }
     return out;
+}
+
+/** Most frequent unplaced stops named in the build's log. */
+const UNPLACED_REPORT_COUNT = 15;
+
+/** How a build places a timetable's stops on its network's stations. */
+export interface StopPlacer<Station extends { name: string }> {
+    /** The station of each JDF stop id of a timetable; a stop it cannot place is null or left out. */
+    stationsOf: (timetable: Timetable) => ReadonlyMap<string, Station | null>;
+    /** Where a trip of `line` calls at `station`, given the stations it calls at later (null where unplaced). */
+    callAt: (station: Station, line: string, later: readonly (Station | null)[]) => Pick<PlacedCall, 'boardAt' | 'stopId' | 'at' | 'zoneId'>;
+}
+
+/**
+ * The trips running on `days` as timetable trips, by static id, each with the days it runs. A stop without a
+ * station stays in the timeline; it only has no map point or board.
+ */
+export function placeTrips<Station extends { name: string }>(
+    timetablesByLine: Map<string, Timetable[]>,
+    days: readonly ServiceDay[],
+    { stationsOf, callAt }: StopPlacer<Station>,
+): Map<string, PlacedTrip> {
+    const trips = new Map<string, PlacedTrip & { dates: ServiceDay[] }>();
+    const stationsByTimetable = new Map<Timetable, ReadonlyMap<string, Station | null>>();
+    const unplaced = new Map<string, number>();
+    forEachRunningTrip(timetablesByLine, days, ({ line, timetable, timetableIdx, spoj, trip, day }) => {
+        const tripId = jdfTripId(spoj, line, timetableIdx);
+        const known = trips.get(tripId);
+        if (known) {
+            known.dates.push(day);
+            return;
+        }
+
+        const stationOf = stationsByTimetable.getOrInsertComputed(timetable, () => stationsOf(timetable));
+        const stopTimes = tripStopTimes(trip, isReversed(spoj));
+        if (stopTimes.length < 2) return;
+        const stations = stopTimes.map(st => stationOf.get(st.stopId) ?? null);
+        const calls = stopTimes.map(({ stopId, arrival, departure, symbols }, i): PlacedCall => {
+            const station = stations[i]!;
+            const stop = timetable.stops.get(stopId);
+            if (!station) {
+                const label = `${stop?.name ?? stopId} [${stop?.district ?? '?'}]`;
+                unplaced.set(label, (unplaced.get(label) ?? 0) + 1);
+            }
+            return {
+                arrival,
+                departure,
+                name: station?.name ?? stop?.name ?? '',
+                isRequestStop: symbols.has(SYMBOL.REQUEST_STOP),
+                ...(station ? callAt(station, line, stations.slice(i + 1)) : { boardAt: null, stopId: '', at: null, zoneId: null }),
+            };
+        });
+        trips.set(tripId, { routeId: line, headsign: calls.at(-1)!.name, wheelchair: trip.symbols.has(SYMBOL.WHEELCHAIR) ? 1 : 0, dates: [day], calls });
+    });
+
+    console.log(`Found ${trips.size} active trips across ${days.map(d => d.str).join(', ')}`);
+    const mostUnplaced = [...unplaced].sort((a, b) => b[1] - a[1]).slice(0, UNPLACED_REPORT_COUNT);
+    if (mostUnplaced.length > 0) console.log(`Calls at ${unplaced.size} stops without a place, most at ${mostUnplaced.map(([name, n]) => `${name} ×${n}`).join(', ')}`);
+    return trips;
 }

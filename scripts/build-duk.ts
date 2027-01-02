@@ -15,9 +15,8 @@ import { acrossMidnight, railLineName, trainTrips, type TrainCall, type TrainRun
 import { writeDrawnShapes } from './lib/drawn-shapes.ts';
 import { DUK_POST, displayName, dukNameKey, preferredNodes, type DukNode, type NodePlatform, type PortaboPost } from './lib/duk-stops.ts';
 import type { NetworkMode } from './lib/network.ts';
-import { SYMBOL } from './lib/jdf.ts';
 import { modeColor } from './lib/route-types.ts';
-import { forEachRunningTrip, isReversed, jdfTripId, loadCisTimetables, regularTimetable, tripStopTimes, type JdfStop, type Timetable, type TimetableHeader } from './lib/jdf-timetable.ts';
+import { isReversed, jdfLineName, loadCisTimetables, placeTrips, regularTimetable, tripStopTimes, type JdfStop, type Timetable, type TimetableHeader } from './lib/jdf-timetable.ts';
 import { BuildFailure, runBuild } from './lib/failure.ts';
 
 /**
@@ -92,7 +91,6 @@ const CONFIG = {
     CITY_LINE_TYPES: ['A', 'B'],
     /** Rounds of rejecting implausible matches and re-resolving without them. */
     STOP_RESOLVE_PASSES: 4,
-    UNMATCHED_REPORT_COUNT: 15,
     /** Centre per JDF district code, bounding matches and anchoring city lines whose stop names omit the town. */
     DISTRICT_CENTERS: {
         DC: { lat: 50.7736, lon: 14.1953 },
@@ -256,7 +254,7 @@ interface StationCall extends TrainCall { station: { name: string; lat: number; 
  * at the Portabo rail post of each station. stop_times is too large to parse whole, so only the rows of
  * the trains kept are; Spojenka puts trip_id first.
  */
-function readTrains(zip: AdmZip, days: ServiceDay[], railPostAt: (station: Point) => RailPost | null): { trips: Map<string, ActiveTrip>; routes: Record<string, RouteInfo> } {
+function readTrains(zip: AdmZip, days: ServiceDay[], railPostAt: (station: Point) => RailPost | null): { trips: Map<string, PlacedTrip>; routes: Record<string, RouteInfo> } {
     const railRoutes = new Map(readTable(zip, 'routes.txt', { required: ['route_id', 'route_type', 'route_short_name'] })
         .filter(r => r.route_type === CONFIG.RAIL_ROUTE_TYPE).map(r => [r.route_id, railLineName(r.route_short_name)]));
 
@@ -331,26 +329,26 @@ function readTrains(zip: AdmZip, days: ServiceDay[], railPostAt: (station: Point
         });
     }
 
-    const trips = new Map<string, ActiveTrip>();
+    const trips = new Map<string, PlacedTrip>();
     const routes: Record<string, RouteInfo> = {};
     for (const [tripId, run] of trainTrips(runs)) {
         const { line, headsign, wheelchair } = run as (typeof runs)[number];
         routes[line] ??= { name: line, type: CONFIG.RAIL_ROUTE_TYPE, route_color: CONFIG.MODE_COLORS.train };
-        const stopTimes = run.calls.map((call): ResolvedStopTime => {
-            const post = railPostOf({ stop_id: call.stationId, stop_lat: String(call.station.lat), stop_lon: String(call.station.lon) });
+        const calls = run.calls.map(({ stationId, station, arrival, departure, isRequestStop, alightOnly }): PlacedCall => {
+            const post = railPostOf({ stop_id: stationId, stop_lat: String(station.lat), stop_lon: String(station.lon) });
             return {
-                stopId: call.stationId,
-                arrival: call.arrival,
-                departure: call.departure,
-                symbols: new Set(call.isRequestStop ? [SYMBOL.REQUEST_STOP] : []),
-                node: post?.node ?? null,
-                name: call.station.name,
-                platform: post?.platform ?? null,
-                ...(isLocated(call.station) ? { pos: call.station } : {}),
-                alightOnly: call.alightOnly,
+                arrival,
+                departure,
+                boardAt: post?.node.id ?? null,
+                stopId: post ? `${post.node.id}-${post.platform.post}` : '',
+                name: station.name,
+                at: post?.platform ?? (isLocated(station) ? station : null),
+                zoneId: post?.node.zone_id ?? null,
+                isRequestStop,
+                alightOnly,
             };
         });
-        trips.set(tripId, { routeId: line, headsign: headsign || stopTimes[stopTimes.length - 1]!.name, wheelchair, stopTimes, dates: run.dates });
+        trips.set(tripId, { routeId: line, headsign: headsign || calls.at(-1)!.name, wheelchair, calls, dates: run.dates });
     }
     return { trips, routes };
 }
@@ -521,20 +519,6 @@ function findImplausibleStops(timetable: Timetable, resolved: Map<string, DukNod
     return suspects;
 }
 
-interface ResolvedStopTime {
-    stopId: string;
-    arrival: number;
-    departure: number;
-    symbols: Set<string>;
-    node: DukNode | null;
-    name: string;
-    platform?: NodePlatform | null;
-    /** Where the stop is when no platform places it (trains outside the kraj). */
-    pos?: Point;
-    alightOnly?: boolean;
-}
-interface ActiveTrip { routeId: string; headsign: string; wheelchair: number; stopTimes: ResolvedStopTime[]; dates: ServiceDay[] }
-
 async function main(): Promise<void> {
     console.log(`[${CONFIG.CITY}] Starting JDF preprocess...`);
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -550,7 +534,7 @@ async function main(): Promise<void> {
     const routes: Record<string, RouteInfo> = {};
     for (const [line, timetables] of timetablesByLine) {
         const regular = regularTimetable(timetables);
-        const name = CONFIG.LINE_NAMES[line] ?? timetables.find(t => t.designation)?.designation ?? String(Number(line.slice(-3)));
+        const name = CONFIG.LINE_NAMES[line] ?? jdfLineName(line, timetables);
         routes[line] = { name, type: regular.routeType, route_color: routeColorFor(line, name, regular.routeType) };
     }
 
@@ -560,48 +544,11 @@ async function main(): Promise<void> {
 
     // --- ACTIVE TRIPS ---
     const days = getServiceDays(CONFIG.TIMEZONE, czechHolidays);
-    const resolvedStops = new Map<Timetable, Map<string, DukNode>>();
-    const activeTrips = new Map<string, ActiveTrip>();
-    const unmatchedNames = new Map<string, number>();
-    let keptStops = 0;
-
-    forEachRunningTrip(timetablesByLine, days, ({ line, timetable, timetableIdx, spoj, trip, day }) => {
-        const nodeOf = resolvedStops.getOrInsertComputed(timetable, () => resolveStops(timetable, index));
-
-        const tripId = jdfTripId(spoj, line, timetableIdx);
-        const existing = activeTrips.get(tripId);
-        if (existing) {
-            existing.dates.push(day);
-            return;
-        }
-
-        // A stop without a Portabo position stays in the timeline; it only has no map point or board.
-        const stopTimes: ResolvedStopTime[] = [];
-        for (const st of tripStopTimes(trip, isReversed(spoj))) {
-            const node = nodeOf.get(st.stopId) ?? null;
-            const stop = timetable.stops.get(st.stopId);
-            if (node) {
-                keptStops++;
-            } else {
-                const label = `${stop?.name ?? st.stopId} [${stop?.district ?? '?'}]`;
-                unmatchedNames.set(label, (unmatchedNames.get(label) ?? 0) + 1);
-            }
-            stopTimes.push({ ...st, node, name: node?.name ?? stop?.name ?? '' });
-        }
-        if (stopTimes.length < 2) return;
-
-        activeTrips.set(tripId, {
-            routeId: line,
-            headsign: stopTimes[stopTimes.length - 1]!.name,
-            wheelchair: trip.symbols.has(SYMBOL.WHEELCHAIR) ? 1 : 0,
-            stopTimes,
-            dates: [day],
-        });
+    // A bus call is at its node, JDF naming no post.
+    const activeTrips = placeTrips<DukNode>(timetablesByLine, days, {
+        stationsOf: timetable => resolveStops(timetable, index),
+        callAt: node => ({ boardAt: node.id, stopId: node.id, at: node, zoneId: node.zone_id }),
     });
-    const droppedStops = [...unmatchedNames.values()].reduce((s, n) => s + n, 0);
-    console.log(`Found ${activeTrips.size} active trips across ${days.map(d => d.str).join(', ')}; ${droppedStops} of ${droppedStops + keptStops} stop calls have no Portabo position`);
-    const topUnmatched = [...unmatchedNames].sort((a, b) => b[1] - a[1]).slice(0, CONFIG.UNMATCHED_REPORT_COUNT);
-    console.log(`Most frequent unmatched stops: ${topUnmatched.map(([name, n]) => `${name} ×${n}`).join(', ')}`);
 
     // --- PLATFORMS: one per Portabo post, as GetStations lists them ---
     const platformsOf = new Map<string, NodePlatform[]>();
@@ -616,28 +563,12 @@ async function main(): Promise<void> {
     Object.assign(routes, rail.routes);
     console.log(`Rail: ${rail.trips.size} trains on ${Object.keys(rail.routes).length} lines`);
 
-    // --- DEPARTURES, TRIPS, WINDOWS ---
-    // A bus call is at its node, JDF naming no post; a train's at its rail post.
-    const placed = new Map([...activeTrips].map(([tripId, t]): [string, PlacedTrip] => [tripId, {
-        ...t,
-        calls: t.stopTimes.map((st): PlacedCall => ({
-            arrival: st.arrival,
-            departure: st.departure,
-            boardAt: st.node?.id ?? null,
-            stopId: st.platform ? `${st.node!.id}-${st.platform.post}` : st.node?.id ?? '',
-            name: st.name,
-            at: st.platform ?? st.node ?? st.pos ?? null,
-            zoneId: st.node?.zone_id ?? null,
-            isRequestStop: st.symbols.has(SYMBOL.REQUEST_STOP),
-            alightOnly: st.alightOnly,
-        })),
-    }]));
-    const { departuresByStop, stopRoutes, tripStops, tripRoutes, windows } = placedTripTables(placed, days);
+    const { departuresByStop, stopRoutes, tripStops, tripRoutes, windows } = placedTripTables(activeTrips, days);
 
     // --- STOPS: one station per Portabo node that any active trip serves ---
     const servedNodes = new Map<string, DukNode>();
-    for (const t of activeTrips.values()) {
-        for (const st of t.stopTimes) if (st.node) servedNodes.set(st.node.id, st.node);
+    for (const { calls } of activeTrips.values()) {
+        for (const { boardAt } of calls) if (boardAt) servedNodes.set(boardAt, index.nodes.get(boardAt)!);
     }
 
     /**
