@@ -22,6 +22,16 @@ export function sortRouteIds(ids: Iterable<string>, routes: RouteLookup): string
         .map(([id]) => id);
 }
 
+/** The distinct routes serving a stop, deduplicated by name and sorted as the UI lists them. */
+export function linesOf(routeIds: Iterable<string> | undefined, routes: RouteLookup): RouteInfo[] {
+    const seen = new Map<string, RouteInfo>();
+    for (const id of routeIds ?? []) {
+        const route = routeOf(routes, id);
+        if (route && !seen.has(route.name)) seen.set(route.name, route);
+    }
+    return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+}
+
 /** Drops stations no platform belongs to, and their entrances. */
 function withServedStations(file: StopsFile): StopsFile {
     const served = new Set(file.platforms.map(p => p.station));

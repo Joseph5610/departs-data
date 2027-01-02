@@ -196,9 +196,7 @@ export function stationPlans(features: Iterable<IndoorFeature>, stations: readon
     for (const station of stations) {
         for (const pos of station.points) {
             const key = gridKey(pos[0], pos[1]);
-            const list = grid.get(key);
-            if (list) list.push({ pos, id: station.id });
-            else grid.set(key, [{ pos, id: station.id }]);
+            grid.getOrInsertComputed(key, () => []).push({ pos, id: station.id });
         }
     }
     const plans = new Map<string, IndoorFeature[]>();
@@ -219,9 +217,7 @@ export function stationPlans(features: Iterable<IndoorFeature>, stations: readon
         }
         if (nearest === null) continue;
         for (const id of shared ? within : [nearest]) {
-            const plan = plans.get(id);
-            if (plan) plan.push(feature);
-            else plans.set(id, [feature]);
+            plans.getOrInsertComputed(id, () => []).push(feature);
         }
     }
     return plans;

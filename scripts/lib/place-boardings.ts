@@ -5,7 +5,7 @@ import { setTimeout } from 'node:timers/promises';
 import { DEPARTURE_BUCKETS_DIR, ROUTES_FILE, type DepartureBucketFile, type RouteInfo } from './contract.ts';
 import { bucketDepartures } from './departure-buckets.ts';
 import { DUK_POST } from './duk-stops.ts';
-import { fetchZip } from './feed.ts';
+import { fetchGtfs, PID_GTFS_URL } from './feed.ts';
 import { RAIL, type StationPoint } from './places.ts';
 import { lineNameKey, type StationTimes } from './shared-lines.ts';
 import type { Boarding } from './shared-trips.ts';
@@ -21,9 +21,6 @@ interface DepartureRow { stopId: string; name: string; type: RouteInfo['type']; 
 
 const CONFIG = {
     TIMEZONE: 'Europe/Prague',
-    PID_GTFS_URL: 'https://data.pid.cz/PID_GTFS.zip',
-    /** The days a Portabo board can reach into, with last night's trips. */
-    DAY_OFFSETS: [-1, 0, 1, 2],
     /** Post `0` is the whole station; 50 is the most departures Portabo gives. */
     PORTABO_BOARD_URL: (node: string) => `https://tabule.portabo.cz/api/v1-tabule/cis/GetStationDeparturesWCount/${node}/0/50/0`,
     PORTABO_TIMEOUT_MS: 9_000,
@@ -31,6 +28,8 @@ const CONFIG = {
     /** Portabo often answers an empty board for a station that has departures, and the right one a while later. */
     PORTABO_ROUNDS: 3,
     PORTABO_ROUND_PAUSE_MS: 5_000,
+    /** Boards that fail before any answers, after which the rest are not asked: Portabo refuses connections from abroad. */
+    PORTABO_GIVE_UP_AFTER: 12,
 } as const;
 
 /** Each id of the stations and their platforms, with the station and, for a platform's, the platform. */
@@ -49,15 +48,10 @@ function collect(stations: Iterable<StationPoint>, rows: Iterable<DepartureRow>)
         const stop = index.get(stopId);
         if (!stop) continue;
         const minute = Math.floor(atMs / 60_000);
-        const byLine = times.get(stop.station) ?? new Map<string, Set<number>>();
-        const key = lineNameKey(type, name);
-        byLine.set(key, (byLine.get(key) ?? new Set()).add(minute));
-        times.set(stop.station, byLine);
+        times.getOrInsertComputed(stop.station, () => new Map()).getOrInsertComputed(lineNameKey(type, name), () => new Set()).add(minute);
         if (stop.platform === null) continue;
-        const list = boardings.get(stop.station) ?? [];
         // Networks write a train's line their own way (`Sp5`, `S5`), so a train is known by its minute alone.
-        list.push({ platform: stop.platform, line: type === RAIL ? RAIL : name, minute });
-        boardings.set(stop.station, list);
+        boardings.getOrInsertComputed(stop.station, () => []).push({ platform: stop.platform, line: type === RAIL ? RAIL : name, minute });
     }
     return { boardings, times };
 }
@@ -80,8 +74,8 @@ export function publishedDepartures(cityDir: string, stations: Iterable<StationP
 
 /** From the PID timetable, as the published PID data holds only connections. */
 export async function pidDepartures(stations: Iterable<StationPoint>, routes: Readonly<Record<string, RouteInfo>>): Promise<CityDepartures> {
-    const zip = await fetchZip(CONFIG.PID_GTFS_URL, 'PID_GTFS_ZIP');
-    const timetable = readGtfsTimetable(zip, getServiceDays(CONFIG.TIMEZONE, CONFIG.DAY_OFFSETS));
+    const zip = await fetchGtfs(PID_GTFS_URL);
+    const timetable = readGtfsTimetable(zip, getServiceDays(CONFIG.TIMEZONE));
     function* rows() {
         for (const { tripId, stopId, offsetMs } of gtfsBoardings(timetable)) {
             const trip = timetable.activeTrips.get(tripId)!;
@@ -94,13 +88,13 @@ export async function pidDepartures(stations: Iterable<StationPoint>, routes: Re
 
 interface PortaboDeparture { LineName?: string | number; TODepartureDT?: string; StationPost?: number }
 
-async function portaboBoard(node: string): Promise<PortaboDeparture[]> {
+/** A station's live board, null when Portabo does not answer: the trips earlier builds saw stand in for it. */
+async function portaboBoard(node: string): Promise<PortaboDeparture[] | null> {
     try {
         const res = await fetch(CONFIG.PORTABO_BOARD_URL(node), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(CONFIG.PORTABO_TIMEOUT_MS) });
         return (await res.json() as { DeparturesList?: PortaboDeparture[] }).DeparturesList ?? [];
     } catch {
-        // The trips earlier builds saw stand in for a board that does not answer.
-        return [];
+        return null;
     }
 }
 
@@ -109,13 +103,18 @@ export async function dukDepartures(cityDir: string, stations: Iterable<StationP
     const all = [...stations];
     const rows: DepartureRow[] = [];
     let nodes = all.map(s => s.id);
+    let [answered, failed] = [0, 0];
     for (let round = 1; round <= CONFIG.PORTABO_ROUNDS && nodes.length > 0; round++) {
         if (round > 1) await setTimeout(CONFIG.PORTABO_ROUND_PAUSE_MS);
         const [queue, empty] = [[...nodes], [] as string[]];
         await Promise.all(Array.from({ length: CONFIG.PORTABO_PARALLEL }, async () => {
             for (let node = queue.pop(); node !== undefined; node = queue.pop()) {
                 const board = await portaboBoard(node);
-                if (board.length === 0) empty.push(node);
+                if (board) answered++;
+                else failed++;
+                if (!board?.length) empty.push(node);
+                if (answered === 0 && failed >= CONFIG.PORTABO_GIVE_UP_AFTER) return;
+                if (!board) continue;
                 for (const { LineName: line, TODepartureDT: at, StationPost: post } of board) {
                     if (line === undefined || !at || post === undefined) continue;
                     const isRail = post >= DUK_POST.FIRST_UNNUMBERED && post < DUK_POST.FERRY_START;
@@ -123,6 +122,10 @@ export async function dukDepartures(cityDir: string, stations: Iterable<StationP
                 }
             }
         }));
+        if (answered === 0) {
+            console.log(`::warning::Portabo does not answer; DÚK's platforms come from the trips earlier builds saw`);
+            break;
+        }
         nodes = empty;
     }
     return { boardings: collect(all, rows).boardings, times: publishedDepartures(cityDir, all).times };

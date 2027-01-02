@@ -1,14 +1,15 @@
 import fs from 'node:fs';
 import type AdmZip from 'adm-zip';
-import type { ModeColors, RouteInfo, ShapeGeometry, TripStop } from './lib/contract.ts';
+import type { ModeColors, RouteInfo, TripStop } from './lib/contract.ts';
 import { modeColor } from './lib/route-types.ts';
-import { fetchZip, readTable } from './lib/feed.ts';
+import { fetchGtfs, readTable } from './lib/feed.ts';
 import { getServiceDays } from './lib/time.ts';
-import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, stopPlaces, tripRoutesOf, writeDepartures, writeTrips } from './lib/timetable.ts';
-import { outputDir, safetyCheck, writeCityFiles } from './lib/emit.ts';
-import { fanOutPlatforms, foldTwinPlatforms, gtfsStopFeatures, parentChildMapOf, readStops, twinPlatforms } from './lib/stops.ts';
-import { feedTripShapes, readGtfsShapes } from './lib/shapes.ts';
-import { drawTripShapes } from './lib/pfaedle.ts';
+import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, stopPlaces, tripRoutesOf } from './lib/timetable.ts';
+import { writeCity } from './lib/city.ts';
+import { outputDir, safetyCheck } from './lib/emit.ts';
+import { fanOutPlatforms, foldTwinPlatforms, gtfsStopFeatures, readStops, twinPlatforms } from './lib/stops.ts';
+import { feedTripShapes } from './lib/shapes.ts';
+import { drawShapes } from './lib/drawn-shapes.ts';
 import { writeShapesAndNetwork, type NetworkMode } from './lib/network.ts';
 import { cisSameStop, cisStopName } from './lib/cis-names.ts';
 import { attachStations } from './lib/station-merge.ts';
@@ -27,21 +28,14 @@ const CONFIG = {
     TIMEZONE: 'Europe/Prague',
     GTFS_URL: 'https://datahub.idzk.cz/IDZK_GTFS.zip',
 
-    /** Yesterday, today and tomorrow: trips run past midnight (`24:…`). */
-    DAY_OFFSETS: [-1, 0, 1, 2],
-
     /** City-line stations, listed apart from the regional station at the same place. */
     CITY_STATION_PREFIX: 'mhd_',
-    /** A city-line station joins a regional namesake this close (measured: twins lie 0-60 m apart). */
+    /** A city-line station joins a regional namesake this close. */
     STATION_MERGE_RADIUS_M: 150,
     /** A city-line station joins a regional one this close whatever the names (`Hranická` and `Jednota` share coordinates). */
     STATION_COINCIDENT_M: 10,
-    /** Radial separation for platforms sharing exact coordinates (~12 m). */
-    COLOCATED_OFFSET_DEG: 0.00012,
     /** Drawn on the map at all times: the Zlín-Otrokovice trolleybus wires as one network. */
     NETWORK_MODES: [{ routeTypes: ['11'], style: 'merged', minKm: 25 }] satisfies NetworkMode[],
-    /** The type pfaedle draws a trip of an unknown route as: only trains lack feed shapes. */
-    RAIL_ROUTE_TYPE: '2',
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
     MODE_COLORS: { train: '#6B4BA0', trolleybus: '#D9660B', bus: '#1C7CC0' } satisfies ModeColors,
     DEFAULT_ROUTE_COLOR: '#102D69',
@@ -70,7 +64,7 @@ async function main(): Promise<void> {
     console.log(`[${CONFIG.CITY}] Starting GTFS preprocess...`);
     fs.mkdirSync(DATA_DIR, { recursive: true });
 
-    const zip: AdmZip = await fetchZip(CONFIG.GTFS_URL, 'GTFS_ZIP');
+    const zip: AdmZip = await fetchGtfs(CONFIG.GTFS_URL);
     const feedInfo = readTable(zip, 'feed_info.txt', TABLES.feedInfo)[0];
     const feedValidity = `feed valid ${feedInfo?.feed_start_date ?? '?'}–${feedInfo?.feed_end_date ?? '?'}`;
     console.log(`Feed version ${feedInfo?.feed_version ?? 'n/a'}, ${feedValidity}`);
@@ -86,7 +80,7 @@ async function main(): Promise<void> {
     }
 
     // --- TIMETABLE ---
-    const days = getServiceDays(CONFIG.TIMEZONE, CONFIG.DAY_OFFSETS);
+    const days = getServiceDays(CONFIG.TIMEZONE);
     const timetable = readGtfsTimetable(zip, days);
     const { activeTrips, calls: tripsData, stopRoutes } = timetable;
     for (const trip of activeTrips.values()) trip.headsign = cisStopName(trip.headsign);
@@ -108,7 +102,7 @@ async function main(): Promise<void> {
     const survivorOf = (stationId: string) => hostOf.get(stationId) ?? stationId;
     // A merged station's id stays an alias of its host, so links and favorites naming it open the host whichever way a day's feed merges.
     const mergedInto = new Map<string, string[]>();
-    for (const [guest, host] of hostOf) mergedInto.set(host, [...(mergedInto.get(host) ?? []), guest]);
+    for (const [guest, host] of hostOf) mergedInto.getOrInsertComputed(host, () => []).push(guest);
     console.log(`Merged ${hostOf.size} of ${cityStations.length} city-line stations into the regional station beside them`);
 
     // City lines list some platforms twice (same spot and code): one platform, the other id its alias.
@@ -122,46 +116,28 @@ async function main(): Promise<void> {
         parentOf: s => (s.parent_station ? survivorOf(s.parent_station) : null),
         aliasesOf: s => (s.location_type === 1 ? mergedInto.get(s.stop_id) : aliasesOf.get(s.stop_id)),
     });
-    fanOutPlatforms(features, CONFIG.COLOCATED_OFFSET_DEG);
-    const platformFeatures = features.filter(f => f.properties.location_type === 0);
+    fanOutPlatforms(features);
 
     // --- DEPARTURES ---
     const departuresByStop = buildDepartures(gtfsBoardings(timetable), tripId => activeTrips.get(tripId)!, days);
     safetyCheck(departuresByStop.size, tripsData.size, CONFIG.MIN_DEPARTURE_STOPS, CONFIG.MIN_ACTIVE_TRIPS, feedValidity);
 
-    const tripRoutes = tripRoutesOf(activeTrips);
-    const windowsFile = gtfsTripWindows(timetable, days);
-
-    writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
-    console.log(`Wrote ${features.length - platformFeatures.length} stations over ${platformFeatures.length} platforms`);
-
-    writeDepartures(DATA_DIR, departuresByStop, parentChildMapOf(features), days);
-
     // --- TRIPS ---
-    const platformById = stopPlaces(platformFeatures);
+    const platformById = stopPlaces(features);
     const tripStops = new Map<string, TripStop[]>();
     const placeOf = (stopId: string) => platformById.get(primaryOf.get(stopId) ?? stopId);
     for (const [tripId, calls] of tripsData) tripStops.set(tripId, calls.map(call => gtfsTripStop(call, placeOf(call.stopId))));
-    writeTrips(DATA_DIR, tripStops, windowsFile, tripRoutes);
 
-    // --- SHAPES: the feed's own, and pfaedle's on OSM for the trains it ships none for ---
-    const { tripShapes, needed } = feedTripShapes(activeTrips);
-    const shapes: Map<string, ShapeGeometry> = readGtfsShapes(zip, needed);
-    const unshaped = new Map([...tripStops].filter(([tripId]) => !tripShapes[tripId]));
-    const osmFile = process.env.SHAPES_OSM;
-    if (osmFile && unshaped.size > 0) {
-        const drawn = drawTripShapes(osmFile, unshaped, tripId => {
-            const route = routes.get(tripRoutes[tripId]!);
-            return { type: route?.type ?? CONFIG.RAIL_ROUTE_TYPE, line: route?.name ?? '' };
-        });
-        for (const [shapeId, geometry] of drawn.shapes) shapes.set(shapeId, geometry);
-        Object.assign(tripShapes, drawn.tripShapes);
-        console.log(`pfaedle drew ${drawn.shapes.size} of ${drawn.patterns} stop runs, shaping ${Object.keys(drawn.tripShapes).length} of ${unshaped.size} trips without a feed shape`);
-    } else {
-        console.log(`SHAPES_OSM unset: ${unshaped.size} trips without a feed shape stay straight`);
-    }
+    const tripRoutes = tripRoutesOf(activeTrips);
+    writeCity(DATA_DIR, { features, routes, modeColors: CONFIG.MODE_COLORS, stopRoutes, days, departuresByStop, tripStops, tripRoutes, windows: gtfsTripWindows(timetable, days) });
 
-    writeShapesAndNetwork(DATA_DIR, tripShapes, shapes, tripRoutes, routes, CONFIG.NETWORK_MODES);
+    // --- SHAPES: the feed's own, and pfaedle's for the trains it ships none for ---
+    const { tripShapes, shapes } = feedTripShapes(zip, activeTrips);
+    const drawn = drawShapes(new Map([...tripStops].filter(([tripId]) => !tripShapes[tripId])), routes, tripRoutes);
+    writeShapesAndNetwork(DATA_DIR, {
+        tripShapes: { ...tripShapes, ...drawn?.tripShapes },
+        shapes: new Map([...shapes, ...drawn?.shapes ?? []]),
+    }, tripRoutes, routes, CONFIG.NETWORK_MODES);
 
     console.log('Done!');
 }

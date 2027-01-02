@@ -14,9 +14,7 @@ export function readServiceDates(zip: AdmZip, days: readonly ServiceDay[]): Map<
     const dayByStr = new Map(days.map(d => [d.str, d]));
     const serviceDates = new Map<string, Set<ServiceDay>>();
     const add = (serviceId: string, day: ServiceDay) => {
-        let set = serviceDates.get(serviceId);
-        if (!set) { set = new Set(); serviceDates.set(serviceId, set); }
-        set.add(day);
+        serviceDates.getOrInsertComputed(serviceId, () => new Set()).add(day);
     };
 
     for (const cal of readTable(zip, 'calendar.txt', TABLES.calendar)) {

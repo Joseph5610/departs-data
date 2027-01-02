@@ -4,10 +4,11 @@ import { PLACES_DIR, PLACES_FILE, PLACES_FILE_VERSION, ROUTES_FILE, SHARED_TRIPS
 import { readBuildState, writeBuildState } from './lib/build-state.ts';
 import { outputDir, writeJson } from './lib/emit.ts';
 import { BuildFailure, runBuild } from './lib/failure.ts';
-import { downloadLargeZip, readTable } from './lib/feed.ts';
+import { downloadSpojenka, readTable } from './lib/feed.ts';
 import { dukDepartures, pidDepartures, publishedDepartures, type CityDepartures } from './lib/place-boardings.ts';
 import { coveredCells, nationalNumbers, networkOf, pairStations, placeLinks, type Network, type PlaceOverrides, type RegisterStop, type StationPoint } from './lib/places.ts';
 import { nationalLines, sharedLines, type RegisterLine } from './lib/shared-lines.ts';
+import { CITIES, publishedDir, readPublished } from './lib/published.ts';
 import { rememberTrips, sharedPlatforms, type SharedTrips } from './lib/shared-trips.ts';
 import { NOW } from './lib/time.ts';
 
@@ -16,13 +17,7 @@ import { NOW } from './lib/time.ts';
  * register relates (non-commercial use only), their platforms from the trips both networks list there.
  */
 const CONFIG = {
-    CITIES: ['prague', 'brno', 'presov', 'duk', 'idzk', 'jihlava'],
-    /** Where the published city folders are; the data branch checkout in CI. */
-    STOPS_DIR: process.env.STOPS_DIR || path.join(import.meta.dirname, '..'),
     OVERRIDES_FILE: path.join(import.meta.dirname, 'places-overrides.json'),
-    REGISTER_URL: 'https://www.spojenka.cz/jrdata/jizdnirady-gtfs.zip',
-    DOWNLOAD: { timeoutS: 600, attempts: 4 },
-    CACHE_MAX_AGE_MS: 12 * 3_600_000,
     /** Abort thresholds guarding against a register or stop list that lost most of its rows. */
     MIN_REGISTER_STOPS: 20_000,
     MIN_STATION_PAIRS: 400,
@@ -37,19 +32,8 @@ and line register of Spojenka, https://www.spojenka.cz/jrdata, free for non-comm
 This folder is therefore for non-commercial use only and not covered by CC BY 4.0.
 `;
 
-const readJson = <T>(file: string): T => JSON.parse(fs.readFileSync(file, 'utf8')) as T;
-
-function readNetworks(): Network[] {
-    return CONFIG.CITIES.map((city) => {
-        const [stops, routes] = [STOPS_FILE, ROUTES_FILE].map(name => path.join(CONFIG.STOPS_DIR, city, name)) as [string, string];
-        // Without one network its pairs would vanish from the published file.
-        if (!fs.existsSync(stops) || !fs.existsSync(routes)) throw new BuildFailure('source_broken', `${city} has no published ${STOPS_FILE} or ${ROUTES_FILE}`);
-        return networkOf(city, readJson<StopsFile>(stops), readJson<Record<string, RouteInfo>>(routes));
-    });
-}
-
 function readRegister(): { stops: RegisterStop[]; lines: RegisterLine[] } {
-    const zip = downloadLargeZip(CONFIG.REGISTER_URL, 'spojenka-gtfs', { ...CONFIG.DOWNLOAD, cacheDir: process.env.JDF_CACHE_DIR, cacheMaxAgeMs: CONFIG.CACHE_MAX_AGE_MS });
+    const zip = downloadSpojenka();
     const rows = readTable(zip, 'stops.txt', { required: ['stop_id', 'stop_name', 'stop_lat', 'stop_lon', 'parent_station', 'relations'] });
     if (rows.length < CONFIG.MIN_REGISTER_STOPS) throw new BuildFailure('suspicious_data', `The stop register has only ${rows.length} rows`);
     const lines = readTable(zip, 'routes.txt', { required: ['route_id', 'relations'] });
@@ -66,7 +50,7 @@ function checkOverrides(overrides: PlaceOverrides, networks: readonly Network[])
 
 /** What leaves the shared stations of `city`. */
 const departuresOf = ({ slug, routes }: Network, stations: ReadonlySet<StationPoint>): CityDepartures | Promise<CityDepartures> => {
-    const dir = path.join(CONFIG.STOPS_DIR, slug);
+    const dir = publishedDir(slug);
     if (slug === 'prague') return pidDepartures(stations, routes);
     if (slug === 'duk') return dukDepartures(dir, stations);
     return publishedDepartures(dir, stations);
@@ -76,13 +60,13 @@ const linkKey = (networks: readonly string[]) => networks.join('|');
 
 /** The trips earlier builds saw networks share; none before the first build that counts them. */
 function readKnownTrips(): Map<string, SharedTrips> {
-    const known = readBuildState<SharedTripsFile>(path.join(CONFIG.STOPS_DIR, PLACES_DIR), SHARED_TRIPS_FILE) ?? [];
+    const known = readBuildState<SharedTripsFile>(publishedDir(PLACES_DIR), SHARED_TRIPS_FILE) ?? [];
     return new Map(known.map(({ networks, trips }) => [linkKey(networks), trips]));
 }
 
 async function main(): Promise<void> {
-    const networks = readNetworks();
-    const overrides = readJson<PlaceOverrides>(CONFIG.OVERRIDES_FILE);
+    const networks = CITIES.map(city => networkOf(city, readPublished<StopsFile>(city, STOPS_FILE), readPublished<Record<string, RouteInfo>>(city, ROUTES_FILE)));
+    const overrides = JSON.parse(fs.readFileSync(CONFIG.OVERRIDES_FILE, 'utf8')) as PlaceOverrides;
     checkOverrides(overrides, networks);
     const register = readRegister();
     const numbersOf = nationalNumbers(register.stops);
@@ -94,9 +78,8 @@ async function main(): Promise<void> {
     const stationsOf = new Map<Network, Set<StationPoint>>();
     for (const { a, b, pairs } of shared) {
         for (const [network, side] of [[a, 0], [b, 1]] as const) {
-            const stations = stationsOf.get(network) ?? new Set();
+            const stations = stationsOf.getOrInsertComputed(network, () => new Set());
             for (const pair of pairs) stations.add(pair[side]);
-            stationsOf.set(network, stations);
         }
     }
     const departures = new Map(await Promise.all([...stationsOf].map(async ([network, stations]) => [network, await departuresOf(network, stations)] as const)));

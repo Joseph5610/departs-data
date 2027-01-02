@@ -1,37 +1,31 @@
 import fs from 'node:fs';
 import type AdmZip from 'adm-zip';
 import { nightFlag, type ContinuationRow, type ModeColors, type RouteInfo, type TripStop } from './lib/contract.ts';
-import { fetchZip, readTable } from './lib/feed.ts';
+import { fetchGtfs, readTable } from './lib/feed.ts';
 import { getServiceDays, timeToOffsetMs } from './lib/time.ts';
 import { clusterByDistance } from './lib/cluster.ts';
-import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, writeDepartures, writeTrips, type Call } from './lib/timetable.ts';
+import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, tripRoutesOf, type Call } from './lib/timetable.ts';
 import { roundCoord } from './lib/geo.ts';
-import { outputDir, safetyCheck, writeCityFiles } from './lib/emit.ts';
-import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, readStops, type GtfsStop } from './lib/stops.ts';
-import { feedTripShapes, readGtfsShapes } from './lib/shapes.ts';
+import { writeCity } from './lib/city.ts';
+import { outputDir, safetyCheck } from './lib/emit.ts';
+import { fanOutPlatforms, gtfsStopFeatures, readStops, type GtfsStop } from './lib/stops.ts';
+import { feedTripShapes } from './lib/shapes.ts';
 import { writeShapesAndNetwork, type NetworkMode } from './lib/network.ts';
 import { runBuild } from './lib/failure.ts';
 
 /**
  * Prešov (DPMP) static GTFS build.
  *
- * Emits the same file set and formats as build-brno.ts so the departs-app GtfsAdapter reads it
- * unchanged. Differences are confined to what the DPMP feed lacks or encodes differently: no
- * parent stations, no route colors, request stops marked by a `*` name suffix, and every id
- * prefixed with the monthly feed_version.
+ * The DPMP feed has no parent stations and no route colours, marks request stops by a `*` after the
+ * name and prefixes every id with the monthly feed_version.
  */
 const CONFIG = {
     CITY: 'presov',
     TIMEZONE: 'Europe/Bratislava',
     ARCGIS_ITEM_URL: 'https://www.arcgis.com/sharing/rest/content/items/f1033ca6c2f4461d9aba285e1c7cb079',
 
-    /** Yesterday, today and tomorrow. */
-    DAY_OFFSETS: [-1, 0, 1, 2],
-
     /** Same-named platforms further apart than this become separate stations. */
     STATION_CLUSTER_RADIUS_M: 300,
-    /** Radial separation for platforms sharing exact coordinates (~12 m). */
-    COLOCATED_OFFSET_DEG: 0.00012,
     /** Drawn on the map at all times: the trolleybus wires as one network, about 26 km. */
     NETWORK_MODES: [{ routeTypes: ['11', '800'], style: 'merged', minKm: 15 }] satisfies NetworkMode[],
 
@@ -119,7 +113,7 @@ async function main(): Promise<void> {
     console.log(`[${CONFIG.CITY}] Starting GTFS preprocess...`);
     fs.mkdirSync(DATA_DIR, { recursive: true });
 
-    const zip: AdmZip = await fetchZip(`${CONFIG.ARCGIS_ITEM_URL}/data`, 'GTFS_ZIP');
+    const zip: AdmZip = await fetchGtfs(`${CONFIG.ARCGIS_ITEM_URL}/data`);
 
     const feedInfo = readTable(zip, 'feed_info.txt', TABLES.feedInfo)[0];
     const idPrefix = feedInfo?.feed_version ? `${feedInfo.feed_version}_` : '';
@@ -146,17 +140,13 @@ async function main(): Promise<void> {
     }
 
     // --- TIMETABLE ---
-    const days = getServiceDays(CONFIG.TIMEZONE, CONFIG.DAY_OFFSETS);
+    const days = getServiceDays(CONFIG.TIMEZONE);
     const timetable = readGtfsTimetable(zip, days, { normalizeId, isRequestStop: stopId => requestStopIds.has(stopId) });
     const { activeTrips, calls: tripsData, stopRoutes } = timetable;
     console.log(`Found ${activeTrips.size} active trips across ${days.map(d => d.str).join(', ')}`);
 
     const parsedHeadsigns = new Map<string, StopHeadsign>();
-    const stopHeadsignOf = (call: Call): StopHeadsign => {
-        let parsed = parsedHeadsigns.get(call.stopHeadsign);
-        if (!parsed) { parsed = parseStopHeadsign(call.stopHeadsign); parsedHeadsigns.set(call.stopHeadsign, parsed); }
-        return parsed;
-    };
+    const stopHeadsignOf = (call: Call): StopHeadsign => parsedHeadsigns.getOrInsertComputed(call.stopHeadsign, () => parseStopHeadsign(call.stopHeadsign));
     /** The line and direction each trip continues as, from its stop headsigns. */
     const tripContinues = new Map<string, { line: string; headsign: string }>();
     for (const call of timetable.callsInFeedOrder) {
@@ -169,13 +159,9 @@ async function main(): Promise<void> {
 
     const byName = new Map<string, LocatedStop[]>();
     for (const p of platforms) {
-        const key = stationKey(p.stop_name);
-        let group = byName.get(key);
-        if (!group) { group = []; byName.set(key, group); }
-        group.push(p);
+        byName.getOrInsertComputed(stationKey(p.stop_name), () => []).push(p);
     }
 
-    let stationCount = 0;
     const stopRows: GtfsStop[] = [];
     for (const group of byName.values()) {
         group.sort((a, b) => a.stop_id.localeCompare(b.stop_id, undefined, { numeric: true }));
@@ -188,12 +174,11 @@ async function main(): Promise<void> {
                 { ...cluster[0]!, stop_id: stationId, lat, lon, location_type: 1, parent_station: null, platform_code: null },
                 ...cluster.map(p => ({ ...p, parent_station: stationId })),
             );
-            stationCount++;
         }
     }
 
     const features = gtfsStopFeatures(stopRows, stopRoutes, routes);
-    fanOutPlatforms(features, CONFIG.COLOCATED_OFFSET_DEG);
+    fanOutPlatforms(features);
 
     // --- CONTINUATIONS: the feed has no block_id, so match the named line leaving the same stop ---
     // Services are day types, so a trip on the same service_id runs on exactly the same days.
@@ -206,9 +191,7 @@ async function main(): Promise<void> {
         const first = calls[0]!;
         const trip = activeTrips.get(tripId)!;
         const key = `${stopNameById.get(first.stopId)}|${routes.get(trip.routeId)?.name}|${trip.serviceId}`;
-        let list = tripStarts.get(key);
-        if (!list) { list = []; tripStarts.set(key, list); }
-        list.push([timeToOffsetMs(first.departure), tripId]);
+        tripStarts.getOrInsertComputed(key, () => []).push([timeToOffsetMs(first.departure), tripId]);
     }
     for (const list of tripStarts.values()) list.sort((a, b) => a[0] - b[0]);
 
@@ -256,19 +239,6 @@ async function main(): Promise<void> {
     safetyCheck(departuresByStop.size, tripsData.size, CONFIG.MIN_DEPARTURE_STOPS, CONFIG.MIN_ACTIVE_TRIPS,
         `feed valid ${feedInfo?.feed_start_date ?? '?'}–${feedInfo?.feed_end_date ?? '?'}`);
 
-    const tripRoutes = tripRoutesOf(activeTrips);
-
-    // Brno's window plus a trailing direction_id for CSV trip matching.
-    const windowsFile = gtfsTripWindows(timetable, days, tripId => activeTrips.get(tripId)!.directionId);
-
-    // --- SHAPES (from shapes.txt) ---
-    const { tripShapes, needed: neededShapes } = feedTripShapes(activeTrips);
-
-    writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
-    console.log(`Wrote ${stationCount} stations over ${platforms.length} platforms`);
-
-    writeDepartures(DATA_DIR, departuresByStop, parentChildMapOf(features), days);
-
     // --- TRIPS ---
     const platformById = new Map(platforms.map(p => [p.stop_id, { ...p, name: p.stop_name }]));
     const tripStops = new Map<string, TripStop[]>();
@@ -278,11 +248,14 @@ async function main(): Promise<void> {
         tripStops.set(tripId, calls.map((call): TripStop =>
             gtfsTripStop(call, platformById.get(call.stopId), continues && call === last ? { continues_as: continues } : {})));
     }
-    writeTrips(DATA_DIR, tripStops, windowsFile, tripRoutes);
 
-    // --- SHAPE GEOMETRY ---
-    const shapeGeometry = readGtfsShapes(zip, neededShapes);
-    writeShapesAndNetwork(DATA_DIR, tripShapes, shapeGeometry, tripRoutes, routes, CONFIG.NETWORK_MODES);
+    const tripRoutes = tripRoutesOf(activeTrips);
+    writeCity(DATA_DIR, {
+        features, routes, modeColors: CONFIG.MODE_COLORS, stopRoutes, days, departuresByStop, tripStops, tripRoutes,
+        // The direction lets the app match a vehicle's trip in DPMP's CSV feed.
+        windows: gtfsTripWindows(timetable, days, tripId => activeTrips.get(tripId)!.directionId),
+    });
+    writeShapesAndNetwork(DATA_DIR, feedTripShapes(zip, activeTrips), tripRoutes, routes, CONFIG.NETWORK_MODES);
 
     console.log('Done!');
 }

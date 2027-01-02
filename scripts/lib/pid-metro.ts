@@ -65,9 +65,7 @@ export function buildMetroExits(stopRows: readonly MetroStop[], pathways: readon
     const edges = new Map<string, Edge[]>();
     const signs = new Map<string, string>();
     const addEdge = (from: string, to: string, seconds: number, mode: string, sign: string | null, transfer: boolean) => {
-        let list = edges.get(from);
-        if (!list) { list = []; edges.set(from, list); }
-        list.push({ to, seconds, stepped: STEPPED_MODES.has(mode), lift: mode === ELEVATOR, sign, transfer });
+        edges.getOrInsertComputed(from, () => []).push({ to, seconds, stepped: STEPPED_MODES.has(mode), lift: mode === ELEVATOR, sign, transfer });
         if (sign && stops.get(to)?.location_type === ENTRANCE && !signs.has(to)) signs.set(to, sign);
     };
     for (const p of pathways) {
@@ -81,9 +79,7 @@ export function buildMetroExits(stopRows: readonly MetroStop[], pathways: readon
     for (const [car, area] of boardings) {
         const platform = stops.get(area)?.parent_station;
         if (!platform) continue;
-        let list = carsByPlatform.get(platform);
-        if (!list) { list = []; carsByPlatform.set(platform, list); }
-        list.push([car, area]);
+        carsByPlatform.getOrInsertComputed(platform, () => []).push([car, area]);
     }
 
     const exitNameOf = (exit: string) => exitName(stops.get(exit)?.stop_name ?? '');

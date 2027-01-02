@@ -24,8 +24,7 @@ export function platformDirections(features: readonly StopFeature[], trips: Iter
                 if (name && name !== here) next = name;
             }
             if (!next) continue;
-            let perStop = counts.get(stopId);
-            if (!perStop) { perStop = new Map(); counts.set(stopId, perStop); }
+            const perStop = counts.getOrInsertComputed(stopId, () => new Map());
             perStop.set(next, (perStop.get(next) ?? 0) + 1);
         }
     }

@@ -5,12 +5,7 @@ import { toMinutes, type ServiceDay } from './time.ts';
 /** A list of distinct values, each written once and named by its index. */
 export function indexed<T>(values: T[], keyOf: (value: T) => unknown = value => value): (value: T) => number {
     const indexes = new Map<unknown, number>();
-    return (value) => {
-        const key = keyOf(value);
-        let index = indexes.get(key);
-        if (index === undefined) { index = values.push(value) - 1; indexes.set(key, index); }
-        return index;
-    };
+    return value => indexes.getOrInsertComputed(keyOf(value), () => values.push(value) - 1);
 }
 
 /** `departure_buckets/` files: each stop's departures in time order, a station's platforms in their station's bucket. */
@@ -21,16 +16,10 @@ export function buildDepartureBuckets(
 ): Map<string, DepartureBucketFile> {
     const parentOf = parentIndex(parentChildMap);
     const buckets = new Map<string, { file: DepartureBucketFile; route: (id: string) => number; headsign: (text: string) => number }>();
-    const bucketFor = (stopId: string) => {
-        const bucketId = departuresBucketId(stopId, parentOf);
-        let bucket = buckets.get(bucketId);
-        if (!bucket) {
-            const file: DepartureBucketFile = { days: days.map(d => d.midnight), routes: [], headsigns: [], stations: {}, stops: {} };
-            bucket = { file, route: indexed(file.routes), headsign: indexed(file.headsigns) };
-            buckets.set(bucketId, bucket);
-        }
-        return bucket;
-    };
+    const bucketFor = (stopId: string) => buckets.getOrInsertComputed(departuresBucketId(stopId, parentOf), () => {
+        const file: DepartureBucketFile = { days: days.map(d => d.midnight), routes: [], headsigns: [], stations: {}, stops: {} };
+        return { file, route: indexed(file.routes), headsign: indexed(file.headsigns) };
+    });
 
     for (const [station, platforms] of Object.entries(parentChildMap)) bucketFor(station).file.stations[station] = platforms;
     for (const [stopId, departures] of departuresByStop) {

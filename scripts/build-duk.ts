@@ -1,29 +1,29 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type AdmZip from 'adm-zip';
-import type { ModeColors, ParentChildMap, RouteInfo, StopFeature } from './lib/contract.ts';
+import type { ModeColors, RouteInfo } from './lib/contract.ts';
 import { STATION_NAMES_FILE, STOP_TIMES_MATCH_WINDOW } from './lib/contract.ts';
-import { downloadLargeZip, fetchJson, parseCSV, readTable } from './lib/feed.ts';
+import { downloadSpojenka, fetchJson, fetchOrSnapshot, parseCSV, readTable } from './lib/feed.ts';
 import { czechHolidays, getServiceDays, timeToMinutes, type ServiceDay } from './lib/time.ts';
-import { distanceM, fanOutColocated, roundCoord, type Point } from './lib/geo.ts';
+import { distanceM, fanOutColocated, type Point } from './lib/geo.ts';
 import { readServiceDates } from './lib/calendar.ts';
-import { placedTripTables, writeDepartures, writeTrips, type PlacedCall, type PlacedTrip } from './lib/timetable.ts';
-import { linesOf, outputDir, safetyCheck, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
-import { writeStopTimes } from './lib/stop-times.ts';
+import { placedTripTables, type PlacedCall, type PlacedTrip } from './lib/timetable.ts';
+import { writeCity } from './lib/city.ts';
+import { outputDir, safetyCheck, writeFeedIndex } from './lib/emit.ts';
+import { gtfsStopFeatures, type GtfsStop } from './lib/stops.ts';
 import { acrossMidnight, railLineName, trainTrips, type TrainCall, type TrainRun } from './lib/rail.ts';
 import { writeDrawnShapes } from './lib/drawn-shapes.ts';
 import { DUK_POST, displayName, dukNameKey, preferredNodes, type DukNode, type NodePlatform, type PortaboPost } from './lib/duk-stops.ts';
 import type { NetworkMode } from './lib/network.ts';
 import { SYMBOL } from './lib/jdf.ts';
 import { modeColor } from './lib/route-types.ts';
-import { CIS_JR, forEachRunningTrip, isReversed, jdfTripId, loadCisTimetables, regularTimetable, tripStopTimes, type JdfStop, type Timetable, type TimetableHeader } from './lib/jdf-timetable.ts';
+import { forEachRunningTrip, isReversed, jdfTripId, loadCisTimetables, regularTimetable, tripStopTimes, type JdfStop, type Timetable, type TimetableHeader } from './lib/jdf-timetable.ts';
 import { BuildFailure, runBuild } from './lib/failure.ts';
 
 /**
  * Ústecký kraj (DÚK) static build from the national CIS JŘ timetable export (JDF).
  *
- * Emits the same file set and formats as build-presov.ts so the departs-app GtfsAdapter reads it
- * unchanged. JDF carries timetables but no stop positions, so stops are the Portabo network's nodes
+ * JDF carries timetables but no stop positions, so stops are the Portabo network's nodes
  * (the ids the DÚK realtime feed reports), matched to JDF stops by name. Trip ids are
  * `<spoj>-<line>-<timetable>`, which departs-app `DukTripMatcher` parses to map a realtime
  * `CISLineID` + `RouteID` onto them.
@@ -35,10 +35,8 @@ const CONFIG = {
     CITY: 'duk',
     TIMEZONE: 'Europe/Prague',
     STATIONS_URL: 'https://tabule.portabo.cz/api/v1-tabule/cis/GetStations',
-    /** The stations as last fetched; Portabo refuses connections from abroad, so CI builds from this. A local build that reaches it refreshes the file. */
+    /** Portabo refuses connections from abroad (`fetchOrSnapshot`). */
     STATIONS_SNAPSHOT_FILE: path.join(import.meta.dirname, 'duk-stations.json'),
-    /** Spojenka's merged national timetable; republished daily around 04:35 local time. */
-    RAIL_GTFS_URL: 'https://www.spojenka.cz/jrdata/jizdnirady-gtfs.zip',
     RAIL_ROUTE_TYPE: '2',
     /** Zone ids of DÚK tariff stops, as Spojenka prefixes them. */
     RAIL_DUK_ZONE: /^U\d+$/,
@@ -51,16 +49,9 @@ const CONFIG = {
         { routeTypes: ['11'], style: 'merged', minKm: 40 },
         { routeTypes: ['0'], style: 'merged', minKm: 10 },
     ] satisfies NetworkMode[],
-    /** A shape hop longer than this is pfaedle's straight line where it found no track (a tram stop placed at its node, Most,nádraží, 870 m off), cut out of the network. */
-    NETWORK_MAX_HOP_M: 600,
 
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
     MODE_COLORS: { train: '#004B90', tram: '#D40000', trolleybus: '#212855', bus: '#1C7CC0', ferry: '#00B3CB', funicular: '#C9A100' } satisfies ModeColors,
-    RAIL_DOWNLOAD: { timeoutS: 600, attempts: 4 },
-    RAIL_CACHE_MAX_AGE_MS: 12 * 3_600_000,
-
-    /** Yesterday, today and tomorrow. */
-    DAY_OFFSETS: [-1, 0, 1, 2],
 
     /** Licensing-office prefixes of the kraj's line numbers: Děčín, Chomutov, Litoměřice, Louny, Most, Teplice, Ústí n.L. */
     LINE_PREFIXES: ['51', '52', '55', '56', '57', '58', '59'],
@@ -82,13 +73,8 @@ const CONFIG = {
         'CV|ulavky': 'Chomutov,Lesopark u lávky',
     } as Record<string, string>,
 
-    VIRTUAL_POST: DUK_POST.VIRTUAL,
     /** Code of the platform a node's city lines are published at, its post unknown; mirrors CITY_POST_CODE in departs-app. */
     CITY_POST_CODE: 'MHD',
-    FIRST_UNNUMBERED_POST: DUK_POST.FIRST_UNNUMBERED,
-    FERRY_POST_START: DUK_POST.FERRY_START,
-    /** Platforms Portabo puts on the exact same point are fanned out on a circle this wide, as for Brno. */
-    STACKED_PLATFORM_OFFSET_DEG: 0.00012,
     /** [w, s, e, n] around the kraj and its cross-border termini; Portabo parks unknown platforms in Tallinn. */
     POST_BOUNDS: [12.0, 49.8, 15.5, 51.3],
     /** Node positions from OSM for nodes Portabo lists with no position or the Tallinn one; all their posts stack on it. */
@@ -154,32 +140,21 @@ function routeColorFor(line: string, name: string, type: string): string {
     return modeColor(CONFIG.MODE_COLORS, type) ?? CONFIG.DEFAULT_ROUTE_COLOR;
 }
 
-const normalizeName = dukNameKey;
-type Node = DukNode;
 interface NodeIndex {
-    nodes: Map<string, Node>;
-    byName: Map<string, Node[]>;
-    bySuffix: Map<string, Node[]>;
+    nodes: Map<string, DukNode>;
+    byName: Map<string, DukNode[]>;
+    bySuffix: Map<string, DukNode[]>;
     /** Every node's name as its first post gives it, wherever it lies: a vehicle may be bound for a node no trip here serves. */
     names: Record<string, string>;
 }
 
-async function fetchPosts(): Promise<PortaboPost[]> {
-    try {
-        const payload = await fetchJson<{ ItemList?: PortaboPost[] }>(CONFIG.STATIONS_URL, 'STATIONS_JSON');
-        if (!Array.isArray(payload.ItemList) || payload.ItemList.length === 0) throw new BuildFailure('source_broken', 'Portabo answered without stations');
-        fs.writeFileSync(CONFIG.STATIONS_SNAPSHOT_FILE, JSON.stringify({ ItemList: payload.ItemList }) + '\n');
-        return payload.ItemList;
-    } catch (err) {
-        if (!fs.existsSync(CONFIG.STATIONS_SNAPSHOT_FILE)) throw err;
-        console.log(`::warning::Portabo stations unreachable (${err instanceof Error ? err.message : String(err)}); building from ${path.basename(CONFIG.STATIONS_SNAPSHOT_FILE)}`);
-        return (JSON.parse(fs.readFileSync(CONFIG.STATIONS_SNAPSHOT_FILE, 'utf8')) as { ItemList: PortaboPost[] }).ItemList;
-    }
-}
-
 /** Portabo nodes with a usable position, plus exact-name, alternate-name and town-less-suffix indexes over them. */
 async function fetchNodes(): Promise<NodeIndex> {
-    const posts = await fetchPosts();
+    const { ItemList: posts } = await fetchOrSnapshot(CONFIG.STATIONS_SNAPSHOT_FILE, async () => {
+        const { ItemList } = await fetchJson<{ ItemList?: PortaboPost[] }>(CONFIG.STATIONS_URL);
+        if (!Array.isArray(ItemList) || ItemList.length === 0) throw new BuildFailure('source_broken', 'Portabo answered without stations');
+        return { ItemList };
+    });
 
     const [west, south, east, north] = CONFIG.POST_BOUNDS;
     const postsByNode = new Map<string | number, PortaboPost[]>();
@@ -187,8 +162,7 @@ async function fetchNodes(): Promise<NodeIndex> {
     const fallbacks = JSON.parse(fs.readFileSync(CONFIG.NODE_POSITIONS_FILE, 'utf8')) as Record<string, { lat: number; lon: number }>;
     const unlocated: PortaboPost[] = [];
     const add = (p: PortaboPost) => {
-        let list = postsByNode.get(p.Node);
-        if (!list) { list = []; postsByNode.set(p.Node, list); }
+        const list = postsByNode.getOrInsertComputed(p.Node, () => []);
         // GetStations lists some posts twice; a repeat would publish two platforms under one id.
         if (list.some(known => known.Post === p.Post)) return;
         list.push(p);
@@ -204,25 +178,24 @@ async function fetchNodes(): Promise<NodeIndex> {
     }
     // A post without a position keeps its departures on the board: it stands at a located sibling.
     for (const p of unlocated) {
-        const sibling = postsByNode.get(p.Node)?.find(known => known.Post !== CONFIG.VIRTUAL_POST);
-        if (sibling && p.Post !== CONFIG.VIRTUAL_POST) add({ ...p, Latitude: sibling.Latitude, Longitude: sibling.Longitude });
+        const sibling = postsByNode.get(p.Node)?.find(known => known.Post !== DUK_POST.VIRTUAL);
+        if (sibling && p.Post !== DUK_POST.VIRTUAL) add({ ...p, Latitude: sibling.Latitude, Longitude: sibling.Longitude });
     }
 
-    const nodes = new Map<string, Node>();
-    const byName = new Map<string, Node[]>();
-    const bySuffix = new Map<string, Node[]>();
-    const addTo = (index: Map<string, Node[]>, key: string, node: Node) => {
-        let list = index.get(key);
-        if (!list) { list = []; index.set(key, list); }
+    const nodes = new Map<string, DukNode>();
+    const byName = new Map<string, DukNode[]>();
+    const bySuffix = new Map<string, DukNode[]>();
+    const addTo = (index: Map<string, DukNode[]>, key: string, node: DukNode) => {
+        const list = index.getOrInsertComputed(key, () => []);
         // Two names of one node may share a tail (`Trmice,Edisonova`, `Ústí n.L.,Edisonova`).
         if (!list.includes(node)) list.push(node);
     };
 
     for (const [nodeId, nodePosts] of postsByNode) {
-        const real = nodePosts.filter(p => p.Post !== CONFIG.VIRTUAL_POST);
+        const real = nodePosts.filter(p => p.Post !== DUK_POST.VIRTUAL);
         const located = real.length > 0 ? real : nodePosts;
-        const virtual = nodePosts.find(p => p.Post === CONFIG.VIRTUAL_POST);
-        const node: Node = {
+        const virtual = nodePosts.find(p => p.Post === DUK_POST.VIRTUAL);
+        const node: DukNode = {
             id: String(nodeId),
             name: displayName(nodePosts),
             lat: located.reduce((s, p) => s + p.Latitude, 0) / located.length,
@@ -230,34 +203,34 @@ async function fetchNodes(): Promise<NodeIndex> {
             zone_id: located[0]!.Zone ? String(located[0]!.Zone) : null,
             platforms: located.map(p => ({ post: String(p.Post), lat: p.Latitude, lon: p.Longitude })),
             hasVirtualPost: virtual !== undefined,
-            nameKeys: new Set(nodePosts.map(p => normalizeName(p.Name!))),
+            nameKeys: new Set(nodePosts.map(p => dukNameKey(p.Name!))),
         };
         nodes.set(node.id, node);
-        const indexName = (name: string, nameIndex: Map<string, Node[]>, suffixIndex: Map<string, Node[]>) => {
-            addTo(nameIndex, normalizeName(name), node);
+        const indexName = (name: string, nameIndex: Map<string, DukNode[]>, suffixIndex: Map<string, DukNode[]>) => {
+            addTo(nameIndex, dukNameKey(name), node);
             const parts = name.split(',');
-            for (let i = 1; i < parts.length; i++) addTo(suffixIndex, normalizeName(parts.slice(i).join(',')), node);
+            for (let i = 1; i < parts.length; i++) addTo(suffixIndex, dukNameKey(parts.slice(i).join(',')), node);
         };
         // A node's posts may carry different names (a bus stop and its pier); JDF may use any of them.
-        for (const name of new Map(nodePosts.map(p => [normalizeName(p.Name!), p.Name!.trim()])).values()) indexName(name, byName, bySuffix);
+        for (const name of new Map(nodePosts.map(p => [dukNameKey(p.Name!), p.Name!.trim()])).values()) indexName(name, byName, bySuffix);
     }
 
     return { nodes, byName, bySuffix, names };
 }
 
-interface RailPost { node: Node; platform: NodePlatform }
+interface RailPost { node: DukNode; platform: NodePlatform }
 
 /**
  * The rail post nearest a station, within `RAIL_PLATFORM_RADIUS_M`, of a Portabo node in a DÚK tariff
  * zone: where the station's trains are boarded. Stations further afield stay in timelines only.
  */
-function railPostFinder(nodes: Iterable<Node>, platformsOf: Map<string, NodePlatform[]>): (station: Point) => RailPost | null {
+function railPostFinder(nodes: Iterable<DukNode>, platformsOf: Map<string, NodePlatform[]>): (station: Point) => RailPost | null {
     const posts: RailPost[] = [];
     for (const node of nodes) {
         if (!node.zone_id || (CONFIG.NON_DUK_ZONES as readonly string[]).includes(node.zone_id)) continue;
         for (const platform of platformsOf.get(node.id) ?? []) {
             const post = Number(platform.post);
-            if (post >= CONFIG.FIRST_UNNUMBERED_POST && post < CONFIG.FERRY_POST_START) posts.push({ node, platform });
+            if (post >= DUK_POST.FIRST_UNNUMBERED && post < DUK_POST.FERRY_START) posts.push({ node, platform });
         }
     }
     return (station) => {
@@ -272,10 +245,10 @@ function railPostFinder(nodes: Iterable<Node>, platformsOf: Map<string, NodePlat
     };
 }
 
-/** A Spojenka call resolved to the station it stops at. */
 /** Spojenka lists some stations abroad at 0,0. */
 const isLocated = (p: Point) => Number.isFinite(p.lat) && Number.isFinite(p.lon) && (p.lat !== 0 || p.lon !== 0);
 
+/** A Spojenka call resolved to the station it stops at. */
 interface StationCall extends TrainCall { station: { name: string; lat: number; lon: number }; isRequestStop: boolean; alightOnly: boolean }
 
 /**
@@ -329,18 +302,14 @@ function readTrains(zip: AdmZip, days: ServiceDay[], railPostAt: (station: Point
         if (comma > pos && comma < end && trains.has(data.toString('utf8', pos, comma))) {
             const line = data.toString('utf8', pos, end).trim();
             const fields = line.includes('"') ? Object.values(parseCSV(Buffer.from(`${header.join(',')}\n${line}`))[0] ?? {}) : line.split(',');
-            let rows = rowsOf.get(fields[0]!);
-            if (!rows) { rows = []; rowsOf.set(fields[0]!, rows); }
-            rows.push(fields);
+            rowsOf.getOrInsertComputed(fields[0]!, () => []).push(fields);
         }
         pos = end + 1;
     }
 
     const postOf = new Map<string, RailPost | null>();
-    const railPostOf = (station: { stop_id: string; stop_lat: string; stop_lon: string }) => {
-        if (!postOf.has(station.stop_id)) postOf.set(station.stop_id, railPostAt({ lat: Number(station.stop_lat), lon: Number(station.stop_lon) }));
-        return postOf.get(station.stop_id)!;
-    };
+    const railPostOf = (station: { stop_id: string; stop_lat: string; stop_lon: string }) =>
+        postOf.getOrInsertComputed(station.stop_id, () => railPostAt({ lat: Number(station.stop_lat), lon: Number(station.stop_lon) }));
 
     const runs: (TrainRun<StationCall> & { line: string; headsign: string; wheelchair: number })[] = [];
     for (const [tripId, train] of trains) {
@@ -386,7 +355,7 @@ function readTrains(zip: AdmZip, days: ServiceDay[], railPostAt: (station: Point
     return { trips, routes };
 }
 
-interface StopOption { stopId: string; stop: JdfStop; candidates: Node[]; maxDistance: number }
+interface StopOption { stopId: string; stop: JdfStop; candidates: DukNode[]; maxDistance: number }
 
 /**
  * Maps a timetable's JDF stops to Portabo nodes. A name unique in Portabo anchors the line.
@@ -398,17 +367,17 @@ interface StopOption { stopId: string; stop: JdfStop; candidates: Node[]; maxDis
  * Matches that make a trip detour implausibly are rejected and the rest re-resolved without them,
  * so one namesake anchor cannot drag the stops around it away as well.
  */
-function resolveStops(timetable: Timetable, index: NodeIndex): Map<string, Node> {
+function resolveStops(timetable: Timetable, index: NodeIndex): Map<string, DukNode> {
     const order = new Map<string, number>();
     timetable.lineStops.forEach((s, i) => { if (!order.has(s.stopId)) order.set(s.stopId, i); });
 
     const isCityLine = (CONFIG.CITY_LINE_TYPES as readonly string[]).includes(timetable.lineType);
     const options: StopOption[] = [];
     for (const [stopId, stop] of timetable.stops) {
-        const alias = CONFIG.STOP_ALIASES[`${stop.district}|${normalizeName(stop.name)}`];
-        const key = normalizeName(alias ?? stop.name);
+        const alias = CONFIG.STOP_ALIASES[`${stop.district}|${dukNameKey(stop.name)}`];
+        const key = dukNameKey(alias ?? stop.name);
         const center = CONFIG.DISTRICT_CENTERS[stop.district];
-        const inDistrict = (node: Node) => !center || distanceM(center, node) <= CONFIG.DISTRICT_RADIUS_M;
+        const inDistrict = (node: DukNode) => !center || distanceM(center, node) <= CONFIG.DISTRICT_RADIUS_M;
         // "Town,Place" is specific anywhere. A bare name is a village on a regional line but a street
         // of the served town on a city line, where a same-named village elsewhere must not match.
         const isTownQualified = Boolean(alias) || stop.name.includes(',');
@@ -423,16 +392,14 @@ function resolveStops(timetable: Timetable, index: NodeIndex): Map<string, Node>
 
     const lineTown = isCityLine ? lineTownCentre(options) : null;
     const rejected = new Map<string, Set<string>>();
-    const isAllowed = (stopId: string, node: Node) => !rejected.get(stopId)?.has(node.id);
-    let resolved = new Map<string, Node>();
+    const isAllowed = (stopId: string, node: DukNode) => !rejected.get(stopId)?.has(node.id);
+    let resolved = new Map<string, DukNode>();
     for (let pass = 0; pass < CONFIG.STOP_RESOLVE_PASSES; pass++) {
         resolved = assignStops(options, order, isAllowed, lineTown);
         const implausible = findImplausibleStops(timetable, resolved);
         if (implausible.size === 0) return resolved;
         for (const stopId of implausible) {
-            let set = rejected.get(stopId);
-            if (!set) { set = new Set(); rejected.set(stopId, set); }
-            set.add(resolved.get(stopId)!.id);
+            rejected.getOrInsertComputed(stopId, () => new Set()).add(resolved.get(stopId)!.id);
         }
     }
     for (const stopId of findImplausibleStops(timetable, resolved)) resolved.delete(stopId);
@@ -444,21 +411,17 @@ function resolveStops(timetable: Timetable, index: NodeIndex): Map<string, Node>
  * which may be any town of the district (Kadaň, Žatec), not just its seat.
  */
 function lineTownCentre(options: readonly StopOption[]): Point | null {
-    const votes = new Map<string, Node[]>();
+    const votes = new Map<string, DukNode[]>();
     for (const { candidates, maxDistance } of options) {
         if (maxDistance !== CONFIG.TOWNLESS_MATCH_RADIUS_M) continue;
-        const byTown = new Map<string, Node>();
+        const byTown = new Map<string, DukNode>();
         for (const node of candidates) {
             const town = node.name.split(',')[0]!;
             if (!byTown.has(town)) byTown.set(town, node);
         }
-        for (const [town, node] of byTown) {
-            let list = votes.get(town);
-            if (!list) { list = []; votes.set(town, list); }
-            list.push(node);
-        }
+        for (const [town, node] of byTown) votes.getOrInsertComputed(town, () => []).push(node);
     }
-    let best: Node[] | null = null;
+    let best: DukNode[] | null = null;
     for (const nodes of votes.values()) if (!best || nodes.length > best.length) best = nodes;
     if (!best) return null;
     return { lat: best.reduce((s, n) => s + n.lat, 0) / best.length, lon: best.reduce((s, n) => s + n.lon, 0) / best.length };
@@ -468,10 +431,10 @@ function lineTownCentre(options: readonly StopOption[]): Point | null {
 function assignStops(
     options: readonly StopOption[],
     order: Map<string, number>,
-    isAllowed: (stopId: string, node: Node) => boolean,
+    isAllowed: (stopId: string, node: DukNode) => boolean,
     lineTown: Point | null,
-): Map<string, Node> {
-    const resolved = new Map<string, Node>();
+): Map<string, DukNode> {
+    const resolved = new Map<string, DukNode>();
     const pending: StopOption[] = [];
     for (const option of options) {
         const candidates = option.candidates.filter(node => isAllowed(option.stopId, node));
@@ -485,15 +448,15 @@ function assignStops(
 
     /** The closest anchored stops before and after `pos` along the line, else the line's town or district centre. */
     const referencesFor = (pos: number | undefined, district: string): Point[] => {
-        let before: { pos: number; node: Node } | null = null;
-        let after: { pos: number; node: Node } | null = null;
+        let before: { pos: number; node: DukNode } | null = null;
+        let after: { pos: number; node: DukNode } | null = null;
         if (pos !== undefined) {
             for (const a of anchored) {
                 if (a.pos < pos && (!before || a.pos > before.pos)) before = a;
                 if (a.pos > pos && (!after || a.pos < after.pos)) after = a;
             }
         }
-        const refs: Point[] = [before?.node, after?.node].filter((n): n is Node => Boolean(n));
+        const refs: Point[] = [before?.node, after?.node].filter((n): n is DukNode => Boolean(n));
         const fallback = lineTown ?? CONFIG.DISTRICT_CENTERS[district];
         if (refs.length === 0 && fallback) refs.push(fallback);
         return refs;
@@ -505,7 +468,7 @@ function assignStops(
         if (refs.length === 0) continue;
 
         // The candidate that lies best between both neighbours, i.e. the smallest detour.
-        let pick: Node | null = null;
+        let pick: DukNode | null = null;
         let pickScore = Infinity;
         for (const c of candidates) {
             const score = refs.reduce((sum, r) => sum + distanceM(r, c), 0);
@@ -526,7 +489,7 @@ function assignStops(
  * line between its located neighbours, driven faster than MAX_PLAUSIBLE_SPEED_KMH. A trip end, with
  * one neighbour, is only blamed when that neighbour is not itself the culprit.
  */
-function findImplausibleStops(timetable: Timetable, resolved: Map<string, Node>): Set<string> {
+function findImplausibleStops(timetable: Timetable, resolved: Map<string, DukNode>): Set<string> {
     const maxMetresPerMin = CONFIG.MAX_PLAUSIBLE_SPEED_KMH * 1000 / 60;
     const dist = (a: { stopId: string }, b: { stopId: string }) => distanceM(resolved.get(a.stopId)!, resolved.get(b.stopId)!);
     const isImplausible = (detour: number, path: number, mins: number) =>
@@ -563,7 +526,7 @@ interface ResolvedStopTime {
     arrival: number;
     departure: number;
     symbols: Set<string>;
-    node: Node | null;
+    node: DukNode | null;
     name: string;
     platform?: NodePlatform | null;
     /** Where the stop is when no platform places it (trains outside the kraj). */
@@ -596,15 +559,14 @@ async function main(): Promise<void> {
         (CONFIG.CITY_LINE_TYPES as readonly string[]).includes(regularTimetable(timetables).lineType)).map(([line]) => line));
 
     // --- ACTIVE TRIPS ---
-    const days = getServiceDays(CONFIG.TIMEZONE, CONFIG.DAY_OFFSETS, czechHolidays);
-    const resolvedStops = new Map<Timetable, Map<string, Node>>();
+    const days = getServiceDays(CONFIG.TIMEZONE, czechHolidays);
+    const resolvedStops = new Map<Timetable, Map<string, DukNode>>();
     const activeTrips = new Map<string, ActiveTrip>();
     const unmatchedNames = new Map<string, number>();
     let keptStops = 0;
 
     forEachRunningTrip(timetablesByLine, days, ({ line, timetable, timetableIdx, spoj, trip, day }) => {
-        let nodeOf = resolvedStops.get(timetable);
-        if (!nodeOf) { nodeOf = resolveStops(timetable, index); resolvedStops.set(timetable, nodeOf); }
+        const nodeOf = resolvedStops.getOrInsertComputed(timetable, () => resolveStops(timetable, index));
 
         const tripId = jdfTripId(spoj, line, timetableIdx);
         const existing = activeTrips.get(tripId);
@@ -644,17 +606,12 @@ async function main(): Promise<void> {
     // --- PLATFORMS: one per Portabo post, as GetStations lists them ---
     const platformsOf = new Map<string, NodePlatform[]>();
     for (const node of index.nodes.values()) {
-        const fanned = fanOutColocated(node.platforms, CONFIG.STACKED_PLATFORM_OFFSET_DEG);
+        const fanned = fanOutColocated(node.platforms);
         platformsOf.set(node.id, node.platforms.map((p, i) => ({ post: p.post, lon: fanned[i]![0], lat: fanned[i]![1] })));
     }
 
     // --- TRAINS: Spojenka's, boarded at each station's Portabo rail post ---
-    const railZip = downloadLargeZip(CONFIG.RAIL_GTFS_URL, 'spojenka-gtfs', {
-        ...CONFIG.RAIL_DOWNLOAD,
-        cacheDir: process.env.JDF_CACHE_DIR,
-        cacheMaxAgeMs: CONFIG.RAIL_CACHE_MAX_AGE_MS,
-    });
-    const rail = readTrains(railZip, days, railPostFinder(index.nodes.values(), platformsOf));
+    const rail = readTrains(downloadSpojenka(), days, railPostFinder(index.nodes.values(), platformsOf));
     for (const [tripId, t] of rail.trips) activeTrips.set(tripId, t);
     Object.assign(routes, rail.routes);
     console.log(`Rail: ${rail.trips.size} trains on ${Object.keys(rail.routes).length} lines`);
@@ -675,72 +632,49 @@ async function main(): Promise<void> {
             alightOnly: st.alightOnly,
         })),
     }]));
-    const { departuresByStop, stopRoutes, tripStops, tripRoutes, windows: windowsFile } = placedTripTables(placed, days);
+    const { departuresByStop, stopRoutes, tripStops, tripRoutes, windows } = placedTripTables(placed, days);
 
     // --- STOPS: one station per Portabo node that any active trip serves ---
-    const servedNodes = new Map<string, Node>();
+    const servedNodes = new Map<string, DukNode>();
     for (const t of activeTrips.values()) {
         for (const st of t.stopTimes) if (st.node) servedNodes.set(st.node.id, st.node);
     }
 
-    const features: StopFeature[] = [];
-    const parentChildMap: ParentChildMap = {};
     /**
-     * Which post a trip uses is unknown (JDF names the node), so a node's posts serve its lines; where Portabo lists
-     * the node's virtual post, its city lines also get a platform there (`CITY_POST_CODE`, at the posts' centre).
+     * Which post a line stops at is unknown (JDF names the node), so every post carries all the node's lines; where Portabo
+     * lists the node's virtual post, its city lines also get a platform there (`CITY_POST_CODE`, at the posts' centre).
      */
     const platformRoutes = new Map<string, Set<string>>();
+    const stopRows: GtfsStop[] = [];
     for (const node of servedNodes.values()) {
-        // A station is its bare CIS node (`952`), which its platforms `<node>-<post>` and the departures chunks share.
-        const parentId = node.id;
-        features.push({
-            type: 'Feature',
-            geometry: { type: 'Point', coordinates: [roundCoord(node.lon), roundCoord(node.lat)] },
-            properties: { stop_id: parentId, stop_name: node.name, platform_code: null, location_type: 1, parent_station: null, zone_id: node.zone_id, lines: [] },
-        });
-        parentChildMap[parentId] = [];
-        const nodeRoutes = [...stopRoutes.get(node.id) ?? []];
-        const posts = platformsOf.get(node.id)!;
-        const hasRealPosts = posts.some(p => Number(p.post) !== CONFIG.VIRTUAL_POST);
-        const cityRoutes = new Set(hasRealPosts && node.hasVirtualPost ? nodeRoutes.filter(r => cityLines.has(r)) : []);
-        const addPlatform = (post: string, code: string | null, at: Point, served: Set<string>) => {
+        // A station is its bare CIS node (`952`), which its platforms `<node>-<post>` and the departure buckets share.
+        const stop = { stop_name: node.name, zone_id: node.zone_id };
+        stopRows.push({ ...stop, stop_id: node.id, lat: node.lat, lon: node.lon, location_type: 1, parent_station: null, platform_code: null });
+        const addPlatform = (post: string, code: string | null, { lat, lon }: Point, served: Set<string>) => {
             const id = `${node.id}-${post}`;
-            const lines = linesOf(served, routes);
-            features.push({
-                type: 'Feature',
-                geometry: { type: 'Point', coordinates: [roundCoord(at.lon), roundCoord(at.lat)] },
-                properties: { stop_id: id, stop_name: node.name, platform_code: code, location_type: 0, parent_station: parentId, zone_id: node.zone_id, is_drop_off_only: lines.length === 0 || undefined, lines },
-            });
-            parentChildMap[parentId]!.push(id);
+            stopRows.push({ ...stop, stop_id: id, lat, lon, location_type: 0, parent_station: node.id, platform_code: code });
             platformRoutes.set(id, served);
         };
-        // Which post a line stops at is unknown, so every post carries all the node's lines; Portabo's board tells them apart.
-        const allLines = new Set(nodeRoutes);
+        const nodeRoutes = stopRoutes.get(node.id) ?? new Set<string>();
+        const posts = platformsOf.get(node.id)!;
         for (const platform of posts) {
-            addPlatform(platform.post, Number(platform.post) < CONFIG.FIRST_UNNUMBERED_POST ? platform.post : null, platform, allLines);
+            addPlatform(platform.post, Number(platform.post) < DUK_POST.FIRST_UNNUMBERED ? platform.post : null, platform, nodeRoutes);
         }
-        if (cityRoutes.size > 0) addPlatform(String(CONFIG.VIRTUAL_POST), CONFIG.CITY_POST_CODE, node, cityRoutes);
+        const hasRealPosts = posts.some(p => Number(p.post) !== DUK_POST.VIRTUAL);
+        const cityRoutes = new Set(hasRealPosts && node.hasVirtualPost ? [...nodeRoutes].filter(r => cityLines.has(r)) : []);
+        if (cityRoutes.size > 0) addPlatform(String(DUK_POST.VIRTUAL), CONFIG.CITY_POST_CODE, node, cityRoutes);
     }
 
-    // --- SAFETY CHECK ---
     safetyCheck(departuresByStop.size, activeTrips.size, CONFIG.MIN_DEPARTURE_STOPS, CONFIG.MIN_ACTIVE_TRIPS);
-
-    writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, routes, tripRoutes, tripWindows: windowsFile, stopRoutes: platformRoutes, tripCalls: [...tripStops.values()].map(stops => stops.map(stop => stop.stop_id)) });
-    writeFeedIndex(DATA_DIR, STATION_NAMES_FILE, index.names);
-    console.log(`Wrote ${servedNodes.size} stations and ${Object.keys(routes).length} routes`);
-
-    writeDepartures(DATA_DIR, departuresByStop, parentChildMap, days);
-    writeTrips(DATA_DIR, tripStops, windowsFile, tripRoutes);
-
-    // --- SHAPES: JDF and Spojenka carry none, so pfaedle draws them on OSM where the workflow provides it ---
-    writeDrawnShapes(DATA_DIR, tripStops, routes, tripRoutes, {
-        defaultRouteType: CIS_JR.DEFAULT_ROUTE_TYPE,
-        networkModes: CONFIG.NETWORK_MODES,
-        networkMaxHopM: CONFIG.NETWORK_MAX_HOP_M,
+    writeCity(DATA_DIR, {
+        features: gtfsStopFeatures(stopRows, platformRoutes, routes), routes, modeColors: CONFIG.MODE_COLORS, stopRoutes: platformRoutes,
+        days, departuresByStop, tripStops, tripRoutes, windows,
+        // Vehicles the feed names no trip, or a wrong one, are matched by where these put each trip.
+        stopTimes: STOP_TIMES_MATCH_WINDOW,
     });
+    writeFeedIndex(DATA_DIR, STATION_NAMES_FILE, index.names);
+    writeDrawnShapes(DATA_DIR, tripStops, routes, tripRoutes, CONFIG.NETWORK_MODES);
 
-    // Vehicles the feed names no trip, or a wrong one, are matched by where these put each trip.
-    writeStopTimes(DATA_DIR, tripStops, windowsFile, STOP_TIMES_MATCH_WINDOW);
     console.log('Done!');
 }
 

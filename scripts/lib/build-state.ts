@@ -12,13 +12,9 @@ const packed = (dir: string, name: string) => path.join(dir, `${name}.gz`);
 /** The state an earlier build left as `name`; null when there is none. */
 export function readBuildState<T>(dir: string, name: string): T | null {
     const file = packed(dir, name);
-    if (fs.existsSync(file)) return JSON.parse(gunzipSync(fs.readFileSync(file)).toString('utf8')) as T;
-    // Published before the state was gzipped.
-    const plain = path.join(dir, name);
-    return fs.existsSync(plain) ? JSON.parse(fs.readFileSync(plain, 'utf8')) as T : null;
+    return fs.existsSync(file) ? JSON.parse(gunzipSync(fs.readFileSync(file)).toString('utf8')) as T : null;
 }
 
 export function writeBuildState(dir: string, name: string, state: unknown): void {
     fs.writeFileSync(packed(dir, name), gzipSync(JSON.stringify(state), { level: 9 }));
-    fs.rmSync(path.join(dir, name), { force: true });
 }

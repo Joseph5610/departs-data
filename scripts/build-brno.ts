@@ -1,29 +1,27 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import type AdmZip from 'adm-zip';
 import type { DepartureExtras, FeederRow, ModeColors, RouteInfo, TripConnection, TripStop } from './lib/contract.ts';
 import { modeColor } from './lib/route-types.ts';
 import { nightFlag, STOP_TIMES_WINDOW, toTripRuns, TRIP_ALIAS_GENERATIONS_FILE } from './lib/contract.ts';
 import { aliasGenerations, type CourseGeneration } from './lib/trip-aliases.ts';
-import { fetchZip, readTable } from './lib/feed.ts';
-import { getServiceDays, padTime, timeToOffsetMs, type ServiceDay } from './lib/time.ts';
-import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, stopPlaces, tripRoutesOf, writeDepartures, writeTrips, type ActiveTrip, type Boarding } from './lib/timetable.ts';
+import { fetchGtfs, readTable } from './lib/feed.ts';
+import { getServiceDays, padTime, timeToOffsetMs, TODAY, type ServiceDay } from './lib/time.ts';
+import { buildDepartures, gtfsBoardings, gtfsTripStop, gtfsTripWindows, readGtfsTimetable, stopPlaces, tripRoutesOf, type ActiveTrip, type Boarding } from './lib/timetable.ts';
 import { readHeldConnections, tripStopKey } from './lib/connections.ts';
-import { writeStopTimes } from './lib/stop-times.ts';
 import { readBuildState, writeBuildState } from './lib/build-state.ts';
-import { outputDir, safetyCheck, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
+import { writeCity } from './lib/city.ts';
+import { outputDir, safetyCheck, writeFeedIndex } from './lib/emit.ts';
 import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, readStops } from './lib/stops.ts';
 import { writeDrawnShapes } from './lib/drawn-shapes.ts';
 import type { NetworkMode } from './lib/network.ts';
-import { stableStationIds, withStationIds } from './lib/station-ids.ts';
+import { stableStationIds } from './lib/station-ids.ts';
 import { runBuild } from './lib/failure.ts';
 
 /**
  * Brno (IDS JMK / KORDIS) static GTFS build.
  *
- * Emits the file set the departs-app GtfsAdapter reads, plus two Brno-only extras: trip aliases,
- * which carry trip ids forward across GTFS exports because the KORDIS realtime feed lags behind,
- * and route shapes, which the feed ships none of, drawn by pfaedle on OSM.
+ * KORDIS renumbers every trip on each export while its realtime feed keeps sending an older numbering,
+ * so trip aliases carry the ids forward. The feed ships no shapes; pfaedle draws them on OSM.
  */
 const CONFIG = {
     CITY: 'brno',
@@ -32,15 +30,6 @@ const CONFIG = {
     TIMEZONE: 'Europe/Prague',
     GTFS_URL: 'https://kordis-jmk.cz/gtfs/gtfs.zip',
 
-    /** Today and tomorrow: the rolling 48h window of departures the app serves. */
-    DAY_OFFSETS: [0, 1, 2],
-
-    /** Radial separation for platforms sharing exact coordinates (~12 m). */
-    COLOCATED_OFFSET_DEG: 0.00012,
-    /** Route type of a trip whose route is unknown, for pfaedle. */
-    DEFAULT_ROUTE_TYPE: '3',
-    /** A pfaedle shape hop longer than this is its straight line where it found no road, cut out of the network. */
-    NETWORK_MAX_HOP_M: 600,
     /** Drawn on the map at all times: the tram tracks as one network, about 70 km. */
     NETWORK_MODES: [{ routeTypes: ['0'], style: 'merged', minKm: 40 }] satisfies NetworkMode[],
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
@@ -56,9 +45,6 @@ const CONFIG = {
      */
     COURSE_GENERATIONS: 5,
 
-    /** Connections held for less than this are planned only and not emitted. */
-    MIN_CONNECTION_WAIT_S: 1,
-
     /** Abort thresholds guarding against an empty or truncated upstream feed. */
     MIN_DEPARTURE_STOPS: 1000,
     MIN_ACTIVE_TRIPS: 5000,
@@ -70,7 +56,6 @@ const DATA_DIR = outputDir(CONFIG.CITY);
 const TABLES = {
     routes: { required: ['route_id', 'route_type', 'route_short_name'], optional: ['route_color'] },
 } as const;
-
 
 /** `api.txt` maps each trip to its KORDIS run: `Linka/CVlaku = trip_id: 78/1052 = 35274`. */
 function readCourses(zip: AdmZip): Map<string, string> {
@@ -92,12 +77,9 @@ function readCourses(zip: AdmZip): Map<string, string> {
 /**
  * Maps the trip ids the realtime feed still broadcasts onto the current export's ids.
  *
- * KORDIS renumbers effectively every trip on each export (measured: 0 of 29,544 carried-over runs
- * kept their id) while the feed keeps sending an older numbering, so the run id from `api.txt`
- * is the only usable key. Older exports' maps have to be carried forward because an old zip
- * is no longer downloadable once KORDIS replaces it.
- *
- * Only real mappings are emitted: a null would make the app discard that vehicle entirely.
+ * The run id from `api.txt` is the only key the exports share. Older exports' maps are carried forward
+ * because KORDIS serves only its latest zip. Only real mappings are emitted: a null would make the app
+ * discard that vehicle entirely.
  */
 function generateAliases(
     dataDir: string,
@@ -129,16 +111,13 @@ function generateAliases(
     writeBuildState(dataDir, CONFIG.COURSE_FILE, [current, ...olderGenerations]);
     const counts = generations.map(g => Object.keys(g).length).join(', ');
     console.log(`Mapped legacy trip ids onto current trips via ${currentByCourse.size} runs, per older export newest first: ${counts || 'none'}.`);
-
-    // The signature-based state this replaces is no longer read by anything.
-    fs.rmSync(path.join(dataDir, 'previous_trips.json'), { force: true });
 }
 
 async function main(): Promise<void> {
     console.log(`[${CONFIG.CITY}] Starting GTFS preprocess...`);
     fs.mkdirSync(DATA_DIR, { recursive: true });
 
-    const zip: AdmZip = await fetchZip(CONFIG.GTFS_URL, 'GTFS_ZIP');
+    const zip: AdmZip = await fetchGtfs(CONFIG.GTFS_URL);
 
     // --- ROUTES ---
     const routes = new Map<string, RouteInfo>();
@@ -152,7 +131,7 @@ async function main(): Promise<void> {
     }
 
     // --- TIMETABLE ---
-    const days = getServiceDays(CONFIG.TIMEZONE, CONFIG.DAY_OFFSETS);
+    const days = getServiceDays(CONFIG.TIMEZONE);
     /** Scheduled times at the stops that take part in a connection, active trip or not. */
     const connectionTimes = new Map<string, { arrival: string; departure: string }>();
     let connections: ReturnType<typeof readHeldConnections> | null = null;
@@ -163,7 +142,7 @@ async function main(): Promise<void> {
                 connectionTimes.set(key, { arrival: padTime(st.arrival_time || st.departure_time), departure: padTime(st.departure_time || st.arrival_time) });
             }
         },
-        beforeStopTimes: (active) => { connections = readHeldConnections(zip, tripId => active.has(tripId), CONFIG.MIN_CONNECTION_WAIT_S); },
+        beforeStopTimes: (active) => { connections = readHeldConnections(zip, tripId => active.has(tripId)); },
     });
     const { activeTrips, calls: tripsData, stopRoutes } = timetable;
     const { outgoing, incoming } = connections!;
@@ -175,14 +154,9 @@ async function main(): Promise<void> {
     const stops = readStops(zip);
 
     const features = gtfsStopFeatures(stops, stopRoutes, routes);
-    const offsetCount = fanOutPlatforms(features, CONFIG.COLOCATED_OFFSET_DEG);
-    console.log(`Applied radial micro-offsets to ${offsetCount} co-located platform stops.`);
+    fanOutPlatforms(features);
 
-    const parentChildMap = parentChildMapOf(features);
-    const tripRoutes = tripRoutesOf(activeTrips);
-    const windowsFile = gtfsTripWindows(timetable, days);
-
-    // --- SAFETY CHECK ---
+    // --- DEPARTURES ---
     // A connection lists every calendar variant of the feeder run; keep the one running that day.
     const feedersOf = (b: Boarding, day: ServiceDay): DepartureExtras | undefined => {
         const held = incoming.get(tripStopKey(b.tripId, b.stopId));
@@ -205,15 +179,6 @@ async function main(): Promise<void> {
     const departuresByStop = buildDepartures(gtfsBoardings(timetable), tripId => activeTrips.get(tripId)!, days, feedersOf);
 
     safetyCheck(departuresByStop.size, tripsData.size, CONFIG.MIN_DEPARTURE_STOPS, CONFIG.MIN_ACTIVE_TRIPS);
-
-    const stationIds = stableStationIds(parentChildMap, CONFIG.STATION_ID);
-    const servedParentChildMap = withStationIds(parentChildMap, stationIds);
-    writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, stationIds, routes, tripRoutes, tripWindows: windowsFile, stopRoutes, tripCalls: [...tripsData.values()].map(calls => calls.map(call => call.stopId)) });
-    console.log(`Wrote ${features.length} stops`);
-
-    generateAliases(DATA_DIR, courseOf, activeTrips, days[0]!.str);
-
-    writeDepartures(DATA_DIR, departuresByStop, servedParentChildMap, days);
 
     // --- TRIPS ---
     const stopNodes = stopPlaces(features);
@@ -241,17 +206,16 @@ async function main(): Promise<void> {
         }));
     }
     console.log(`Attached ${tripConnections} onward connections to trip stops`);
-    writeTrips(DATA_DIR, tripStops, windowsFile, tripRoutes);
 
-    // The realtime feed reports no delay; the app estimates it from these and the vehicle positions.
-    writeStopTimes(DATA_DIR, tripStops, windowsFile, STOP_TIMES_WINDOW);
-
-    // --- SHAPES: the feed ships none, so pfaedle draws them on OSM where the workflow provides it ---
-    writeDrawnShapes(DATA_DIR, tripStops, routes, tripRoutes, {
-        defaultRouteType: CONFIG.DEFAULT_ROUTE_TYPE,
-        networkModes: CONFIG.NETWORK_MODES,
-        networkMaxHopM: CONFIG.NETWORK_MAX_HOP_M,
+    const tripRoutes = tripRoutesOf(activeTrips);
+    writeCity(DATA_DIR, {
+        features, routes, modeColors: CONFIG.MODE_COLORS, stopRoutes, stationIds: stableStationIds(parentChildMapOf(features), CONFIG.STATION_ID),
+        days, departuresByStop, tripStops, tripRoutes, windows: gtfsTripWindows(timetable, days),
+        // The realtime feed reports no delay; the app estimates it from these and the vehicle positions.
+        stopTimes: STOP_TIMES_WINDOW,
     });
+    generateAliases(DATA_DIR, courseOf, activeTrips, days[TODAY]!.str);
+    writeDrawnShapes(DATA_DIR, tripStops, routes, tripRoutes, CONFIG.NETWORK_MODES);
 
     console.log('Done!');
 }

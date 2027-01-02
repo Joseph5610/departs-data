@@ -129,9 +129,7 @@ export function buildPragueStops(
     for (const s of stops) {
         if (s.locationType === 1) gtfsStations.add(s.id);
         else if (s.parentStation) {
-            let children = childrenOf.get(s.parentStation);
-            if (!children) { children = []; childrenOf.set(s.parentStation, children); }
-            children.push(s);
+            childrenOf.getOrInsertComputed(s.parentStation, () => []).push(s);
         }
     }
 
@@ -142,9 +140,7 @@ export function buildPragueStops(
 
         if ((s.locationType === 0 || s.locationType === 1 || isNaN(s.locationType)) && s.name) {
             const key = `${s.name}_${node}`;
-            let group = nameGroups.get(key);
-            if (!group) { group = []; nameGroups.set(key, group); }
-            group.push(s);
+            nameGroups.getOrInsertComputed(key, () => []).push(s);
         }
 
         if (s.locationType === 1) {

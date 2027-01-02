@@ -12,6 +12,9 @@ const SHAPES_TABLE = {
     fileOptional: true,
 } as const;
 
+/** Each trip's shape id, and the shapes by id. */
+export interface TripShapes { tripShapes: Record<string, string>; shapes: Map<string, ShapeGeometry> }
+
 export interface ShapeReadOptions {
     /** Reads `shape_dist_traveled` too. */
     withDistances?: boolean;
@@ -27,8 +30,7 @@ export function readGtfsShapes(zip: AdmZip, needed: ReadonlySet<string>, opts: S
         const point: ShapePoint = opts.withDistances && pt.shape_dist_traveled
             ? [lon, lat, Number(Number(pt.shape_dist_traveled).toFixed(SHAPE_DIST_DECIMALS))]
             : [lon, lat];
-        let list = points.get(pt.shape_id);
-        if (!list) { list = []; points.set(pt.shape_id, list); }
+        const list = points.getOrInsertComputed(pt.shape_id, () => []);
         list.push({ seq: Number(pt.shape_pt_sequence), point });
     }
 
@@ -61,14 +63,9 @@ export function writeShapeBuckets(
     return Math.max(tripLargest, shapeLargest);
 }
 
-/** The shape each trip names in `trips.txt`, and the set of shapes they name. */
-export function feedTripShapes(trips: ReadonlyMap<string, { shapeId: string | null }>): { tripShapes: Record<string, string>; needed: Set<string> } {
+/** The shapes the trips name in `trips.txt`. */
+export function feedTripShapes(zip: AdmZip, trips: ReadonlyMap<string, { shapeId: string | null }>, opts?: ShapeReadOptions): TripShapes {
     const tripShapes: Record<string, string> = {};
-    const needed = new Set<string>();
-    for (const [tripId, t] of trips) {
-        if (!t.shapeId) continue;
-        tripShapes[tripId] = t.shapeId;
-        needed.add(t.shapeId);
-    }
-    return { tripShapes, needed };
+    for (const [tripId, { shapeId }] of trips) if (shapeId) tripShapes[tripId] = shapeId;
+    return { tripShapes, shapes: readGtfsShapes(zip, new Set(Object.values(tripShapes)), opts) };
 }

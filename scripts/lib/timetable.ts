@@ -1,20 +1,13 @@
-import path from 'node:path';
 import type AdmZip from 'adm-zip';
-import type { DepartureExtras, ParentChildMap, StopDeparture, StopFeature, TripStop, TripWindow, TripWindowsFile } from './contract.ts';
-import { DEPARTURE_BUCKETS_DIR, TRIP_BUCKETS_DIR } from './contract.ts';
+import type { DepartureExtras, StopDeparture, StopFeature, TripStop, TripWindow, TripWindowsFile } from './contract.ts';
 import { readTable } from './feed.ts';
 import { readServiceDates } from './calendar.ts';
-import { formatTime, padTime, timeToMinutes, timeToOffsetMs, type ServiceDay } from './time.ts';
+import { dayFlagsOf, formatTime, padTime, timeToMinutes, timeToOffsetMs, type ServiceDay } from './time.ts';
 import { roundCoord } from './geo.ts';
-import { buildTripBuckets } from './trip-buckets.ts';
-import { buildDepartureBuckets } from './departure-buckets.ts';
-import { writeChunks } from './emit.ts';
 
 /*
- * One timetable pipeline for every city that publishes departures and trips (Brno, Prešov, DÚK):
- * a GTFS feed is read by `readGtfsTimetable`; any source then feeds `buildDepartures`, `tripWindows`,
- * `writeDepartures` and `writeTrips`, so each rule (who boards, when a trip ends, how rows are bucketed)
- * lives here once.
+ * One timetable for every city that publishes departures and trips: a GTFS feed is read by `readGtfsTimetable`, a
+ * JDF one placed by its build goes through `placedTripTables`, and each rule (who boards, when a trip ends) lives here once.
  */
 
 const TABLES = {
@@ -119,9 +112,7 @@ export function readGtfsTimetable(zip: AdmZip, days: readonly ServiceDay[], opts
 
         const boards = lastSequence.get(tripId) !== Number(st.stop_sequence) && st.pickup_type !== '1';
         if (boards) {
-            let set = stopRoutes.get(st.stop_id);
-            if (!set) { set = new Set(); stopRoutes.set(st.stop_id, set); }
-            set.add(trip.routeId);
+            stopRoutes.getOrInsertComputed(st.stop_id, () => new Set()).add(trip.routeId);
         }
         if (!activeTrips.has(tripId) || !st.departure_time) continue;
 
@@ -136,9 +127,7 @@ export function readGtfsTimetable(zip: AdmZip, days: readonly ServiceDay[], opts
             boards,
             stopHeadsign: st.stop_headsign ?? '',
         };
-        let list = calls.get(tripId);
-        if (!list) { list = []; calls.set(tripId, list); }
-        list.push(call);
+        calls.getOrInsertComputed(tripId, () => []).push(call);
         callsInFeedOrder.push(call);
     }
     for (const list of calls.values()) list.sort((a, b) => a.sequence - b.sequence);
@@ -180,22 +169,19 @@ export function buildDepartures(
     const departuresByStop = new Map<string, StopDeparture[]>();
     for (const b of boardings) {
         const trip = tripOf(b.tripId);
-        let deps = departuresByStop.get(b.stopId);
-        if (!deps) { deps = []; departuresByStop.set(b.stopId, deps); }
+        const departures = departuresByStop.getOrInsertComputed(b.stopId, () => []);
         const byExtras = new Map<string | undefined, StopDeparture>();
         for (const day of trip.dates) {
             const extras = extrasOf?.(b, day);
-            const key = extras && JSON.stringify(extras);
-            let departure = byExtras.get(key);
-            if (!departure) {
-                departure = {
+            const departure = byExtras.getOrInsertComputed(extras && JSON.stringify(extras), () => {
+                const added: StopDeparture = {
                     tripId: b.tripId, routeId: trip.routeId, headsign: b.headsign ?? trip.headsign, offsetMs: b.offsetMs, dayFlags: 0,
                     wheelchair: trip.wheelchair, isRequestStop: b.isRequestStop, ...(extras ? { extras } : {}),
                 };
-                byExtras.set(key, departure);
-                deps.push(departure);
-            }
-            departure.dayFlags |= 1 << days.indexOf(day);
+                departures.push(added);
+                return added;
+            });
+            departure.dayFlags |= dayFlagsOf([day], days);
         }
     }
     return departuresByStop;
@@ -228,11 +214,9 @@ export interface WindowedTrip {
  * network-specific column (Prešov: `direction_id`, for matching its CSV vehicles).
  */
 export function tripWindows(trips: Iterable<[string, WindowedTrip]>, days: readonly ServiceDay[], extraOf?: (tripId: string) => number): TripWindowsFile {
-    const dayPos = new Map(days.map((d, i) => [d.str, i]));
     const windows: Record<string, TripWindow> = {};
     for (const [tripId, t] of trips) {
-        let flags = 0;
-        for (const d of t.dates) flags |= 1 << dayPos.get(d.str)!;
+        const flags = dayFlagsOf(t.dates, days);
         windows[tripId] = extraOf ? [t.startMin, t.endMin, flags, extraOf(tripId)] : [t.startMin, t.endMin, flags];
     }
     return { days: days.map(d => d.str), trips: windows };
@@ -244,20 +228,6 @@ export function tripWindows(trips: Iterable<[string, WindowedTrip]>, days: reado
  */
 export function gtfsWindow(trip: ActiveTrip, calls: readonly Call[]): WindowedTrip {
     return { dates: trip.dates, startMin: timeToMinutes(calls[0]!.departure), endMin: timeToMinutes(calls[calls.length - 1]!.departure) };
-}
-
-/** Writes `departure_buckets/`. */
-export function writeDepartures(dir: string, departuresByStop: ReadonlyMap<string, readonly StopDeparture[]>, parentChildMap: ParentChildMap, days: readonly ServiceDay[]): void {
-    const buckets = buildDepartureBuckets(departuresByStop, parentChildMap, days);
-    const largest = writeChunks(path.join(dir, DEPARTURE_BUCKETS_DIR), buckets);
-    console.log(`Wrote ${buckets.size} departure buckets for ${departuresByStop.size} stops, largest ${(largest / 1024).toFixed(0)}KB`);
-}
-
-/** Writes `trip_buckets/`: each trip's stops with its window, days and route. */
-export function writeTrips(dir: string, tripStops: Map<string, TripStop[]>, windows: TripWindowsFile, tripRoutes: Record<string, string>): void {
-    const buckets = buildTripBuckets(tripStops, windows, tripRoutes);
-    const largest = writeChunks(path.join(dir, TRIP_BUCKETS_DIR), buckets);
-    console.log(`Wrote ${buckets.size} trip buckets for ${tripStops.size} trips, largest ${(largest / 1024).toFixed(0)}KB`);
 }
 
 /** Where a trip's stop is and what it is called, for its `TripStop`. */
@@ -339,9 +309,7 @@ export function placedTripTables(trips: ReadonlyMap<string, PlacedTrip>, days: r
         tripRoutes[tripId] = t.routeId;
         t.calls.forEach((call, i) => {
             if (i === t.calls.length - 1 || !call.boardAt || call.alightOnly) return;
-            let set = stopRoutes.get(call.boardAt);
-            if (!set) { set = new Set(); stopRoutes.set(call.boardAt, set); }
-            set.add(t.routeId);
+            stopRoutes.getOrInsertComputed(call.boardAt, () => new Set()).add(t.routeId);
             boardings.push({ tripId, stopId: call.boardAt, offsetMs: call.departure * 60_000, isRequestStop: call.isRequestStop });
         });
         tripStops.set(tripId, t.calls.map((call): TripStop => ({

@@ -79,9 +79,7 @@ class Grid<T extends Point> {
         this.lon = radiusM / 68_000;
         for (const point of points) {
             const key = this.key(...this.cell(point));
-            const list = this.cells.get(key);
-            if (list) list.push(point);
-            else this.cells.set(key, [point]);
+            this.cells.getOrInsertComputed(key, () => []).push(point);
         }
     }
 

@@ -4,7 +4,7 @@ import { writeJson } from './emit.ts';
 import { routeOf, type RouteLookup } from './stops-file.ts';
 import { appRouteType, type AppRouteType } from './route-types.ts';
 import { BuildFailure } from './failure.ts';
-import { writeShapeBuckets } from './shapes.ts';
+import { writeShapeBuckets, type TripShapes } from './shapes.ts';
 
 /** How one GTFS route type is drawn: each route as its own coloured line, or every route merged into one track network. */
 export interface NetworkMode {
@@ -42,8 +42,7 @@ export function buildNetwork(
 ): NetworkFile {
     const tripsByShape = new Map<string, Map<string, number>>();
     for (const { routeId, shapeId } of trips) {
-        let counts = tripsByShape.get(routeId);
-        if (!counts) { counts = new Map(); tripsByShape.set(routeId, counts); }
+        const counts = tripsByShape.getOrInsertComputed(routeId, () => new Map());
         counts.set(shapeId, (counts.get(shapeId) ?? 0) + 1);
     }
 
@@ -65,16 +64,10 @@ export function buildNetwork(
     return { type: 'FeatureCollection', features };
 }
 
-function writeNetwork(dir: string, network: NetworkFile): void {
-    const bytes = writeJson(dir, NETWORK_FILE, network);
-    console.log(`Wrote ${NETWORK_FILE}: ${network.features.length} features, ${(bytes / 1024).toFixed(0)}KB`);
-}
-
-/** Writes the shapes of `tripShapes` (trip -> shape id) for the app to read by trip, and the network drawn from them. */
+/** Writes the trips' shapes for the app to read by trip, and the network drawn from them. */
 export function writeShapesAndNetwork(
     dir: string,
-    tripShapes: Readonly<Record<string, string>>,
-    shapes: ReadonlyMap<string, ShapeGeometry>,
+    { tripShapes, shapes }: TripShapes,
     tripRoutes: Readonly<Record<string, string>>,
     routes: RouteLookup,
     modes: readonly NetworkMode[],
@@ -83,7 +76,7 @@ export function writeShapesAndNetwork(
     const largest = writeShapeBuckets(dir, tripShapes, shapes);
     console.log(`Wrote ${shapes.size} shapes for ${Object.keys(tripShapes).length} trips, largest ${(largest / 1024).toFixed(0)}KB`);
     const trips = Object.entries(tripShapes).map(([tripId, shapeId]) => ({ routeId: tripRoutes[tripId]!, shapeId }));
-    writeNetwork(dir, buildNetwork(trips, routes, shapes, modes, maxHopM));
+    writeJson(dir, NETWORK_FILE, buildNetwork(trips, routes, shapes, modes, maxHopM));
 }
 
 /** `shape` as plain lines, split at every hop between its points longer than `maxHopM`, the hops left out. */
@@ -169,8 +162,7 @@ class TrackGrid {
 
     add(p: Coord): void {
         const key = this.cellKey(p);
-        const cell = this.cells.get(key);
-        if (cell) cell.push(p); else this.cells.set(key, [p]);
+        this.cells.getOrInsertComputed(key, () => []).push(p);
     }
 
     covers(p: Coord): boolean {

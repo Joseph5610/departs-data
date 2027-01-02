@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The published `data` branch, as every workflow reads and writes it. Each dataset (a city, `indoor`,
-# `platforms`) is one build at a time: its files under `<dataset>/<build>/`, where <build> is a hash of
+# `platforms`, `places`) is one build at a time: its files under `<dataset>/<build>/`, where <build> is a hash of
 # their content, and `<dataset>/current.json` (`{"build":"<build>"}`) naming it. A build's files never
 # change under its path, so a cache may keep them for good; only current.json moves.
 #
@@ -137,7 +137,7 @@ fail)
     echo "Marked $dataset as failing."
     ;;
 *)
-    echo "usage: $0 seed <dataset> <dir> | view <dir> | publish <dataset>..." >&2
+    echo "usage: $0 seed <dataset> <dir> | view <dir> | publish [--keep-failure] <dataset>... | fail <dataset> [<file>]" >&2
     exit 2
     ;;
 esac

@@ -27,6 +27,6 @@ export function stableStationIds(parentChildMap: ParentChildMap, rule: StationId
 }
 
 /** The parent-child map under the published station ids. */
-export function withStationIds(parentChildMap: ParentChildMap, ids: ReadonlyMap<string, string>): ParentChildMap {
+export function withStationIds(parentChildMap: ParentChildMap, ids: ReadonlyMap<string, string> = new Map()): ParentChildMap {
     return Object.fromEntries(Object.entries(parentChildMap).map(([feedId, platforms]) => [ids.get(feedId) ?? feedId, platforms]));
 }

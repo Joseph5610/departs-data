@@ -1,16 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { COVERAGE_CELL_DEG, COVERAGE_FILE, FEED_INDEX_DIR, RETIRED_OUTPUTS, ROUTES_FILE, SCHEDULE_DIR, STOPS_FILE, type CoverageFile, type ModeColors, type StopsFile, type RouteInfo, type StopFeature, type TripWindowsFile } from './contract.ts';
-import { coverageCells } from './coverage.ts';
-import { writeStopSearch, type StopSearchOptions } from './stop-search.ts';
-import { publishedRoutes } from './route-types.ts';
-import { buildScheduleFiles } from './schedule.ts';
-import { platformDirections } from './directions.ts';
-import { gtfsStopsFile, routeOf, validateStopsFile, type RouteLookup } from './stops-file.ts';
+import { FEED_INDEX_DIR } from './contract.ts';
 import { BuildFailure } from './failure.ts';
 
-const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+export const REPO_ROOT = path.join(import.meta.dirname, '..', '..');
 
 /** A city's output directory, redirectable via `OUT_DIR` so a build can be diffed without touching the tracked data. */
 export function outputDir(city: string): string {
@@ -34,8 +27,7 @@ export function chunkBy<T>(entries: Iterable<readonly [string, T]>, chunkIdOf: (
     const chunks = new Map<string, Record<string, T>>();
     for (const [id, value] of entries) {
         const chunkId = chunkIdOf(id);
-        let chunk = chunks.get(chunkId);
-        if (!chunk) { chunk = {}; chunks.set(chunkId, chunk); }
+        const chunk = chunks.getOrInsertComputed(chunkId, () => ({}));
         chunk[id] = value;
     }
     return chunks;
@@ -54,16 +46,6 @@ export function writeChunks(dir: string, chunks: ReadonlyMap<string, unknown>): 
     return largest;
 }
 
-/** The distinct routes serving a stop, deduplicated by name and sorted as the UI lists them. */
-export function linesOf(routeIds: Iterable<string> | undefined, routes: RouteLookup): RouteInfo[] {
-    const seen = new Map<string, RouteInfo>();
-    for (const id of routeIds ?? []) {
-        const route = routeOf(routes, id);
-        if (route && !seen.has(route.name)) seen.set(route.name, route);
-    }
-    return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-}
-
 /**
  * Refuses to overwrite good data with an empty or truncated upstream feed. A feed where nothing runs on the
  * service days is one the operator has not renewed yet (`source_expired`), not a truncated one.
@@ -75,63 +57,4 @@ export function safetyCheck(stops: number, trips: number, minStops: number, minT
     if (stops < minStops || trips < minTrips) {
         throw new BuildFailure('suspicious_data', `Safety Check Failed: only ${stops} stops and ${trips} trips${context ? ` (${context})` : ''}. Aborting to prevent data wipeout.`);
     }
-}
-
-export interface CityFiles {
-    features: StopFeature[];
-    /** The network's mode colours, published in `coverage.json`. */
-    modeColors: ModeColors;
-    /** Each station's published id where it is not its feed id (`stableStationIds`). */
-    stationIds?: ReadonlyMap<string, string>;
-    routes: RouteLookup;
-    tripRoutes: Record<string, string>;
-    tripWindows: TripWindowsFile;
-    /** Each platform's boardable route ids. */
-    stopRoutes: ReadonlyMap<string, Iterable<string>>;
-    /** Each active trip's stop ids in stop order, from which platforms without a code get their direction. */
-    tripCalls: Iterable<readonly string[]>;
-}
-
-/** Validates and writes `stops.json`. */
-function writeStopsFile(dir: string, file: StopsFile, routes: RouteLookup): void {
-    validateStopsFile(file, routes);
-    const bytes = writeJson(dir, STOPS_FILE, file);
-    console.log(`Wrote ${STOPS_FILE}: ${file.stations.length} stations, ${file.platforms.length} platforms, ${file.entrances.length} entrances, ${(bytes / 1024).toFixed(0)}KB`);
-}
-
-/** Writes the grid of where the network has stops, counting each platform, with the network's mode colours. */
-function writeCoverage(dir: string, file: StopsFile, modeColors: ModeColors): void {
-    const cells = coverageCells(file.platforms);
-    const coverage: CoverageFile = { cell: COVERAGE_CELL_DEG, cells, mode_colors: modeColors };
-    const bytes = writeJson(dir, COVERAGE_FILE, coverage);
-    console.log(`Wrote ${COVERAGE_FILE}: ${Object.keys(cells).length} cells, ${(bytes / 1024).toFixed(0)}KB`);
-}
-
-/** Deletes a city's `RETIRED_OUTPUTS`, so the next publish drops them from the data branch. */
-export function removeRetired(dir: string): void {
-    for (const name of RETIRED_OUTPUTS) fs.rmSync(path.join(dir, name), { recursive: true, force: true });
-}
-
-/**
- * What every city publishes about its stops and routes, in one place: `stops.json`, the coverage grid, the stop
- * search index and sitemap, and `routes.json` with app vehicle types instead of GTFS codes.
- */
-export function writeStopsAndRoutes(dir: string, stops: StopsFile, routes: RouteLookup, modeColors: ModeColors, search: StopSearchOptions = {}): void {
-    writeStopsFile(dir, stops, routes);
-    writeCoverage(dir, stops, modeColors);
-    const published = publishedRoutes(routes);
-    writeStopSearch(dir, stops, published, search);
-    writeJson(dir, ROUTES_FILE, published);
-}
-
-/** Writes the root JSON files every GTFS city adapter reads. */
-export function writeCityFiles(dir: string, files: CityFiles): void {
-    fs.mkdirSync(dir, { recursive: true });
-    removeRetired(dir);
-    const directions = platformDirections(files.features, files.tripCalls);
-    const stops = gtfsStopsFile(files.features, files.stopRoutes, directions, files.routes, files.stationIds);
-    writeStopsAndRoutes(dir, stops, files.routes, files.modeColors);
-    const schedule = buildScheduleFiles(files.tripWindows, files.tripRoutes);
-    const largestSchedule = writeChunks(path.join(dir, SCHEDULE_DIR), schedule);
-    console.log(`Wrote ${schedule.size} schedule files, largest ${(largestSchedule / 1024).toFixed(0)}KB`);
 }

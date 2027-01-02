@@ -4,9 +4,9 @@ import type { SharedTrips } from './shared-trips.ts';
 /**
  * The chunk-addressing and output-format contract with departs-app.
  *
- * Every constant and type here has a counterpart in departs-app
- * `functions/_adapters/gtfs/core/`. Changing one side without the other makes the Worker request
- * files that do not exist, or read fields that are no longer there.
+ * Every constant and type here has a counterpart in departs-app (`functions/_feeds/gtfs/`, `shared/`).
+ * Changing one side without the other makes the Worker request files that do not exist, or read fields
+ * that are no longer there.
  */
 
 /** Mirrors GTFS_CONFIG in departs-app `functions/_feeds/gtfs/config.ts`. */
@@ -471,8 +471,6 @@ export interface StopTimesFile {
      */
     trips: Record<string, string>;
 }
-
-export const HOURS_PER_DAY = 24;
 
 /**
  * `indoor/`: OpenStreetMap floor plans of metro and rail stations, one `<station>.json` FeatureCollection per

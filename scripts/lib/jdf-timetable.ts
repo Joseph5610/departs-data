@@ -137,10 +137,6 @@ export const CIS_JR = {
     ROUTE_TYPES: { A: '3', T: '11', E: '0', L: '7', P: '4', M: '1' } as Record<string, string | undefined>,
     /** 1.9 timetables carry no mode and are buses. */
     DEFAULT_ROUTE_TYPE: '3',
-    /** Both exports together are about 200 MB. */
-    DOWNLOAD: { timeoutS: 600, attempts: 4 },
-    /** A download kept in `JDF_CACHE_DIR` is reused for this long; CIS JŘ republishes each evening. */
-    CACHE_MAX_AGE_MS: 12 * 3_600_000,
 } as const;
 
 /**
@@ -153,13 +149,11 @@ export function loadCisTimetables(accept: TimetableOptions['accept']): Map<strin
     const opts: TimetableOptions = { accept, routeTypes: CIS_JR.ROUTE_TYPES, defaultRouteType: CIS_JR.DEFAULT_ROUTE_TYPE };
     const byLine = new Map<string, Timetable[]>();
     for (const [n, url] of CIS_JR.URLS.entries()) {
-        const zip = downloadLargeZip(url, `jdf-${n}`, { ...CIS_JR.DOWNLOAD, cacheDir: process.env.JDF_CACHE_DIR, cacheMaxAgeMs: CIS_JR.CACHE_MAX_AGE_MS });
+        const zip = downloadLargeZip(url, `jdf-${n}`);
         for (const entry of zip.getEntries()) {
             const timetable = readTimetable(entry.getData(), opts);
             if (!timetable) continue;
-            let list = byLine.get(timetable.line);
-            if (!list) { list = []; byLine.set(timetable.line, list); }
-            list.push(timetable);
+            byLine.getOrInsertComputed(timetable.line, () => []).push(timetable);
         }
     }
     for (const timetables of byLine.values()) timetables.sort(byPrecedence);

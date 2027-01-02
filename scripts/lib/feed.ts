@@ -45,56 +45,64 @@ export function readTable<R extends string, O extends string = never>(zip: AdmZi
     return rows as Row<R, O>[];
 }
 
-/** Fetches JSON, or reads it from `cacheEnv`'s path when that env var is set (used by the build harness). */
-export async function fetchJson<T>(url: string, cacheEnv?: string): Promise<T> {
-    const cached = cacheEnv ? process.env[cacheEnv] : undefined;
-    if (cached) {
-        console.log(`Using cached ${url} from ${cached}`);
-        return JSON.parse(fs.readFileSync(cached, 'utf8')) as T;
-    }
+export async function fetchJson<T>(url: string): Promise<T> {
     const res = await fetch(url, { headers: { Accept: 'application/json' } });
     if (!res.ok) throw new BuildFailure('source_unreachable', `Fetch failed for ${url}: ${res.status}`);
     return await res.json() as T;
 }
 
-/** Downloads a zip into memory, or opens `cacheEnv`'s path when that env var is set. */
-export async function fetchZip(url: string, cacheEnv?: string): Promise<AdmZip> {
-    const cached = cacheEnv ? process.env[cacheEnv] : undefined;
-    if (cached) {
-        console.log(`Using cached zip at ${cached}`);
-        return new AdmZip(cached);
+/** Downloads a build's GTFS feed into memory, or opens the file `GTFS_ZIP` names, so a build can be repeated on one input. */
+export async function fetchGtfs(url: string): Promise<AdmZip> {
+    const pinned = process.env.GTFS_ZIP;
+    if (pinned) {
+        console.log(`Using the feed at ${pinned}`);
+        return new AdmZip(pinned);
     }
-    const res = await fetch(url, { redirect: 'follow' });
+    const res = await fetch(url);
     if (!res.ok) throw new BuildFailure('source_unreachable', `Download failed for ${url}: ${res.status}`);
     return new AdmZip(Buffer.from(await res.arrayBuffer()));
 }
 
-export interface LargeZipOptions {
-    /** Seconds before one attempt is abandoned and resumed. */
-    timeoutS: number;
-    attempts: number;
-    /** `JDF_CACHE_DIR`-style directory keeping the file between local rebuilds. */
-    cacheDir?: string | undefined;
-    cacheMaxAgeMs: number;
-}
+export const PID_GTFS_URL = 'https://data.pid.cz/PID_GTFS.zip';
 
 /**
- * Downloads a zip too large to hold in memory, via curl so a timed-out attempt can resume.
- * Keeps it in `cacheDir` when given, otherwise deletes it once opened.
+ * What `fetchLive` gives, kept in `file`; what it gave last when the source cannot be reached. For sources that refuse
+ * GitHub's runners: CI builds from the committed file, which a local build that reaches the source refreshes.
  */
-export function downloadLargeZip(url: string, name: string, opts: LargeZipOptions): AdmZip {
-    const { cacheDir } = opts;
+export async function fetchOrSnapshot<T>(file: string, fetchLive: () => Promise<T>): Promise<T> {
+    try {
+        const data = await fetchLive();
+        fs.writeFileSync(file, `${JSON.stringify(data)}\n`);
+        return data;
+    } catch (err) {
+        if (!fs.existsSync(file)) throw err;
+        console.log(`::warning::${err instanceof Error ? err.message : String(err)}; building from ${path.basename(file)}`);
+        return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
+    }
+}
+
+const LARGE_ZIP = {
+    /** Before one attempt is abandoned and resumed. */
+    TIMEOUT_S: 600,
+    ATTEMPTS: 4,
+    /** A file kept in `JDF_CACHE_DIR` between local builds is reused for this long; the sources republish daily. */
+    CACHE_MAX_AGE_MS: 12 * 3_600_000,
+} as const;
+
+/** Downloads a zip too large to hold in memory, via curl so a timed-out attempt can resume. */
+export function downloadLargeZip(url: string, name: string): AdmZip {
+    const cacheDir = process.env.JDF_CACHE_DIR;
     const target = cacheDir ? path.join(cacheDir, `${name}.zip`) : path.join(os.tmpdir(), `${name}-${process.pid}.zip`);
-    const isFresh = cacheDir && fs.existsSync(target) && Date.now() - fs.statSync(target).mtimeMs < opts.cacheMaxAgeMs;
+    const isFresh = cacheDir && fs.existsSync(target) && Date.now() - fs.statSync(target).mtimeMs < LARGE_ZIP.CACHE_MAX_AGE_MS;
     if (!isFresh) {
         fs.rmSync(target, { force: true });
         for (let attempt = 1; ; attempt++) {
             try {
                 // `-C -` resumes what a timed-out attempt got.
-                execFileSync('curl', ['-sSfL', '-C', '-', '--max-time', String(opts.timeoutS), '-o', target, url], { stdio: 'inherit' });
+                execFileSync('curl', ['-sSfL', '-C', '-', '--max-time', String(LARGE_ZIP.TIMEOUT_S), '-o', target, url], { stdio: 'inherit' });
                 break;
-            } catch (err) {
-                if (attempt >= opts.attempts) throw new BuildFailure('source_unreachable', `Download failed for ${url} after ${attempt} attempts`);
+            } catch {
+                if (attempt >= LARGE_ZIP.ATTEMPTS) throw new BuildFailure('source_unreachable', `Download failed for ${url} after ${attempt} attempts`);
                 console.warn(`Download attempt ${attempt} failed, resuming...`);
             }
         }
@@ -103,3 +111,6 @@ export function downloadLargeZip(url: string, name: string, opts: LargeZipOption
     if (!cacheDir) fs.rmSync(target, { force: true });
     return zip;
 }
+
+/** Spojenka's merged national timetable (non-commercial use only), republished daily at about 04:35 Prague time. */
+export const downloadSpojenka = (): AdmZip => downloadLargeZip('https://www.spojenka.cz/jrdata/jizdnirady-gtfs.zip', 'spojenka-gtfs');

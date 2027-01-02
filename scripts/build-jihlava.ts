@@ -1,17 +1,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ELP_STATIONS_FILE, STOP_TIMES_MATCH_WINDOW, type ModeColors, type RouteInfo } from './lib/contract.ts';
-import { fetchJson } from './lib/feed.ts';
+import { fetchJson, fetchOrSnapshot } from './lib/feed.ts';
 import { czechHolidays, getServiceDays, type ServiceDay } from './lib/time.ts';
-import { placedTripTables, writeDepartures, writeTrips, type PlacedCall, type PlacedTrip } from './lib/timetable.ts';
-import { outputDir, safetyCheck, writeCityFiles, writeFeedIndex } from './lib/emit.ts';
-import { writeStopTimes } from './lib/stop-times.ts';
+import { placedTripTables, type PlacedCall, type PlacedTrip } from './lib/timetable.ts';
+import { writeCity } from './lib/city.ts';
+import { outputDir, safetyCheck, writeFeedIndex } from './lib/emit.ts';
 import { writeDrawnShapes } from './lib/drawn-shapes.ts';
 import type { NetworkMode } from './lib/network.ts';
-import { fanOutPlatforms, gtfsStopFeatures, parentChildMapOf, type GtfsStop } from './lib/stops.ts';
+import { fanOutPlatforms, gtfsStopFeatures, type GtfsStop } from './lib/stops.ts';
 import { modeColor } from './lib/route-types.ts';
 import { SYMBOL } from './lib/jdf.ts';
-import { CIS_JR, forEachRunningTrip, isReversed, jdfTripId, loadCisTimetables, regularTimetable, tripStopTimes, type Timetable } from './lib/jdf-timetable.ts';
+import { forEachRunningTrip, isReversed, jdfTripId, loadCisTimetables, regularTimetable, tripStopTimes, type Timetable } from './lib/jdf-timetable.ts';
 import { callPlatform, elpPlatformCodes, elpStationIds, elpStations, stationLines, stationNamed, type ElpStation, type ElpStopRow } from './lib/jihlava-stops.ts';
 import { BuildFailure, runBuild } from './lib/failure.ts';
 
@@ -26,17 +26,13 @@ const CONFIG = {
     CITY: 'jihlava',
     TIMEZONE: 'Europe/Prague',
     STOPS_URL: 'https://gis.jihlava-city.cz/server1/rest/services/verejnost/Ji_MHD_aktualni/MapServer/3/query?where=1%3D1&outFields=elp_id,elp_post,nazev,smer,linky&outSR=4326&f=json',
-    /** The stops layer as last fetched; the city's server refuses GitHub's runners, so CI builds from this. A local build refreshes it. */
+    /** The city's server refuses GitHub's runners (`fetchOrSnapshot`). */
     STOPS_SNAPSHOT_FILE: path.join(import.meta.dirname, 'jihlava-stops.json'),
     /** IČ of Dopravní podnik města Jihlavy, which runs every city line. */
     OPERATOR_ID: '25512897',
 
-    /** Yesterday, today and tomorrow. */
-    DAY_OFFSETS: [-1, 0, 1, 2],
     /** JDF stop names the ArcGIS layer spells otherwise. */
     STOP_ALIASES: { 'Velký Beranov,Obec': 'V.Beranov,Obec', 'Vysoká škola polytechnická': 'VŠPJ' } as Record<string, string>,
-    /** Platforms on the exact same point are fanned out on a circle this wide, as elsewhere. */
-    STACKED_PLATFORM_OFFSET_DEG: 0.00012,
     UNMATCHED_REPORT_COUNT: 15,
 
     /** The network's mode colours (`ModeColors`), as departs-app draws them: the app's own, as for Prešov. */
@@ -51,8 +47,6 @@ const CONFIG = {
 
     /** The trolleybus wires, drawn on the map at all times. */
     NETWORK_MODES: [{ routeTypes: ['11'], style: 'merged', minKm: 10 }] satisfies NetworkMode[],
-    /** A shape hop longer than this is pfaedle's straight line where it found no road, cut out of the network. */
-    NETWORK_MAX_HOP_M: 600,
 
     /** Abort thresholds guarding against an empty or truncated upstream export. */
     MIN_DEPARTURE_STOPS: 80,
@@ -64,24 +58,14 @@ const DATA_DIR = outputDir(CONFIG.CITY);
 /** The layer's query answer, read field by field: its writer is the city, not us. */
 interface StopsLayer { features?: { attributes?: Record<string, unknown>; geometry?: { x?: unknown; y?: unknown } }[] }
 
-/** The live layer, saved as the snapshot; the snapshot when the city's server cannot be reached. */
-async function fetchStopFeatures(): Promise<NonNullable<StopsLayer['features']>> {
-    try {
-        const layer = await fetchJson<StopsLayer>(CONFIG.STOPS_URL, 'STOPS_JSON');
-        if (!Array.isArray(layer.features)) throw new BuildFailure('source_broken', 'ArcGIS stops layer answered without features');
-        fs.writeFileSync(CONFIG.STOPS_SNAPSHOT_FILE, JSON.stringify(layer) + '\n');
-        return layer.features;
-    } catch (err) {
-        if (!fs.existsSync(CONFIG.STOPS_SNAPSHOT_FILE)) throw err;
-        console.log(`::warning::ArcGIS stops layer unreachable (${err instanceof Error ? err.message : String(err)}); building from ${path.basename(CONFIG.STOPS_SNAPSHOT_FILE)}`);
-        return (JSON.parse(fs.readFileSync(CONFIG.STOPS_SNAPSHOT_FILE, 'utf8')) as Required<StopsLayer>).features;
-    }
-}
-
 async function fetchStopRows(): Promise<ElpStopRow[]> {
-    const features = await fetchStopFeatures();
+    const layer = await fetchOrSnapshot(CONFIG.STOPS_SNAPSHOT_FILE, async () => {
+        const live = await fetchJson<StopsLayer>(CONFIG.STOPS_URL);
+        if (!Array.isArray(live.features)) throw new BuildFailure('source_broken', 'ArcGIS stops layer answered without features');
+        return live;
+    });
     const rows: ElpStopRow[] = [];
-    for (const { attributes: a = {}, geometry: g } of features) {
+    for (const { attributes: a = {}, geometry: g } of layer.features ?? []) {
         if (typeof g?.x !== 'number' || typeof g.y !== 'number' || typeof a.nazev !== 'string') continue;
         rows.push({
             elpId: typeof a.elp_id === 'number' ? a.elp_id : null,
@@ -125,16 +109,13 @@ async function main(): Promise<void> {
     if (dropped.length) console.log(`Dropped lines no stop of the city's layer lists: ${dropped.join(', ')}`);
 
     // --- ACTIVE TRIPS ---
-    const days = getServiceDays(CONFIG.TIMEZONE, CONFIG.DAY_OFFSETS, czechHolidays);
+    const days = getServiceDays(CONFIG.TIMEZONE, czechHolidays);
     const stationsOf = new Map<Timetable, Map<string, ElpStation | null>>();
     const activeTrips = new Map<string, PlacedTrip & { dates: ServiceDay[] }>();
     const unmatched = new Map<string, number>();
     forEachRunningTrip(timetablesByLine, days, ({ line, timetable, timetableIdx, spoj, trip, day }) => {
-        let stationOf = stationsOf.get(timetable);
-        if (!stationOf) {
-            stationOf = new Map([...timetable.stops].map(([id, stop]) => [id, stationNamed(CONFIG.STOP_ALIASES[stop.name] ?? stop.name, stations)]));
-            stationsOf.set(timetable, stationOf);
-        }
+        const stationOf = stationsOf.getOrInsertComputed(timetable, () =>
+            new Map([...timetable.stops].map(([id, stop]) => [id, stationNamed(CONFIG.STOP_ALIASES[stop.name] ?? stop.name, stations)])));
 
         const tripId = jdfTripId(spoj, line, timetableIdx);
         const existing = activeTrips.get(tripId);
@@ -189,23 +170,16 @@ async function main(): Promise<void> {
     ]);
     const platformRoutes = new Map(served.flatMap(s => s.platforms.map(p => [p.id, stopRoutes.get(p.id) ?? new Set<string>()] as const)));
     const features = gtfsStopFeatures(stopRows, platformRoutes, routes);
-    fanOutPlatforms(features, CONFIG.STACKED_PLATFORM_OFFSET_DEG);
+    fanOutPlatforms(features);
 
-    writeCityFiles(DATA_DIR, { features, modeColors: CONFIG.MODE_COLORS, routes, tripRoutes, tripWindows: windows, stopRoutes: platformRoutes, tripCalls: [...tripStops.values()].map(stops => stops.map(stop => stop.stop_id)) });
-    console.log(`Wrote ${served.length} stations and ${Object.keys(routes).length} routes`);
-    writeDepartures(DATA_DIR, departuresByStop, parentChildMapOf(features), days);
-    writeTrips(DATA_DIR, tripStops, windows, tripRoutes);
-    writeFeedIndex(DATA_DIR, ELP_STATIONS_FILE, elpStationIds(served));
-
-    // --- SHAPES: JDF carries none, so pfaedle draws them on OSM where the workflow provides it ---
-    writeDrawnShapes(DATA_DIR, tripStops, routes, tripRoutes, {
-        defaultRouteType: CIS_JR.DEFAULT_ROUTE_TYPE,
-        networkModes: CONFIG.NETWORK_MODES,
-        networkMaxHopM: CONFIG.NETWORK_MAX_HOP_M,
+    writeCity(DATA_DIR, {
+        features, routes, modeColors: CONFIG.MODE_COLORS, stopRoutes: platformRoutes, days, departuresByStop, tripStops, tripRoutes, windows,
+        // Vehicles the feed names no trip, or a wrong one, are matched by where these put each trip.
+        stopTimes: STOP_TIMES_MATCH_WINDOW,
     });
+    writeFeedIndex(DATA_DIR, ELP_STATIONS_FILE, elpStationIds(served));
+    writeDrawnShapes(DATA_DIR, tripStops, routes, tripRoutes, CONFIG.NETWORK_MODES);
 
-    // Vehicles the feed names no trip, or a wrong one, are matched by where these put each trip.
-    writeStopTimes(DATA_DIR, tripStops, windows, STOP_TIMES_MATCH_WINDOW);
     console.log('Done!');
 }
 

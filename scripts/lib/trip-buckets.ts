@@ -16,15 +16,11 @@ export function buildTripBuckets(
     for (const [tripId, stops] of tripStops) {
         const window = windows.trips[tripId];
         if (!window) throw new Error(`Trip ${tripId} has no window`);
-        const bucketId = tripBucketId(tripId);
-        let bucket = buckets.get(bucketId);
-        if (!bucket) {
-            const file: TripBucketFile = { days: windows.days, stops: [], trips: {} };
-            bucket = { file, stopIndex: indexed(file.stops, stop => JSON.stringify(stop)) };
-            buckets.set(bucketId, bucket);
-        }
-        const calls = packCalls(stops, window, tripRoutes[tripId] ?? '', bucket.stopIndex, toTripId => windows.trips[toTripId]?.[2] ?? 0);
-        bucket.file.trips[tripId] = JSON.stringify(calls);
+        const { file, stopIndex } = buckets.getOrInsertComputed(tripBucketId(tripId), () => {
+            const bucket: TripBucketFile = { days: windows.days, stops: [], trips: {} };
+            return { file: bucket, stopIndex: indexed(bucket.stops, stop => JSON.stringify(stop)) };
+        });
+        file.trips[tripId] = JSON.stringify(packCalls(stops, window, tripRoutes[tripId] ?? '', stopIndex, toTripId => windows.trips[toTripId]?.[2] ?? 0));
     }
     return new Map([...buckets].map(([id, { file }]) => [id, file]));
 }

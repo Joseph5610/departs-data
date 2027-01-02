@@ -1,11 +1,11 @@
-import fs from 'node:fs';
 import type AdmZip from 'adm-zip';
-import { outputDir, removeRetired, writeStopsAndRoutes } from './lib/emit.ts';
+import { writeStopsAndRoutes } from './lib/city.ts';
+import { outputDir } from './lib/emit.ts';
 import { nightFlag, type ModeColors, type RouteInfo } from './lib/contract.ts';
 import { modeColor } from './lib/route-types.ts';
-import { fetchZip, readTable } from './lib/feed.ts';
+import { fetchGtfs, fetchJson, PID_GTFS_URL, readTable } from './lib/feed.ts';
 import { parentChildMapOf, readStops, type GtfsStop } from './lib/stops.ts';
-import { readGtfsShapes } from './lib/shapes.ts';
+import { feedTripShapes } from './lib/shapes.ts';
 import { writeShapesAndNetwork, type NetworkMode } from './lib/network.ts';
 import { buildPragueStops, type GtfsStopFeature, type PidEnrichment } from './lib/pid-stops.ts';
 import { gtfsStopsFile } from './lib/stops-file.ts';
@@ -16,15 +16,14 @@ import { BuildFailure, runBuild } from './lib/failure.ts';
 /**
  * Prague (PID) static data.
  *
- * Writes `stops.json`, built from the PID GTFS stops enriched with PID's lines and names, the route shapes the app reads directly, and the held connections and
- * through-running Golemio lacks (`connection_buckets/`), all from one download of the PID GTFS.
+ * Departures and vehicles come live from Golemio, so this publishes what it lacks: stops (the PID GTFS's, with the
+ * lines and names of PID's stop list), routes, shapes, metro exits, held connections and through-running.
  */
 const CONFIG = {
     CITY: 'prague',
     SOURCE_URL: 'https://data.pid.cz/stops/json/stops.json',
     /** Abort threshold guarding against an empty or truncated upstream feed. */
     MIN_ENTRIES: 1000,
-    GTFS_URL: 'https://data.pid.cz/PID_GTFS.zip',
     /** Abort threshold for the GTFS stop list, which currently holds about 20,000 stops. */
     MIN_GTFS_STOPS: 10000,
     /** Abort threshold for trips with a shape, currently about 87,000. */
@@ -33,7 +32,7 @@ const CONFIG = {
     MIN_ROUTES: 500,
     /** The network's mode colours (`ModeColors`), as departs-app draws them; a route the feed gives no colour takes its mode's. */
     MODE_COLORS: { train: '#251E62', tram: '#7A0603', trolleybus: '#80166F', bus: '#007DA8', ferry: '#00B3CB', funicular: '#B2B943' } satisfies ModeColors,
-    /** PID's static feed populates `route_color` for every route (verified); this only guards a future gap. */
+    /** For a route of an unknown type the feed gives no colour. */
     DEFAULT_ROUTE_COLOR: '#888888',
     /** Drawn on the map at all times: each metro line in its colour; the three lines total about 65 km. */
     NETWORK_MODES: [{ routeTypes: ['1'], style: 'lines', minKm: 40 }] satisfies NetworkMode[],
@@ -43,19 +42,11 @@ interface PidLine { id: number; name: string; type: string; exitOnly?: boolean }
 interface PidStop { gtfsIds?: string[]; lines?: PidLine[]; mainTrafficType?: string }
 interface PidGroup { stops?: PidStop[]; fullName?: string; name?: string; mainTrafficType?: string; avgLat?: number; avgLon?: number }
 
-/** PID's portal rejects default agents, so the originals sent a browser UA; keep it. */
-const FETCH_HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36',
-};
-
 async function main(): Promise<void> {
     const dataDir = outputDir(CONFIG.CITY);
     console.log(`[SYNC] Fetching PID stops from ${CONFIG.SOURCE_URL}...`);
 
-    const res = await fetch(CONFIG.SOURCE_URL, { headers: FETCH_HEADERS });
-    if (!res.ok) throw new BuildFailure('source_unreachable', `Failed to fetch: ${res.status} ${res.statusText}`);
-
-    const data = await res.json() as { stopGroups?: PidGroup[] };
+    const data = await fetchJson<{ stopGroups?: PidGroup[] }>(CONFIG.SOURCE_URL);
     console.log(`[SYNC] Received ${data.stopGroups?.length ?? 0} stop groups.`);
 
     const enrichmentMap: Record<string, PidEnrichment & Record<string, unknown>> = {};
@@ -82,10 +73,7 @@ async function main(): Promise<void> {
         throw new BuildFailure('suspicious_data', `Suspiciously low number of entries (${count}). Aborting save to protect existing data.`);
     }
 
-    fs.mkdirSync(dataDir, { recursive: true });
-    removeRetired(dataDir);
-
-    const zip = await fetchZip(CONFIG.GTFS_URL, 'GTFS_ZIP');
+    const zip = await fetchGtfs(PID_GTFS_URL);
     const routes = readPragueRoutes(zip);
 
     const stopRows = readStops(zip);
@@ -141,7 +129,7 @@ function toGtfsStopFeatures(stopRows: readonly GtfsStop[]): GtfsStopFeature[] {
 
 const ROUTES_TABLE = { required: ['route_id', 'route_type', 'route_short_name'], optional: ['route_color', 'is_night', 'is_substitute_transport'] } as const;
 
-/** PID's own bright highlight for substitute (replacement) service and night lines - the static feed's `route_color` column never carries these, it colors every bus/tram plainly by type regardless. Matches `functions/_domain/golemio/vehicles/colors.ts`'s `SUBSTITUTE`/`NIGHT` constants exactly, so this migration doesn't silently drop them. */
+/** PID's colours of substitute and night lines, which its feed colours as any other; the same as `SUBSTITUTE` and `NIGHT` in departs-app's `golemio/vehicles/colors.ts`. */
 const SUBSTITUTE_COLOR = '#FF4500';
 const NIGHT_COLOR = '#262050';
 
@@ -187,11 +175,7 @@ function readStopInterchanges(zip: AdmZip): Map<string, Set<string>> {
     const interchanges = new Map<string, Set<string>>();
     for (const st of readTable(zip, 'stop_times.txt', STOP_ICONS_TABLE)) {
         if (!st.stop_icons) continue;
-        let codes = interchanges.get(st.stop_id);
-        if (!codes) {
-            codes = new Set();
-            interchanges.set(st.stop_id, codes);
-        }
+        const codes = interchanges.getOrInsertComputed(st.stop_id, () => new Set());
         for (const code of st.stop_icons.match(/[A-Z][a-z]/g) ?? []) codes.add(code);
     }
     console.log(`[SYNC] Read interchanges for ${interchanges.size} stops.`);
@@ -202,22 +186,17 @@ const TRIPS_TABLE = { required: ['trip_id', 'route_id', 'shape_id'] } as const;
 
 /** Every trip's shape, with distances along it so the app can split the line at the vehicle, and the network drawn from them. */
 function writePragueShapes(zip: AdmZip, dataDir: string, routes: Readonly<Record<string, RouteInfo>>): void {
-    const tripShapes: Record<string, string> = {};
-    const needed = new Set<string>();
+    const trips = new Map<string, { shapeId: string }>();
     const tripRoutes: Record<string, string> = {};
     for (const t of readTable(zip, 'trips.txt', TRIPS_TABLE)) {
         if (!t.shape_id) continue;
-        tripShapes[t.trip_id] = t.shape_id;
-        needed.add(t.shape_id);
+        trips.set(t.trip_id, { shapeId: t.shape_id });
         tripRoutes[t.trip_id] = t.route_id;
     }
-    const tripCount = Object.keys(tripShapes).length;
-    if (tripCount < CONFIG.MIN_SHAPED_TRIPS) {
-        throw new BuildFailure('suspicious_data', `Suspiciously low number of trips with a shape (${tripCount}). Aborting save to protect existing data.`);
+    if (trips.size < CONFIG.MIN_SHAPED_TRIPS) {
+        throw new BuildFailure('suspicious_data', `Suspiciously low number of trips with a shape (${trips.size}). Aborting save to protect existing data.`);
     }
-
-    const shapes = readGtfsShapes(zip, needed, { withDistances: true });
-    writeShapesAndNetwork(dataDir, tripShapes, shapes, tripRoutes, routes, CONFIG.NETWORK_MODES);
+    writeShapesAndNetwork(dataDir, feedTripShapes(zip, trips, { withDistances: true }), tripRoutes, routes, CONFIG.NETWORK_MODES);
 }
 
 runBuild(main, '[SYNC]');

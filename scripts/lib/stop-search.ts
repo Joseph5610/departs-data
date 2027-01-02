@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { STOP_DETAILS_BLOCK, STOP_DETAILS_DIR, STOP_SEARCH_BIN_FILE, STOP_SEARCH_TEXT_FILE, SITEMAP_STOPS_FILE, type Platform, type Position, type StopDetail, type StopsFile } from './contract.ts';
-import { linesOf, writeChunks } from './emit.ts';
-import type { RouteLookup } from './stops-file.ts';
+import { writeChunks } from './emit.ts';
+import { linesOf, type RouteLookup } from './stops-file.ts';
 
 /** Must match `foldName` in departs-app `functions/_feeds/stopSearch.ts`: the Worker folds queries the same way. */
 const foldName = (value: string): string => value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -38,9 +38,7 @@ export interface StopSearchOptions {
 export function writeStopSearch(dir: string, file: StopsFile, routes: RouteLookup, { stationsByPlatforms = false }: StopSearchOptions = {}): void {
     const platformsOf = new Map<string, Platform[]>();
     for (const p of file.platforms) {
-        let list = platformsOf.get(p.station);
-        if (!list) { list = []; platformsOf.set(p.station, list); }
-        list.push(p);
+        platformsOf.getOrInsertComputed(p.station, () => []).push(p);
     }
     const nameOf = new Map(file.stations.map(s => [s.id, s.name]));
 
@@ -49,13 +47,13 @@ export function writeStopSearch(dir: string, file: StopsFile, routes: RouteLooku
     for (const s of file.stations) {
         const platforms = platformsOf.get(s.id) ?? [];
         const id = stationsByPlatforms ? platforms.map(platformIds).join(',') : s.id;
-        const lines = linesOf(platforms.flatMap(p => p.routes), routes)
+        const lines = linesOf(platforms.flatMap(p => p.routes), routes);
         rows.push({ line: '', station: true, pos: s.pos, detail: [id, s.name, null, 1, s.pos[0], s.pos[1], lines] });
     }
     for (const p of file.platforms) {
         const id = platformIds(p);
         const name = nameOf.get(p.station) ?? '';
-        const lines = linesOf(p.routes, routes)
+        const lines = linesOf(p.routes, routes);
         const station = stationIndex.get(p.station)!;
         rows.push({ line: `${field(foldName(name))}\t${field(id.toLowerCase())}`, station: false, pos: p.pos, detail: [id, name, p.code ?? null, 0, p.pos[0], p.pos[1], lines, station] });
     }
@@ -72,9 +70,7 @@ export function writeStopSearch(dir: string, file: StopsFile, routes: RouteLooku
         lat[i] = row.pos[1];
         flags[i] = row.station ? 1 : 0;
         const blockId = String(Math.floor(i / STOP_DETAILS_BLOCK));
-        let block = blocks.get(blockId);
-        if (!block) { block = []; blocks.set(blockId, block); }
-        block.push(row.detail);
+        blocks.getOrInsertComputed(blockId, () => []).push(row.detail);
     });
 
     fs.writeFileSync(path.join(dir, STOP_SEARCH_TEXT_FILE), `${rows.map(r => r.line).join('\n')}\n`);

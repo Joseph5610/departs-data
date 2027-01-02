@@ -1,7 +1,7 @@
 import fs from 'node:fs';
-import path from 'node:path';
-import { outputDir } from './lib/emit.ts';
+import { outputDir, writeJson } from './lib/emit.ts';
 import { BuildFailure, runBuild } from './lib/failure.ts';
+import { fetchJson } from './lib/feed.ts';
 
 /** Prague (PID) points of sale: ticket offices and vendors, with their services decoded. */
 const CONFIG = {
@@ -36,19 +36,11 @@ function cleanAddress(raw: string): string {
     return address.replace(/<[^>]+>/g, '').trim();
 }
 
-/** PID's portal rejects default agents, so the originals sent a browser UA; keep it. */
-const FETCH_HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36',
-};
-
 async function main(): Promise<void> {
     const dataDir = outputDir(CONFIG.CITY);
     console.log(`[POS] Fetching Points of Sale from ${CONFIG.POS_URL}...`);
 
-    const res = await fetch(CONFIG.POS_URL, { headers: FETCH_HEADERS });
-    if (!res.ok) throw new BuildFailure('source_unreachable', `Failed POS fetch: ${res.status}`);
-
-    const rawPosList = await res.json() as RawPos[];
+    const rawPosList = await fetchJson<RawPos[]>(CONFIG.POS_URL);
     console.log(`[POS] Received ${rawPosList.length} points of sale.`);
     if (!Array.isArray(rawPosList) || rawPosList.length < CONFIG.MIN_ENTRIES) {
         throw new BuildFailure('suspicious_data', `Suspiciously low count (${rawPosList?.length}). Aborting.`);
@@ -67,9 +59,8 @@ async function main(): Promise<void> {
     }));
 
     fs.mkdirSync(dataDir, { recursive: true });
-    const outputFile = path.join(dataDir, CONFIG.OUTPUT_FILE);
-    fs.writeFileSync(outputFile, JSON.stringify(processedList, null, 2));
-    console.log(`[POS] SUCCESS: Saved ${processedList.length} items to ${outputFile}`);
+    writeJson(dataDir, CONFIG.OUTPUT_FILE, processedList);
+    console.log(`[POS] Wrote ${processedList.length} points of sale`);
 }
 
 runBuild(main, '[POS]');

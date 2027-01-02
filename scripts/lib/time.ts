@@ -24,8 +24,11 @@ export interface ServiceDay {
     isHoliday: boolean;
 }
 
+/** A UTC date as `YYYYMMDD`. */
+const toDateStr = (ms: number): string => new Date(ms).toISOString().slice(0, 10).replaceAll('-', '');
+
 /** Gregorian Easter Sunday as a UTC date. */
-export function easterSunday(year: number): number {
+function easterSunday(year: number): number {
     const a = year % 19;
     const b = Math.floor(year / 100);
     const c = year % 100;
@@ -47,38 +50,44 @@ export function easterSunday(year: number): number {
 export function czechHolidays(year: number): Set<string> {
     const fixed = ['0101', '0501', '0508', '0705', '0706', '0928', '1028', '1117', '1224', '1225', '1226'];
     const easter = easterSunday(year);
-    const toStr = (ms: number) => new Date(ms).toISOString().slice(0, 10).replace(/-/g, '');
-    return new Set([...fixed.map(md => `${year}${md}`), toStr(easter - 2 * DAY_MS), toStr(easter + DAY_MS)]);
+    return new Set([...fixed.map(md => `${year}${md}`), toDateStr(easter - 2 * DAY_MS), toDateStr(easter + DAY_MS)]);
 }
 
+/** Every build covers yesterday, whose night trips still run after midnight, to the day after tomorrow. */
+const DAY_OFFSETS = [-1, 0, 1, 2] as const;
+/** Position of today among `getServiceDays`. */
+export const TODAY = DAY_OFFSETS.indexOf(0);
+
 /**
- * Service days at `dayOffsets` around now, in the feed timezone.
+ * The service days a build publishes, in the feed's timezone.
  *
  * Local midnight is resolved from the zone's offset at local noon, because schedule times are
- * measured from "noon minus 12h" — a fixed offset would be an hour out for half the year.
+ * measured from "noon minus 12h": a fixed offset would be an hour out for half the year.
  */
-export function getServiceDays(
-    timezone: string,
-    dayOffsets: readonly number[],
-    holidaysFor?: (year: number) => Set<string>,
-): ServiceDay[] {
-    const days: ServiceDay[] = [];
-    for (const offsetDays of dayOffsets) {
+export function getServiceDays(timezone: string, holidaysFor?: (year: number) => Set<string>): ServiceDay[] {
+    return DAY_OFFSETS.map((offsetDays) => {
         const local = new Date(NOW + zoneOffsetMs(timezone, NOW) + offsetDays * DAY_MS);
-        const y = local.getUTCFullYear();
-        const m = String(local.getUTCMonth() + 1).padStart(2, '0');
-        const d = String(local.getUTCDate()).padStart(2, '0');
-        const str = `${y}${m}${d}`;
-        const utcMidnight = Date.UTC(y, local.getUTCMonth(), local.getUTCDate());
-        const midnight = utcMidnight - zoneOffsetMs(timezone, utcMidnight + 12 * 3_600_000);
-        days.push({
+        const year = local.getUTCFullYear();
+        const utcMidnight = Date.UTC(year, local.getUTCMonth(), local.getUTCDate());
+        const str = toDateStr(utcMidnight);
+        return {
             str,
-            midnight,
-            weekday: new Date(utcMidnight).getUTCDay(),
-            isHoliday: holidaysFor ? holidaysFor(y).has(str) : false,
-        });
-    }
-    return days;
+            midnight: utcMidnight - zoneOffsetMs(timezone, utcMidnight + 12 * 3_600_000),
+            weekday: local.getUTCDay(),
+            isHoliday: holidaysFor?.(year).has(str) ?? false,
+        };
+    });
+}
+
+/** The `dates` as a bitmask over `days`, the published `dayFlags`. */
+export const dayFlagsOf = (dates: Iterable<ServiceDay>, days: readonly ServiceDay[]): number =>
+    [...dates].reduce((flags, date) => flags | 1 << days.findIndex(day => day.str === date.str), 0);
+
+/** The clock hours a span of service-day minutes touches, as the hourly files are named; those past midnight fold onto the next day's. */
+export function clockHours(fromMin: number, toMin: number): string[] {
+    const hours: string[] = [];
+    for (let hour = Math.floor(Math.max(0, fromMin) / 60); hour <= Math.floor(toMin / 60); hour++) hours.push(String(hour % 24).padStart(2, '0'));
+    return hours;
 }
 
 /**

@@ -22,16 +22,18 @@ export function localXY(origin: Point, point: Point): { x: number; y: number } {
     };
 }
 
+/** Radius of the circle stacked points are spread on, about 12 m. */
+const FAN_OUT_DEG = 0.00012;
+
 /**
  * Spreads points sharing an exact position around a small circle so each marker stays tappable.
  * Returns one coordinate pair per input, in input order; points that are alone keep their position.
  */
-export function fanOutColocated(points: readonly Point[], offsetDeg: number): [number, number][] {
+export function fanOutColocated(points: readonly Point[]): [number, number][] {
     const stacks = new Map<string, number[]>();
     points.forEach((p, i) => {
         const key = `${p.lon.toFixed(6)},${p.lat.toFixed(6)}`;
-        const stack = stacks.get(key);
-        if (stack) stack.push(i); else stacks.set(key, [i]);
+        stacks.getOrInsertComputed(key, () => []).push(i);
     });
 
     const out: [number, number][] = points.map(p => [p.lon, p.lat]);
@@ -40,7 +42,7 @@ export function fanOutColocated(points: readonly Point[], offsetDeg: number): [n
         stack.forEach((pointIndex, idx) => {
             const p = points[pointIndex]!;
             const angle = (2 * Math.PI * idx) / stack.length;
-            out[pointIndex] = [p.lon + offsetDeg * Math.cos(angle), p.lat + offsetDeg * Math.sin(angle)];
+            out[pointIndex] = [p.lon + FAN_OUT_DEG * Math.cos(angle), p.lat + FAN_OUT_DEG * Math.sin(angle)];
         });
     }
     return out;

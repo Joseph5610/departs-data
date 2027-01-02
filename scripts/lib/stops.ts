@@ -1,9 +1,8 @@
 import type AdmZip from 'adm-zip';
 import type { ParentChildMap, StopFeature } from './contract.ts';
 import { readTable } from './feed.ts';
-import { linesOf } from './emit.ts';
 import { fanOutColocated } from './geo.ts';
-import type { RouteLookup } from './stops-file.ts';
+import { linesOf, type RouteLookup } from './stops-file.ts';
 
 /** One `stops.txt` row with its numbers parsed; `lat`/`lon` are null when the feed leaves them empty. */
 export interface GtfsStop {
@@ -114,21 +113,16 @@ export function twinPlatforms(stops: readonly GtfsStop[]): Map<string, string> {
 export function foldTwinPlatforms(primaryOf: ReadonlyMap<string, string>, stopRoutes: Map<string, Set<string>>): Map<string, string[]> {
     const aliasesOf = new Map<string, string[]>();
     for (const [twin, primary] of primaryOf) {
-        aliasesOf.set(primary, [...(aliasesOf.get(primary) ?? []), twin]);
+        aliasesOf.getOrInsertComputed(primary, () => []).push(twin);
         const twinRoutes = stopRoutes.get(twin);
         if (twinRoutes) stopRoutes.set(primary, new Set([...(stopRoutes.get(primary) ?? []), ...twinRoutes]));
     }
     return aliasesOf;
 }
 
-/** Spreads platforms sharing exact coordinates on a small circle, so each can be tapped; returns how many moved. */
-export function fanOutPlatforms(features: readonly StopFeature[], offsetDeg: number): number {
+/** Spreads platforms sharing exact coordinates on a small circle, so each can be tapped. */
+export function fanOutPlatforms(features: readonly StopFeature[]): void {
     const platforms = features.filter(f => f.properties.location_type === 0);
-    const fanned = fanOutColocated(platforms.map(f => ({ lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })), offsetDeg);
-    let moved = 0;
-    platforms.forEach((f, i) => {
-        if (f.geometry.coordinates[0] !== fanned[i]![0] || f.geometry.coordinates[1] !== fanned[i]![1]) moved++;
-        f.geometry.coordinates = fanned[i]!;
-    });
-    return moved;
+    const fanned = fanOutColocated(platforms.map(f => ({ lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1] })));
+    platforms.forEach((f, i) => { f.geometry.coordinates = fanned[i]!; });
 }

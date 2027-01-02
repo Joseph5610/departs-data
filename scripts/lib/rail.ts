@@ -60,9 +60,7 @@ export function trainTrips<C extends TrainCall>(runs: Iterable<TrainRun<C>>): Ma
     for (const run of unique.values()) {
         run.dates.sort((a, b) => a.midnight - b.midnight);
         const numbers = run.numbers.join(RAIL_TRIP_NUMBER_SEPARATOR);
-        const list = byNumbers.get(numbers);
-        if (list) list.push(run);
-        else byNumbers.set(numbers, [run]);
+        byNumbers.getOrInsertComputed(numbers, () => []).push(run);
     }
 
     const trips = new Map<string, TrainRun<C>>();

@@ -70,9 +70,7 @@ export function elpStations(rows: readonly ElpStopRow[]): ElpStation[] {
     const unnumbered: ElpStopRow[] = [];
     for (const row of rows) {
         if (row.elpId === null) { unnumbered.push(row); continue; }
-        let list = byElp.get(row.elpId);
-        if (!list) { list = []; byElp.set(row.elpId, list); }
-        list.push(row);
+        byElp.getOrInsertComputed(row.elpId, () => []).push(row);
     }
 
     const stations = new Map<string, ElpStation & { arrivalOnly: boolean }>();
@@ -208,7 +206,6 @@ export function stationNamed(name: string, stations: readonly ElpStation[]): Elp
     return unique(stations.filter(s => s.tailKeys.has(full)));
 }
 
-/** ELP stop id -> its station's id, for every ELP id whose platforms the stations hold (merged arrival stops included). */
 /** Each platform's ELP post as its code (`1`, `2`); none for post 0, nor where two platforms of one station share a post. */
 export function elpPlatformCodes(stations: readonly ElpStation[]): Map<string, string> {
     const codes = new Map<string, string>();
@@ -222,6 +219,7 @@ export function elpPlatformCodes(stations: readonly ElpStation[]): Map<string, s
     return codes;
 }
 
+/** ELP stop id -> its station's id, for every ELP id whose platforms the stations hold (merged arrival stops included). */
 export function elpStationIds(stations: readonly ElpStation[]): Record<string, string> {
     const out: Record<string, string> = {};
     for (const station of stations) {

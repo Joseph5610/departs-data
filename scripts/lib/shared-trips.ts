@@ -17,9 +17,7 @@ const platformsByTrip = (boardings: readonly Boarding[]): Map<string, Set<string
     const index = new Map<string, Set<string>>();
     for (const { platform, line, minute } of boardings) {
         const key = `${line.toUpperCase()}|${minute}`;
-        const platforms = index.get(key);
-        if (platforms) platforms.add(platform);
-        else index.set(key, new Set([platform]));
+        index.getOrInsertComputed(key, () => new Set()).add(platform);
     }
     return index;
 };
