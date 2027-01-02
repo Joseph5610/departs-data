@@ -2,7 +2,7 @@ name: Update Indoor Maps
 
 on:
   schedule:
-    - cron: '17 2 * * 1' # Every Monday at 02:17 UTC; Geofabrik refreshes its extracts daily
+    - cron: '17 2 * * 1' # Every Monday at 02:17 UTC; the OSM downloads are refreshed daily
   workflow_dispatch: # Allow manual trigger
 
 jobs:

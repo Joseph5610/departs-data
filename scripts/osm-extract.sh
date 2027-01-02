@@ -7,12 +7,12 @@
 # Fails if any region cannot be downloaded, so a build never draws over a hole at a border.
 set -euo pipefail
 
-# Each region's downloads, preferred first.
+# Each region's downloads, preferred first: Geofabrik serves GitHub's runners far slower.
 urls() {
     case "$1" in
-    czech-republic) echo "https://download.geofabrik.de/europe/czech-republic-latest.osm.pbf https://download.openstreetmap.fr/extracts/europe/czech_republic-latest.osm.pbf" ;;
-    slovakia) echo "https://download.geofabrik.de/europe/slovakia-latest.osm.pbf https://download.openstreetmap.fr/extracts/europe/slovakia-latest.osm.pbf" ;;
-    # Geofabrik has Austria only whole; openstreetmap.fr has the state.
+    czech-republic) echo "https://download.openstreetmap.fr/extracts/europe/czech_republic-latest.osm.pbf https://download.geofabrik.de/europe/czech-republic-latest.osm.pbf" ;;
+    slovakia) echo "https://download.openstreetmap.fr/extracts/europe/slovakia-latest.osm.pbf https://download.geofabrik.de/europe/slovakia-latest.osm.pbf" ;;
+    # Geofabrik has Austria only whole.
     lower-austria) echo "https://download.openstreetmap.fr/extracts/europe/austria/niederosterreich-latest.osm.pbf https://download.geofabrik.de/europe/austria-latest.osm.pbf" ;;
     *) echo "unknown region: $1" >&2; return 1 ;;
     esac
@@ -54,7 +54,8 @@ area)
         rm "$work/$region.osm.pbf"
         parts+=("$work/$region-cut.osm.pbf")
     done
-    osmium merge "${parts[@]}" -o "$out" --overwrite
+    osmium merge "${parts[@]}" -o "$work/merged.osm.pbf"
+    mv "$work/merged.osm.pbf" "$out"
     ;;
 indoor)
     dir=$2

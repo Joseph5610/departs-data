@@ -82,39 +82,58 @@ jobs:
         run: ${{ inputs.prepare }}
 
       # Route shapes are map-matched on OSM (scripts/lib/pfaedle.ts); the build copes without the extract.
-      # OSM changes slowly and its download takes a quarter of an hour, so the extract is cached for the ISO week;
-      # changing the extract's area or osm-extract.sh draws a fresh one.
+      # OSM changes slowly and its download is a gigabyte or more, so an extract serves for OSM_DAYS, and longer while
+      # no fresh one can be downloaded. Changing its area draws a fresh one at once.
       - name: Key of the OSM extract
         id: osm-key
         if: inputs.osm-extract != ''
         env:
           OSM_EXTRACT: ${{ inputs.osm-extract }}
         run: |
-          hash=$( (echo "$OSM_EXTRACT"; cat scripts/osm-extract.sh) | sha256sum | cut -c1-12)
-          echo "key=osm-$DATASET-$(date -u +%G-W%V)-$hash" >> "$GITHUB_OUTPUT"
+          echo "prefix=osm-$DATASET-$(echo "$OSM_EXTRACT" | sha256sum | cut -c1-12)-" >> "$GITHUB_OUTPUT"
+          echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
 
       - name: Cached OSM extract
         id: osm-cache
         if: inputs.osm-extract != ''
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: osm/${{ inputs.dataset }}.osm.pbf
-          key: ${{ steps.osm-key.outputs.key }}
+          key: ${{ steps.osm-key.outputs.prefix }}${{ steps.osm-key.outputs.today }}
+          restore-keys: ${{ steps.osm-key.outputs.prefix }}
 
       - name: OSM extract for route shapes
+        id: osm
         if: inputs.osm-extract != ''
         env:
+          OSM_DAYS: 7
           OSM_EXTRACT: ${{ inputs.osm-extract }}
-          CACHE_HIT: ${{ steps.osm-cache.outputs.cache-hit }}
+          PREFIX: ${{ steps.osm-key.outputs.prefix }}
+          TODAY: ${{ steps.osm-key.outputs.today }}
+          CACHED_KEY: ${{ steps.osm-cache.outputs.cache-matched-key }}
         run: |
-          if [ "$CACHE_HIT" != true ]; then
+          key=$CACHED_KEY
+          if [[ -z "$CACHED_KEY" || ! "${CACHED_KEY#"$PREFIX"}" > "$(date -u -d "$OSM_DAYS days ago" +%F)" ]]; then
             read -ra extract <<< "$OSM_EXTRACT"
-            if ! scripts/osm-extract.sh area "osm/$DATASET.osm.pbf" "${extract[@]}"; then
+            if scripts/osm-extract.sh area "osm/$DATASET.osm.pbf" "${extract[@]}"; then
+              key=$PREFIX$TODAY
+              echo "fresh=true" >> "$GITHUB_OUTPUT"
+            elif [ -z "$CACHED_KEY" ]; then
               echo "::warning::OSM extract unavailable; route shapes are not redrawn"
               exit 0
+            else
+              echo "::warning::No fresh OSM extract; drawing on $CACHED_KEY"
             fi
           fi
+          echo "key=$key" >> "$GITHUB_OUTPUT"
           echo "SHAPES_OSM=$PWD/osm/$DATASET.osm.pbf" >> "$GITHUB_ENV"
+
+      - name: Keep the OSM extract
+        if: steps.osm.outputs.fresh == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: osm/${{ inputs.dataset }}.osm.pbf
+          key: ${{ steps.osm.outputs.key }}
 
       # The shapes earlier builds drew on this extract with this version of the code that draws them.
       - name: Shapes drawn before
@@ -123,8 +142,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: shapes-cache
-          key: shapes-${{ steps.osm-key.outputs.key }}-${{ hashFiles('scripts/lib/pfaedle.ts', 'scripts/lib/shapes.ts') }}-
-          restore-keys: shapes-${{ steps.osm-key.outputs.key }}-${{ hashFiles('scripts/lib/pfaedle.ts', 'scripts/lib/shapes.ts') }}-
+          key: shapes-${{ steps.osm.outputs.key }}-${{ hashFiles('scripts/lib/pfaedle.ts', 'scripts/lib/shapes.ts') }}-
+          restore-keys: shapes-${{ steps.osm.outputs.key }}-${{ hashFiles('scripts/lib/pfaedle.ts', 'scripts/lib/shapes.ts') }}-
 
       - name: Build
         run: node "scripts/$SCRIPT"
