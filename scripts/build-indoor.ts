@@ -6,15 +6,13 @@ import { INDOOR_DIR, INDOOR_INDEX_FILE, PLACES_DIR, PLACES_FILE, PLATFORMS_DIR, 
 import { outputDir, writeJson } from './lib/emit.ts';
 import { groupStations, isStreetPlatform, planBbox, planLevels, stationPlans, toIndoorFeature, type IndoorStation, type OsmFeature } from './lib/indoor.ts';
 import { BuildFailure, runBuild } from './lib/failure.ts';
+import { CITIES, readPublished } from './lib/published.ts';
 
 /**
- * OpenStreetMap indoor maps near the networks' stations. Reads `osmium export -f geojsonseq` files
- * (one per country extract, given as arguments) and each city's published `stops.json`.
+ * OpenStreetMap indoor maps near the networks' stations, from the objects `osm-extract.sh indoor osm <region>...`
+ * exports and each city's published `stops.json`.
  */
 const CONFIG = {
-    CITIES: ['prague', 'brno', 'presov', 'duk', 'idzk', 'jihlava'],
-    /** Where the published city folders are; the data branch checkout in CI. */
-    STOPS_DIR: process.env.STOPS_DIR || path.join(import.meta.dirname, '..'),
     /** Stations served by these vehicle types get floor plans; bus and tram stops do not. */
     STATION_ROUTE_TYPES: new Set(['metro', 'train']),
     /** An object belongs to the nearest station (a street-level platform: every city with a stop) within this distance; below `GRID_DEG` in lib/indoor.ts. */
@@ -45,24 +43,14 @@ const stationNode = (city: string, id: string): string => `${city}:${id.split('-
 
 /** The nodes networks share (`places.json`): Praha hl. n. is one building to PID and IDZK. */
 function sharedNodes(): Array<[string, string]> {
-    const file = path.join(CONFIG.STOPS_DIR, PLACES_DIR, PLACES_FILE);
-    // Without it a shared station's plan would be split between its networks.
-    if (!fs.existsSync(file)) throw new BuildFailure('source_broken', `No published ${PLACES_DIR}/${PLACES_FILE}`);
-    const { links } = JSON.parse(fs.readFileSync(file, 'utf8')) as PlacesFile;
+    const { links } = readPublished<PlacesFile>(PLACES_DIR, PLACES_FILE);
     return links.flatMap(({ networks: [first, second], stations }) =>
         stations.map(([a, b]): [string, string] => [stationNode(first, a), stationNode(second, b)]));
 }
 
 /** Every city's stops as one point set each, which street-level platforms are matched to. */
 function cityStops(): IndoorStation[] {
-    const cities: IndoorStation[] = [];
-    for (const city of CONFIG.CITIES) {
-        const stopsFile = path.join(CONFIG.STOPS_DIR, city, STOPS_FILE);
-        if (!fs.existsSync(stopsFile)) continue;
-        const stops = JSON.parse(fs.readFileSync(stopsFile, 'utf8')) as StopsFile;
-        cities.push({ id: city, name: city, node: city, points: stops.platforms.map(platform => platform.pos) });
-    }
-    return cities;
+    return CITIES.map(city => ({ id: city, name: city, node: city, points: readPublished<StopsFile>(city, STOPS_FILE).platforms.map(platform => platform.pos) }));
 }
 
 const hashOf = (payload: string): string => createHash('sha1').update(payload).digest('hex').slice(0, CONFIG.VERSION_LENGTH);
@@ -70,15 +58,9 @@ const hashOf = (payload: string): string => createHash('sha1').update(payload).d
 /** Metro and rail stations with the points (the station and its platforms) their floor plans gather around. */
 function railStations(): IndoorStation[] {
     const stations: IndoorStation[] = [];
-    for (const city of CONFIG.CITIES) {
-        const stopsFile = path.join(CONFIG.STOPS_DIR, city, STOPS_FILE);
-        const routesFile = path.join(CONFIG.STOPS_DIR, city, ROUTES_FILE);
-        if (!fs.existsSync(stopsFile) || !fs.existsSync(routesFile)) {
-            console.warn(`[Indoor] ${city} has no published ${STOPS_FILE} or ${ROUTES_FILE}; it gets no indoor maps.`);
-            continue;
-        }
-        const stops = JSON.parse(fs.readFileSync(stopsFile, 'utf8')) as StopsFile;
-        const routes = JSON.parse(fs.readFileSync(routesFile, 'utf8')) as Record<string, RouteInfo>;
+    for (const city of CITIES) {
+        const stops = readPublished<StopsFile>(city, STOPS_FILE);
+        const routes = readPublished<Record<string, RouteInfo>>(city, ROUTES_FILE);
         const byId = new Map<string, IndoorStation>();
         for (const station of stops.stations) byId.set(station.id, { id: station.id, name: station.name, node: stationNode(city, station.id), points: [station.pos] });
         const served = new Set<string>();
@@ -117,8 +99,8 @@ async function readFeatures(files: readonly string[]): Promise<IndoorFeature[]> 
 }
 
 async function main(): Promise<void> {
-    const sources = process.argv.slice(2);
-    if (sources.length === 0) throw new Error('Usage: build-indoor.ts <export.geojsonseq>...');
+    const sources = fs.globSync('osm/*.geojsonseq').sort();
+    if (sources.length === 0) throw new Error('No osm/*.geojsonseq; osm-extract.sh indoor writes them');
 
     const stations = groupStations(railStations(), sharedNodes());
     const features = await readFeatures(sources);

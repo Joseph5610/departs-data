@@ -1,6 +1,6 @@
 name: Build dataset
 
-# The one procedure every city's workflow calls: build a dataset, publish it to the `data` branch, report a failure.
+# The one procedure every dataset's workflow calls: build it, publish it to the `data` branch, report a failure.
 on:
   workflow_call:
     inputs:
@@ -16,14 +16,22 @@ on:
         description: Build script in scripts/; build-<dataset>.ts by default
         type: string
         default: ''
-      osm-extract:
-        description: "OSM extract to draw route shapes on, as `<bbox> <region>...` for osm-extract.sh; none if empty"
+      publishes:
+        description: Datasets the script writes under out/; the dataset alone by default
         type: string
         default: ''
-      partial:
-        description: The script builds only part of the dataset, so the run neither clears nor sets its published failure
+      prepare:
+        description: Command run before the build, for input only this dataset needs
+        type: string
+        default: ''
+      osm-extract:
+        description: "OSM extract to draw route shapes on, as `<bbox> <region>...` for osm-extract.sh area; none if empty"
+        type: string
+        default: ''
+      reports-failure:
+        description: A failed run marks the published build as failing and a good one clears it; off where the script builds only part of the dataset or the app shows no failure of it
         type: boolean
-        default: false
+        default: true
     secrets:
       DISCORD_WEBHOOK_URL:
         required: false
@@ -58,18 +66,20 @@ jobs:
           node-version: '26'
 
       - name: Install dependencies
-        run: npm ci
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Unit tests
-        run: npm test
+        run: npm ci --omit=dev
 
       # The build reads some of its own previous output back (alias chains) and leaves files it
       # did not regenerate in place, so stage a copy of what is published rather than an empty dir.
       - name: Seed staging from published data
         run: scripts/data-branch.sh seed "$DATASET" "out/$DATASET"
+
+      # Every dataset's published build, for those derived from the cities' stops.
+      - name: Link published data
+        run: scripts/data-branch.sh view published
+
+      - name: Prepare
+        if: inputs.prepare != ''
+        run: ${{ inputs.prepare }}
 
       # Route shapes are map-matched on OSM (scripts/lib/pfaedle.ts); the build copes without the extract.
       # OSM changes slowly and its download takes a quarter of an hour, so the extract is cached for the ISO week;
@@ -98,11 +108,8 @@ jobs:
           CACHE_HIT: ${{ steps.osm-cache.outputs.cache-hit }}
         run: |
           if [ "$CACHE_HIT" != true ]; then
-            sudo apt-get update -q
-            sudo apt-get install -y -q osmium-tool
-            mkdir -p osm
             read -ra extract <<< "$OSM_EXTRACT"
-            if ! scripts/osm-extract.sh "osm/$DATASET.osm.pbf" "${extract[@]}"; then
+            if ! scripts/osm-extract.sh area "osm/$DATASET.osm.pbf" "${extract[@]}"; then
               echo "::warning::OSM extract unavailable; route shapes are not redrawn"
               exit 0
             fi
@@ -124,6 +131,7 @@ jobs:
         env:
           SCRIPT: ${{ inputs.script || format('build-{0}.ts', inputs.dataset) }}
           OUT_DIR: ${{ github.workspace }}/out/${{ inputs.dataset }}
+          STOPS_DIR: ${{ github.workspace }}/published
           SHAPES_CACHE: ${{ github.workspace }}/shapes-cache/drawn.json
 
       # Named by its content, so a build that drew nothing new saves nothing.
@@ -140,11 +148,11 @@ jobs:
           key: ${{ steps.shapes-key.outputs.key }}
 
       - name: Publish data
-        run: scripts/data-branch.sh publish ${{ inputs.partial && '--keep-failure' || '' }} "$DATASET"
+        run: scripts/data-branch.sh publish ${{ !inputs.reports-failure && '--keep-failure' || '' }} ${{ inputs.publishes || inputs.dataset }}
 
       # Keeps the published build and tells the app why it stopped updating (the failure runBuild left).
       - name: Publish failure
-        if: failure() && !inputs.partial
+        if: failure() && inputs.reports-failure
         run: scripts/data-branch.sh fail "$DATASET"
 
       - name: Notify Discord

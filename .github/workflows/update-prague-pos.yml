@@ -14,6 +14,6 @@ jobs:
       dataset: prague
       label: Praha predajné miesta
       script: build-prague-pos.ts
-      partial: true
+      reports-failure: false
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}

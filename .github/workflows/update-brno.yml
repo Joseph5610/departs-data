@@ -2,7 +2,7 @@ name: Update Brno GTFS Data
 
 on:
   schedule:
-    - cron: '23 23 * * *' # Every day at 23:23 UTC, just past midnight in Brno
+    - cron: '23 23 * * *' # Every day at 23:23 UTC; GitHub starts it hours later, before the morning
   workflow_dispatch: # Allow manual trigger
 
 jobs:

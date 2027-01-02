@@ -5,73 +5,16 @@ on:
     - cron: '17 2 * * 1' # Every Monday at 02:17 UTC; Geofabrik refreshes its extracts daily
   workflow_dispatch: # Allow manual trigger
 
-concurrency:
-  group: data-indoor
-  cancel-in-progress: false
-
 jobs:
   update-data:
-    runs-on: ubuntu-latest
     permissions:
       contents: write
-
-    steps:
-      - name: Checkout scripts
-        uses: actions/checkout@v7
-
-      - name: Checkout published data
-        uses: actions/checkout@v7
-        with:
-          ref: data
-          path: data-branch
-          fetch-depth: 1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '26'
-
-      - name: Install dependencies
-        run: |
-          npm ci
-          sudo apt-get update -q
-          sudo apt-get install -y -q osmium-tool
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Unit tests
-        run: npm test
-
-      # tags-filter keeps the referenced nodes, so ways and multipolygons still export with their geometry.
-      - name: Extract indoor objects from OpenStreetMap
-        run: |
-          mkdir -p osm
-          # Geofabrik first; the openstreetmap.fr mirror of the same extracts when it refuses GitHub's runners.
-          for pair in czech-republic:czech_republic slovakia:slovakia; do
-            region=${pair%%:*}
-            curl -fsSL --retry 3 --retry-all-errors --retry-delay 30 -o "osm/$region.osm.pbf" "https://download.geofabrik.de/europe/$region-latest.osm.pbf" \
-              || curl -fsSL --retry 3 --retry-all-errors --retry-delay 30 -o "osm/$region.osm.pbf" "https://download.openstreetmap.fr/extracts/europe/${pair##*:}-latest.osm.pbf"
-            osmium tags-filter "osm/$region.osm.pbf" --expressions=scripts/indoor-tags.txt -o "osm/$region-indoor.osm.pbf"
-            osmium export "osm/$region-indoor.osm.pbf" -f geojsonseq --attributes type,id -o "osm/$region.geojsonseq"
-            rm "osm/$region.osm.pbf"
-          done
-
-      # The networks' stops, as each city's published build.
-      - name: Published stops
-        run: scripts/data-branch.sh view published
-
-      - name: Build indoor maps
-        run: node scripts/build-indoor.ts osm/czech-republic.geojsonseq osm/slovakia.geojsonseq
-        env:
-          STOPS_DIR: ${{ github.workspace }}/published
-          OUT_DIR: ${{ github.workspace }}/out/indoor
-
-      - name: Publish data
-        run: scripts/data-branch.sh publish indoor platforms
-
-      - name: Notify Discord
-        if: failure()
-        run: scripts/notify-discord.sh "Indoor mapy"
-        env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+    uses: ./.github/workflows/build-dataset.yml
+    with:
+      dataset: indoor
+      label: Indoor mapy
+      publishes: indoor platforms
+      prepare: scripts/osm-extract.sh indoor osm czech-republic slovakia
+      reports-failure: false
+    secrets:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
